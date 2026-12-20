@@ -40,13 +40,11 @@ Pausing brings up the deck with the pause key held down and the reels frozen. Fr
 ### Song clear
 Survive one of the recorded tracks to the end and you get a proper finale. The swarm blows up in a chain reaction, your ship launches through warp-speed stars while a fanfare plays, and a SONG CLEAR banner drops in with fireworks. Then your results tally up one line at a time: Perfects, Greats, Misses, best combo, accuracy and lives bonus. Your score counts up, an S, A, B or C rank stamps in, and NEW BEST! flashes when you beat your record. Press FIRE and the cassette ejects back to the track select while the preview fades in.
 
-### Chart maker
-Make your own note chart for any of the recorded tracks. Press Record, get a 3-2-1 count-in, and tap Space (or FIRE, or ✕ on a controller) everywhere you want a note while the song plays. You can start recording partway through to redo just one section, snap your taps to the beat, test-play the result, and then save it. Use **Copy chart code** to share a chart, and **Paste a chart code** to load one.
-
-For precise work, open the **chart editor**. It shows a scrolling timeline with the song's hits drawn behind your notes. Scroll or drag to move through the song (or use the arrow keys, Page Up/Down and Home/End), click to add or remove notes, nudge a note with [ and ], play back at full, ¾ or ½ speed with a click on every note, and undo with ⌘Z or Ctrl+Z.
+### Modifiers
+Stack modifiers for a bigger score: **No Greats** (×1.25, anything less than Perfect is a Miss), **One Life** (×1.5), **Fragile Combo** (×1.3, every miss costs a ship), **Silent Swarm** (×1.4, enemies only show on each bar's sonar ping), **Mirror** (×1.2, the screen flips upside down) and **Double Time** (×1.3, the swarm runs at twice the beat while your shots stay on the song's beat). They multiply with Blind and with each other. Pick them on the track select with ↑ ↓ (d-pad up/down or △ on a controller) or in the settings panel. Each one you pick shows as a sticker on the cassette, and every combination keeps its own best score.
 
 ### And also
-- **9 tracks.** Four are generated live by the game: Neon Drive (synthwave), Mothership Strut (funk), Pixel Overture (chiptune) and Liquid Velocity (drum & bass). The other five are recordings: Moon Colony, Red Sky, Primate Pulse, Swarm Song and Final Transmission. On those, the tempo stays fixed and you win by surviving to the end of the song. Red Sky follows a note chart instead of a fixed beat: 527 notes placed on the song's actual accented hits, Guitar Hero style.
+- **8 tracks.** Four are generated live by the game: Neon Drive (synthwave), Mothership Strut (funk), Pixel Overture (chiptune) and Liquid Velocity (drum & bass). The other four are recordings: Moon Colony, Primate Pulse, Swarm Song and Final Transmission. On those, the tempo stays fixed and you win by surviving to the end of the song.
 - **PS5, Switch 2 Pro and standard controller support**, with rumble. The Switch 2 Pro Controller works wired in Chrome or Edge on a computer: the first time, click the small "Switch 2 Pro Controller found" button in the corner and pick the controller to wake it up; after that it wakes by itself.
 - **A separate high score for each track**, plus your settings, saved in your browser.
 
@@ -58,6 +56,7 @@ For precise work, open the **chart editor**. It shows a scrolling timeline with 
 | Fire (on the beat) | Space or J | ✕, □, R1 or R2 (Switch 2 Pro: B, Y, R or ZR) |
 | Pause | P or Esc | Options (○ to resume); Switch 2 Pro: + (A to resume) |
 | Change track (menu) | ← → | Stick or d-pad |
+| Modifiers (menu) | ↑ ↓ or M | D-pad up/down or △ |
 | Cycle screen filter | F | |
 
 If your shots keep grading late (common with Bluetooth headphones), raise the timing offset in the settings panel.
@@ -79,6 +78,6 @@ Then open http://localhost:8000.
 ## Files
 
 - `index.html`: the whole game in one file (no build step, no dependencies)
-- `*.mp3`: the five recorded tracks
+- `*.mp3`: the four recorded tracks
 - `media/`: the GIFs in this README
 - `original-version/`: the first prototype, with one synthwave track
