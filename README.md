@@ -33,7 +33,7 @@ CRT, Game Boy, Monochrome and VHS. Press F to cycle through them, even in the mi
 <p align="center"><img src="media/filters.gif" width="300" alt="Cycling through the screen filters"></p>
 
 ### Cassette pause
-Pausing brings up the deck with the pause key held down and the reels frozen. From there you can resume or go back to the menu.
+Pausing brings up the deck with the pause key held down and the reels frozen. The deck's own keys are the menu: press ▶ to resume, or ⏪ to rewind back to the track select. Use ← → to pick a key and fire to press it, or click it.
 
 <p align="center"><img src="media/pause.gif" width="300" alt="Cassette pause screen"></p>
 
