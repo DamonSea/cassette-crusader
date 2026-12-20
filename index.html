@@ -105,7 +105,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="gd" aria-pressed="true">Beat guides: on</button> <button id="cas" aria-pressed="true">Track select: cassette</button> <button id="ins" aria-pressed="true">Start animation: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
+      <button id="vol">Sound: on</button> <button id="cas" aria-pressed="true">Track select: cassette</button> <button id="ins" aria-pressed="true">Start animation: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -740,9 +740,8 @@ setCas(cassette);cas.addEventListener('click',()=>setCas(!cassette));
 const ins=document.getElementById('ins');
 const setIns=v=>{insertAnim=v;st('sb_ins',v?'1':'0');ins.textContent='Start animation: '+(v?'on':'off');ins.setAttribute('aria-pressed',v)};
 setIns(insertAnim);ins.addEventListener('click',()=>setIns(!insertAnim));
-const gdb=document.getElementById('gd');
-const setGd=v=>{guides=v;if(v&&state==='play'){runBlind=false;runMods=runMods.filter(k=>k!=='blind')}if(typeof renderTracks==='function'&&document.getElementById('tracks').children.length)renderTracks();st('sb_guides',v?'1':'0');gdb.textContent='Beat guides: '+(v?'on':'off (blind ×1.5)');gdb.setAttribute('aria-pressed',v)};
-setGd(guides);gdb.addEventListener('click',()=>setGd(!guides));
+// Blind (beat guides off) is picked from the in-game modifier menu
+const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
 const tpb=document.getElementById('tp');
 const setTp=v=>{titlePulse=v;st('sb_tp',v?'1':'0');tpb.textContent='Title pulse: '+(v?'on':'off');tpb.setAttribute('aria-pressed',v)};
 setTp(titlePulse);tpb.addEventListener('click',()=>setTp(!titlePulse));
