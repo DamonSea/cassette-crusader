@@ -475,7 +475,7 @@ function drawCassette(fr,spin){
   const r1x=WX+14,r2x=WX+WW-14,ry=WY+WH/2,ang=spin!=null?spin:(playing?beat*Math.PI/2:0);
   cx.fillStyle='#4a2e1a';cx.fillRect(r1x,ry+6,r2x-r1x,2);
   reel(r1x,ry,ang);reel(r2x,ry,ang+.4);
-  const info=song.file?(song.err?'ERROR':song.buf?(song.chart?'SYNCED':Math.round(song.bpm)+' BPM'):'LOADING'):song.bpm+' BPM';
+  const x2=selMods.includes('double')?'×2 ':'',info=song.file?(song.err?'ERROR':song.buf?(song.chart?x2+'SYNCED':x2+Math.round(song.bpm)+' BPM'):'LOADING'):x2+song.bpm+' BPM';
   txt(info,X+Wd/2,ry+3,6,song.err?'#ff5a4e':'#f4ecd8');
   // difficulty pips on the label
   for(let i=0;i<5;i++){cx.fillStyle=i<diff(song)?song.c1:'#d8ceb4';cx.fillRect(Math.round(X+Wd/2-24+i*10),LY+LH-6,7,4)}
@@ -820,9 +820,12 @@ function draw(){
 
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
-  if(ac&&playing&&!paused){sched();mbeat=beatAt(ac.currentTime);beat=mbeat*(state==='play'&&hasMod('double')?2:1)}else if(!paused&&state!=='play')beat=mbeat=n/1000*song.bpm/60;
+  // Double Time: the swarm clock runs at 2x in a run, and the title screen previews it when the 2X modifier is picked
+  const dt2=state==='play'?hasMod('double'):state==='title'&&selMods.includes('double');
+  if(ac&&playing&&!paused){sched();mbeat=beatAt(ac.currentTime)}else if(!paused&&state!=='play')mbeat=n/1000*song.bpm/60;
+  if(!paused)beat=mbeat*(dt2&&(state==='play'||state==='title')?2:1);
   // what the guides and pulse follow: on half-beat songs, Double Time promotes the half-beats to full beats (like the Primate Pulse B-side)
-  vbeat=state==='play'&&hasMod('double')&&song.sub===2?beat:mbeat;
+  vbeat=dt2&&song.sub===2?beat:mbeat;
   pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
   pollPad();update(dt);draw();mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
