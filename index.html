@@ -11,10 +11,17 @@
    LAYOUT: cabinet left (marquee, screen, control deck), how-to and timing settings right; stacks on narrow screens */
 :root{color-scheme:dark;--bg:#140c36;--cab:#1f1450;--ink:#f4f1ff;--dim:#b9b0e6;--coral:#ff5a4e;--sun:#ffd23f;--teal:#3fe0d0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse at 30% 0,#2c1b72 0,var(--bg) 65%) fixed,var(--bg);color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+body{--glow:#2c1b72;margin:0;background:radial-gradient(ellipse at 30% 0,var(--glow) 0,var(--bg) 65%) fixed,var(--bg);transition:background-color .3s;color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
 .cab{--cabTop:#2a1c66;background:linear-gradient(var(--cabTop),var(--cab));transition:background .3s;border-radius:20px 20px 10px 10px;padding:14px;box-shadow:0 0 0 3px #0c0724,0 30px 60px -20px #000c,inset 0 2px 0 #ffffff22}
 .marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:#1b0f3d;transition:background .3s;font-size:clamp(18px,4.4vw,28px);line-height:1.2;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) #ff5a4e99}
+ /* the page behind the cabinet follows its colour */
+body[data-cab=crimson]{--bg:#1e0a12;--glow:#5a1424}
+body[data-cab=cobalt]{--bg:#0a1430;--glow:#1c3a7a}
+body[data-cab=emerald]{--bg:#06201a;--glow:#145a44}
+body[data-cab=jet]{--bg:#0b0b0e;--glow:#26262e}
+body[data-cab=arctic]{--bg:#1c2130;--glow:#4a5672}
+body[data-cab=wood]{--bg:#1a0f08;--glow:#4e2c14}
 .cab[data-cab=crimson]{--cabTop:#6a1a2a;--cab:#3c0d18}
 .cab[data-cab=cobalt]{--cabTop:#1c3f8a;--cab:#0f2150}
 .cab[data-cab=emerald]{--cabTop:#16604a;--cab:#0a3326}
@@ -1500,7 +1507,7 @@ const CABS=[['purple','Purple','linear-gradient(#2a1c66,#1f1450)'],['crimson','C
   ['emerald','Emerald','linear-gradient(#16604a,#0a3326)'],['jet','Jet black','linear-gradient(#2a2a30,#101014)'],['arctic','Arctic white','linear-gradient(#e8ecf6,#b9c1d6)'],
   ['wood','Woodgrain','repeating-linear-gradient(92deg,#ffffff10 0 2px,transparent 2px 7px),linear-gradient(#7a4a26,#4a2a12)']];
 const cabEl=document.querySelector('.cab'),cabSw=document.getElementById('cabsw');
-function setCab(k){if(!CABS.some(c=>c[0]===k))k='purple';st('sb_cab',k);if(k==='purple')delete cabEl.dataset.cab;else cabEl.dataset.cab=k;
+function setCab(k){if(!CABS.some(c=>c[0]===k))k='purple';st('sb_cab',k);if(k==='purple'){delete cabEl.dataset.cab;delete document.body.dataset.cab}else{cabEl.dataset.cab=k;document.body.dataset.cab=k}
   cabSw.innerHTML=CABS.map(([id,l,g])=>`<button data-cab="${id}" title="${l}" aria-label="${l}" aria-pressed="${id===k}" style="--sw:${g}"></button>`).join('')}
 cabSw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCab(b.dataset.cab)});
 setCab(st('sb_cab')||'purple');
