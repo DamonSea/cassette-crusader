@@ -297,7 +297,7 @@ const SONGS=[
     if(i%2===0||lv>=2)kick(t,i%4===0?.9:.45);if(i===4||i===12)snare(t,.55);if(i%2===0)noise(t,6000,.1,.09);
     if(i%2===0)tone(t,r-12,'sawtooth',.2,sp*1.6,520);
     if(i===0||i===8)gtr(t,r,sp*7.5,.34);
-    const L=(n,d,b,v)=>lead(t,n,sp*d,.32,b,v);
+    const L=(n,d,b,v)=>lead(t,n,sp*d,SOLO_CHART[sb].includes(i)?.42:.24,b,v);
     switch(sb){
      case 0:L(P[[0,1,2,3,4,5,6,7,8,7,6,5,6,7,8,9][i]],1.1);break;                       // run up
      case 1:L(P[[11,10,9,8,7,8,7,6,5,6,5,4,3,4,5,6][i]],1.1);break;                     // tumble down
@@ -527,12 +527,18 @@ function fireLaser(){const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;
     tone(t,48+up,'sawtooth',.08,len,1400);tone(t,60+up,'square',.03,len,2400);noise(t,4000,.12,.35+.1*lv)})}
 let flashT=-1e9;
 // Solo Flight: bars 16-23 of every 24 are the solo. During it you fire on the 8ths and the camera pushes in
+// the solo's chart: which 16th steps of each solo bar you fire on (never closer than an 8th apart)
+const SOLO_CHART=[[0,3,6,8,12],[0,4,6,10,12],[0,2,4,6,12],[0,3,6,8,11,14],[0,3,6,9,12],[0,4,8,12,14],[0,2,4,8,12],[0,8]];
+const soloBar=bar=>!!song.solo&&((bar%24)+24)%24>=16;
+function soloNotes(b0,b1){const out=[];for(let bar=Math.floor(b0/4);bar<=Math.floor(b1/4);bar++)if(soloBar(bar))
+  for(const st of SOLO_CHART[(((bar%24)+24)%24)-16]){const n=bar*4+st/4;if(n>=b0&&n<b1)out.push(n)}return out}
+function nearSolo(b){let best=null;for(const n of soloNotes(b-2,b+2))if(best===null||Math.abs(n-b)<Math.abs(best-b))best=n;return best}
 const soloAt=b=>!!song.solo&&((Math.floor(b/4)%24)+24)%24>=16;
 function soloK(b){if(!soloAt(b))return 0;const bar=Math.floor(b/4),s0=(bar-(((bar%24)+24)%24)+16)*4;return Math.max(0,Math.min(1,b-s0,s0+32-b))}
 function drawSoloHud(){if(!song.solo||state!=='play'||dying)return;const b=mbeat,bar=Math.floor(b/4),cb=((bar%24)+24)%24,inB=b-bar*4;
   if(cb===15){if(Math.floor(b*2)%2===0)txt('SOLO INCOMING',120,98,8,song.c2);txt(String(4-Math.floor(inB)),120,118,12,'#f4f1ff')}
-  if(cb===16){const c=['#ff6a3d','#ffe14d','#3fe0d0','#ff5ec8'][Math.floor(b*4)%4];txt('SOLO!',120,104,16,c);txt('FIRE ON THE 8THS',120,120,6,'#f4f1ff')}
-  if(cb>=16)txt('SOLO 8THS',234,27,5,song.c2,'right');
+  if(cb===16){const c=['#ff6a3d','#ffe14d','#3fe0d0','#ff5ec8'][Math.floor(b*4)%4];txt('SOLO!',120,104,16,c);txt('FOLLOW THE SOLO',120,120,6,'#f4f1ff')}
+  if(cb>=16)txt('SOLO',234,27,5,song.c2,'right');
   if(cb===0&&bar>0&&inB<3)txt('BACK ON THE BEAT',120,110,7,'#3fe0d0')}
 function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0){laser=null;return}const now=laser.t;
   for(const x of shipXs()){
@@ -657,10 +663,10 @@ function fire(){
   if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title')beginInsert();else if(state==='over'){const n=performance.now();if(n-overAt<350)return;if(!overDone()){overAt=n-(overL.done+.35)*1000;overL.forEach(l=>l.dinged=true);overL.hiDone=true;overL.skipAt=n}else if(!overL||!overL.skipAt||n-overL.skipAt>450)start()}return}
   if(paused){pauseSel?pauseRewind():togglePause();return}
   if(dead>0)return;
-  const t=ac.currentTime-offset/1000,g=soloAt(beatAt(t))?2:(song.sub||1),nb=Math.round(beatAt(t)*g),err=Math.abs(timeOfBeat(nb/g)-t)*1000;
-  if(jam>0||nb/g===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
+  const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000;
+  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
     if(hasMod('fragile')&&dead<=0&&inv<=0&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
-  firedBeat=nb/g;combo++;best=Math.max(best,combo);
+  firedBeat=tb;combo++;best=Math.max(best,combo);
   if(err<=55)stats.p++;else stats.g++;
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
@@ -753,7 +759,7 @@ function update(dt){
   if((hasMod('advance')||hasMod('avalanche'))&&state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
-   const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode=zk>=sk?'close':'solo';camZ=1+(camMode==='close'?1.6:.12)*camK}
+   const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
   if(dying){updDying();return}
   if(state==='over')updOver();
   if(state==='clear'){updClear(dt);return}
@@ -1096,9 +1102,9 @@ function draw(){
   // beat gauge
   const gy=313;cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1);
   if(state==='play'&&!guides)txt(runBlind?'BLIND ×1.5':'BLIND',120,gy+3,6,'#ffffff38');
-  else if(state==='play'||state==='title'){for(let k=0;k<4;k++){const d=Math.ceil(vbeat)+k-vbeat;if(d>3)continue;const o=d/3*64;
+  else if(state==='play'||state==='title'){const SN=song.solo&&(soloAt(mbeat)||soloAt(mbeat+3))?[0,1,2,3].map(k=>Math.ceil(mbeat)+k).filter(n=>!soloAt(n)&&n-mbeat<=3).concat(soloNotes(mbeat,mbeat+3)):null,TK=SN?SN.map(n=>n-mbeat):[0,1,2,3].map(k=>Math.ceil(vbeat)+k-vbeat);for(const d of TK){if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=1-d/3*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}
-    if(song.sub===2&&vbeat===mbeat)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
+    if(!SN&&song.sub===2&&vbeat===mbeat)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=.8-d/3*.6;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-.5,gy-1,1,3);cx.fillRect(Math.round(120+o)-.5,gy-1,1,3)}
     cx.globalAlpha=1;cx.fillStyle=`rgba(255,210,63,${.25+.75*pulse})`;cx.fillRect(117,gy-4,6,9)}
   if(state==='play'&&song.file){const f=Math.min(1,(ac.currentTime-songT0)/song.len);cx.fillStyle='#ffffff14';cx.fillRect(0,0,W,2);cx.fillStyle=song.c2;cx.fillRect(0,0,W*f,2)}
@@ -1291,8 +1297,8 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   if(!paused)beat=mbeat*(dt2&&(state==='play'||state==='title')?2:1);
   // what the guides and pulse follow: on half-beat songs, Double Time promotes the half-beats to full beats (like the Primate Pulse B-side)
   vbeat=dt2&&song.sub===2?beat:mbeat;
-  if(soloAt(mbeat)&&(state==='play'||state==='title'))vbeat=mbeat*2;
   pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
+  if(soloAt(mbeat)){const ln=soloNotes(mbeat-2,mbeat+1e-6).pop();pulse=ln===undefined?0:Math.max(0,1-(mbeat-ln)*2.5)}
   { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?surfPick(Math.floor(mbeat)):fx;
     if(scr.dataset.fx!==want)scr.dataset.fx=want;fxFrame(want) }
   pollPad();update(dying?dt*.3:dt);draw();fxTrail(scr.dataset.fx);mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
