@@ -302,7 +302,7 @@ function fpos(e){const H=homePos(e);if(e.st!=='in')return H;const k=Math.min(1,(
     case 'cross':{const L=i%2===0,P0=[L?-24:264,-24],P1=[L?210:30,200],v=eOut(k);return[(1-v)**2*P0[0]+2*(1-v)*v*P1[0]+v*v*hx,(1-v)**2*P0[1]+2*(1-v)*v*P1[1]+v*v*hy]}
     default:{const q=(1-k)*(1-k);return[hx+q*(e.hx<120?-170:170),hy-q*120]}}}
 function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
-  const add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
+  const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
   if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
@@ -317,7 +317,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
   P.forEach(([hx,hy,type],i)=>{let d=0,dur=2;
     switch(plan.ent){case 'rain':d=(hx-26)/188*2.4+(hy-34)/112*.6;dur=1.6;break;case 'spiral':d=i/n*2.6;dur=2.4;break;case 'loop':d=i*.1;dur=2.6;break;
       case 'burst':d=Math.hypot(hx-120,hy-90)/110*1.4;dur=1.7;break;case 'cross':d=Math.floor(i/2)*.13;dur=2.2;break;default:d=(hy-34)/17*.4+(i%2)*.25}
-    en.push({type,hx,hy,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:plan.ent,d,dur,i})});
+    en.push({type,hx,hy,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:plan.ent,d,dur,i})});
   // conga lines go in order along the shape; everything else enters in a mixed order
   if(plan.ent!=='loop'&&plan.ent!=='cross'&&plan.ent!=='spiral')return;
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
@@ -660,8 +660,9 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Blind',code:'BLND',col:'#8a80c0'},
   mirror:{mult:1.2,tag:'mr',name:'Mirror',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
   double:{mult:1.3,tag:'dt',name:'Double Time',code:'2X',col:'#ff6bd6',desc:'the swarm marches, dives and shoots at double time; your shots stay on the song\'s beat'},
   surf:{mult:1.2,tag:'cs',name:'Channel Surf',code:'SURF',col:'#ff9f8f',desc:'the screen filter flips to a new one on every beat'},
-  infest:{mult:1.3,tag:'in',name:'Infestation',code:'INF',col:'#c6ff4f',desc:'half again as many enemies in every stage'}};
-const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest'];
+  infest:{mult:1.3,tag:'in',name:'Infestation',code:'INF',col:'#c6ff4f',desc:'half again as many enemies in every stage'},
+  armor:{mult:1.3,tag:'ar',name:'Armored',code:'ARMR',col:'#c9c2e8',desc:'every bug takes one extra hit to destroy'}};
+const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -806,6 +807,8 @@ function draw(){
 }
 
 /* ---------- boot scene + intro cutscene (side panel "Play intro"; fire, Esc or a click skips) ---------- */
+const EARTH=(()=>{const R=['............................','.........aaaaaaaaaa.........','.......aaqqqqqqqqqDa........','......aqqqHHHHHHOOqDD.......','.....aqqHHHHHHHHHOOODD......','....aqHWWWWWWWWWWWWOOOD.....','...aqHHWWWWWWWWWWWWOOOoD....','..aqqHHHGGGGHHHHOOOOOOoDD...','..aqHHGGGGGGGGHHOOOOOOooD...','.aqqHHGGGGGGGGHOOLLLLOooDD..','.aqHHHGGGGGGGGHOOLLLLOoooD..','.aqHHHGGGGGGGGOOOLLLLooooD..','.aqHHHGGGGGGHOOOOLLLLooooD..','.aqHHHGGGGHHOOOOOOOOoooooD..','.aqHHHGGGGOOOOLLLLLLoooonD..','.aqOHHGGLLOOOLLLLLLllooonD..','.aqOOOLLLLOOLLLLLLllllonnD..','.aqWWWWWWOOOLLLLLlllllnnnD..','.aDqWWWWWOOOOLLLlllllllnDD..','..aDOOOOOOOOLLllllllllllD...','...DDOOOOOLLlllloooolllDD...','....DoOOOolwwwwwwwnnnnnD....','.....DooooowwwwwwnnnnnD.....','......DDooooooonnnnnDD......','.......DDDooonnnnnDDD.......','.........DDDDDDDDDD.........','............................','............................'],P={D:'#0b1840',n:'#13306e',o:'#1f4fa3',O:'#2f74d0',H:'#5aa8ee',l:'#1f7a4a',L:'#3fbf6a',G:'#7fe39a',w:'#9aa8d6',W:'#f4f1ff',q:'#a8f0ff',a:'#4fc1ff'},
+  c=document.createElement('canvas');c.width=R[0].length;c.height=R.length;const g=c.getContext('2d');R.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.'){g.fillStyle=P[ch];g.fillRect(x,y,1,1)}}));return c})();
 const DS_LOGO=spr(['......wwwwww.......wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwwwww....wwwwwwww......','......www..www....www...........','......www...www...www...........','......www...www...wwwwwww.......','......www...www...wwwwwwww......','......www...www....wwwwwww......','......www...www........www......','......www..www.........www......','......wwwwwwww.....wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwww......wwwwwww.......']);
 const INTRO=["The empire have unleashed an army of insectoid drones","They conquer worlds, crushing all who stand in their way","A lone pilot stands against them","Do you have what it takes to save Super Earth?"];
 const BOOT_LEN=4,LINE_LEN=4.6,INTRO_END=BOOT_LEN+INTRO.length*LINE_LEN+.8;
@@ -843,9 +846,8 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
     const y=230-130*k;cx.save();cx.translate(120,y);cx.scale(3,3);cx.drawImage(SP.ship,-5.5,-6);cx.restore();
     if(Math.floor(u*20)%2){cx.fillStyle='#ffd23f';cx.fillRect(117,y+18,6,4+Math.random()*5)}}
   else { // Super Earth
-    const g=cx.createRadialGradient(120,112,10,120,112,58);g.addColorStop(0,'#4fc1ff55');g.addColorStop(1,'#4fc1ff00');cx.fillStyle=g;cx.fillRect(40,40,160,150);
-    cx.fillStyle='#2a6fd6';cx.beginPath();cx.arc(120,112,36,0,6.283);cx.fill();cx.fillStyle='#4ee39a';[[108,100,9],[128,118,11],[114,126,6],[134,98,5]].forEach(([x,y,r])=>{cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()});
-    cx.save();cx.translate(120,178-10*k);cx.scale(1.5,1.5);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
+    cx.drawImage(EARTH,120-42,112-42+Math.round(Math.sin(u*1.6)*2),84,84);
+    cx.drawImage(SP.ship,120-11,Math.round(184-10*k)-12,22,22)}
   // the line types itself out under the picture
   const lines=wrapLines(INTRO[ci],24),n=Math.floor((u-.4)*24);let left=Math.max(0,n);
   lines.forEach((ln,i)=>{const show=ln.slice(0,Math.max(0,left));left-=ln.length+1;if(show)txt(show.toUpperCase(),120,214+i*14,7,ci===3?'#ffd23f':'#f4f1ff')});
