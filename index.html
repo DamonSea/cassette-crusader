@@ -31,6 +31,9 @@ body[data-cab=wood]{--bg:#1a0f08;--glow:#4e2c14}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
 .set .swatches button{width:40px;height:40px;min-height:0;padding:0;border-radius:10px;border:2px solid #ffffff33;background:var(--sw)}
 .set .swatches button[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
+.shelves{display:flex;gap:6px;font-style:normal;margin-bottom:6px}
+.shelves button{font:inherit;font-size:12px;font-weight:600;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid #4a3a9a;background:#1b1150;color:var(--dim);cursor:pointer}
+.shelves button[aria-pressed=true]{background:var(--a);color:#1b0f3d;border-color:var(--a)}
 .marquee small{display:block;font-size:10px;margin-top:8px;opacity:.85}
 .screen{position:relative;aspect-ratio:3/4;background:#05031a;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 4px #0c0724}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
@@ -174,7 +177,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
     <p>The empire's insect armada is coming for Super Earth, and your cannon only fires on the beat. Pick a cassette, lock into the rhythm and tear through skull bosses, combo lasers and fifteen modifiers. Lose the beat and the swarm closes in.</p>
     <h2>Track select</h2>
     <div class="tracks" id="tracks"></div>
-    <div class="keys"><kbd>← →</kbd><span>or A / D to fly</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span></div>
+    <div class="keys"><kbd>← →</kbd><span>or A / D to fly</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span><kbd>TAB</kbd><span>or Q / E (L1 / R1 on a controller) to switch between the Arcade and Bands shelves</span></div>
     <div class="grades">
       <div><b style="color:var(--sun)">PERFECT</b><span>Within 55 ms: twin piercing shots, plus a spread at ×4</span></div>
       <div><b style="color:var(--teal)">GREAT</b><span>Within 110 ms: one standard shot</span></div>
@@ -494,7 +497,14 @@ function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;
 function start(){modMenu=null;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
-function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
+/* two shelves of tapes: ARCADE (tracks the game makes) and BANDS (recorded songs). Left/right browse the current shelf;
+   Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
+const SHELVES=['ARCADE','BANDS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
+let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
+function navTrack(d){const L=shelfList(shelfOf(song)),p=Math.max(0,L.indexOf(sel));pick(L[(p+d+L.length)%L.length],true)}
+function switchShelf(k){if(k===undefined)k=1-shelfOf(song);if(k===shelfOf(song))return;const L=shelfList(k);if(!L.length)return;
+  const j=SONGS.findIndex(x=>x.id===shelfLast[k]);pick(L.includes(j)?j:L[0],true);sfx(t=>{tone(t,76,'square',.04,.05,3500);tone(t+.05,83,'square',.04,.07,3500)})}
+function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);shelfLast[shelfOf(song)]=song.id;st('sb_shelf',JSON.stringify(shelfLast));level=1;
   const c=document.querySelector('.cab');c.style.setProperty('--c1',song.c1);c.style.setProperty('--c2',song.c2);
   mq.querySelector('small').textContent=song.name.toUpperCase();renderTracks();
   if(state==='over')setState('title');
@@ -502,7 +512,7 @@ function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=pe
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${x.c1}" aria-live="polite"><b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em></div>`+
+  `<div class="card" style="--a:${x.c1}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i><b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em></div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
@@ -1211,10 +1221,13 @@ function draw(){
     const ax=3*pulse;cx.fillStyle=song.c1;
     cx.beginPath();cx.moveTo(18-ax,156);cx.lineTo(10-ax,150);cx.lineTo(18-ax,144);cx.fill();
     cx.beginPath();cx.moveTo(222+ax,156);cx.lineTo(230+ax,150);cx.lineTo(222+ax,144);cx.fill();
-    for(let i=0;i<SONGS.length;i++){cx.fillStyle=i===sel?song.c2:'#ffffff33';cx.fillRect(Math.round(120-SONGS.length*5+2.5+i*10),216,5,5)}
+    {const L=shelfList(shelfOf(song));L.forEach((j,i)=>{cx.fillStyle=j===sel?song.c2:'#ffffff33';cx.fillRect(Math.round(120-L.length*5+2.5+i*10),216,5,5)})}
+    // shelf tabs
+    SHELVES.forEach((n,k)=>{const m=k?160:80,on=k===shelfOf(song),w=66,x=m-w/2,y=27;
+      if(on){cx.fillStyle=song.c1;rrect(x,y,w,12,3);cx.fill();txt(n,m,y+9,6,'#1b0f3d')}else{cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(x+.5,y+.5,w-1,11,3);cx.stroke();txt(n,m,y+9,6,'#8a80c0')}});
     ['bee','fly','boss'].forEach((k,i)=>{cx.drawImage(SP[k][fr],70+i*45,232);txt(PTS[k]+'',75+i*45,252,6,'#b9b0e6')});
     if(frac<.6)txt('PRESS FIRE',120,276,9,'#3fe0d0');
-    txt((playing?'< > TRACK':'< > PREVIEW')+'   ^ v MODIFIERS',120,292,6,'#b9b0e6')}
+    txt((playing?'< > TRACK':'< > PREVIEW')+'  ^ v MODS  TAB SHELF',120,292,6,'#b9b0e6')}
   if(state==='title'&&titleFade){const u=(performance.now()-titleFade)/600;if(u>=1)titleFade=0;else{cx.globalAlpha=1-u;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}}
   if(state==='insert')drawInsert(fr);
   if(state==='clear')drawClear(fr);
@@ -1401,7 +1414,7 @@ function getPad(){let g=null;try{const ps=navigator.getGamepads?navigator.getGam
 function fireName(){const g=getPad();return window.Pads&&g?Pads.names(g)[0]:'✕'}
 function rumble(strong,weak,ms){const g=getPad();try{if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
 function padNav(d){if(paused){if(pauseBusy())return;const v=d<0?1:0;if(v!==pauseSel){pauseSel=v;sfx(t=>tone(t,70,'square',.04,.04,2600))}return}
-  if(state==='title'||(state==='over'&&performance.now()-overAt>900))pick(sel+d,true)}
+  if(state==='title'||(state==='over'&&performance.now()-overAt>900))navTrack(d)}
 // the controller help row follows the controller in use (PS5 wording, or the Switch 2 Pro's names via pads.js)
 function pollPad(){const g=getPad();if(!g){padDir=0;return}
   if(g.index!==padIdx){padIdx=g.index;padPrev=[];pop('CONTROLLER READY',120,40,'#3fe0d0')}
@@ -1412,7 +1425,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   // menu navigation: d-pad presses or a fresh stick flick
   const flick=ax>.6?1:ax<-.6?-1:0;
   if(modMenu&&inMenu()){if(down(PB.up))modNav(-1);if(down(PB.down))modNav(1);if(down(PB.circle)||down(PB.triangle)||down(PB.left)||down(PB.right))closeModMenu()}
-  else if(state!=='play'||paused){if(down(PB.left))padNav(-1);if(down(PB.right))padNav(1);if(flick&&flick!==padStick)padNav(flick);if(inMenu()&&!paused&&(down(PB.up)||down(PB.down)||down(PB.triangle)))openModMenu()}
+  else if(state!=='play'||paused){if(down(PB.left))padNav(-1);if(down(PB.right))padNav(1);if(inMenu()&&!paused&&(down(PB.l1)||down(PB.r1)))switchShelf();if(flick&&flick!==padStick)padNav(flick);if(inMenu()&&!paused&&(down(PB.up)||down(PB.down)||down(PB.triangle)))openModMenu()}
   padStick=flick;
   if(down(PB.cross)||down(PB.square)||down(PB.r1)||down(PB.r2))fire();
   if(down(PB.options))togglePause();
@@ -1451,18 +1464,19 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
   if(modMenu&&menu){e.preventDefault();
     if(k==='arrowup'||k==='w')modNav(-1);else if(k==='arrowdown'||k==='s')modNav(1);
     else if(e.repeat)return;else if(k===' '||k==='j'||k==='enter')fire();else if(['escape','backspace','m','arrowleft','arrowright','a','d'].includes(k))closeModMenu();return}
+  if(menu&&!modMenu&&(k==='tab'||k==='q'||k==='e')){e.preventDefault();if(!e.repeat)switchShelf();return}
   if(menu&&['arrowup','arrowdown','w','s','m'].includes(k)){e.preventDefault();if(!e.repeat)openModMenu();return}
   if(paused&&['arrowleft','arrowright','a','d'].includes(k)){e.preventDefault();if(!e.repeat)padNav(k==='arrowleft'||k==='a'?-1:1);return}
   if(k==='escape'){if(state==='unlock'){endUnlock();return}if(state==='boot'){endBoot();return}togglePause();return}
-  if(k==='arrowleft'||k==='a'){e.preventDefault();if(menu){if(!e.repeat)pick(sel-1,true)}else held.l=1}
-  else if(k==='arrowright'||k==='d'){e.preventDefault();if(menu){if(!e.repeat)pick(sel+1,true)}else held.r=1}
+  if(k==='arrowleft'||k==='a'){e.preventDefault();if(menu){if(!e.repeat)navTrack(-1)}else held.l=1}
+  else if(k==='arrowright'||k==='d'){e.preventDefault();if(menu){if(!e.repeat)navTrack(1)}else held.r=1}
   else if(k===' '||k==='j'){e.preventDefault();if(!e.repeat)fire()}else if(k==='p')togglePause()});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')held.l=0;if(k==='arrowright'||k==='d')held.r=0});
 function hold(id,key){const b=document.getElementById(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault();
     if(paused){padNav(key==='l'?-1:1);b.classList.add('on');return}
     if(modMenu&&inMenu()){closeModMenu();return}
-    if(state==='title'||(state==='over'&&performance.now()-overAt>900)){pick(sel+(key==='l'?-1:1),true);b.classList.add('on');return}
+    if(state==='title'||(state==='over'&&performance.now()-overAt>900)){navTrack(key==='l'?-1:1);b.classList.add('on');return}
     held[key]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>{held[key]=0;b.classList.remove('on')}))}
 hold('bl','l');hold('br','r');
@@ -1473,13 +1487,14 @@ bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,i=Math.floor((y-94)/19);
     if(x>=24&&x<=216&&i>=0&&i<MM_ROWS().length){modMenu.sel=i;toggleMod(MM_ROWS()[i])}else if(x<24||x>216||y<62||y>62+60+MM_ROWS().length*19)closeModMenu();return}
+  if(state==='title'){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>=24&&y<=42&&x>=44&&x<=196){switchShelf(x<120?0:1);return}}
   if(paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     const hit=bx=>{const q=pauseKey(bx);return x>=q.x0&&x<=q.x1&&y>=q.y0&&y<=q.y1};if(hit(52))pauseSel=1;else if(hit(92))pauseSel=0;else return}
   fire()});
 const off=document.getElementById('off'),offv=document.getElementById('offv');
 off.value=offset;offv.textContent=offset+' ms';
 off.addEventListener('input',()=>{offset=+off.value;offv.textContent=offset+' ms';st('sb_off',offset)});
-document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;pick(sel+(+b.dataset.d),true)});
+document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;if(b.dataset.shelf!==undefined){switchShelf(+b.dataset.shelf);return}navTrack(+b.dataset.d)});
 pick(sel,false);
 
 // Blind (beat guides off) is picked from the in-game modifier menu
