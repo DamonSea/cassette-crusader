@@ -344,7 +344,7 @@ function fire(){
   if(state==='clear'){clearContinue();return}
   if(state==='outro')return;
   if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title')beginInsert();else if((state==='over'&&performance.now()-overAt>900))start();return}
-  if(paused){sfx(t=>{noise(t,700,.06,.05);tone(t,45,'square',.06,.05,700)});pauseSel?toMenu():togglePause();return}
+  if(paused){pauseSel?pauseRewind():togglePause();return}
   if(dead>0)return;
   const g=song.sub||1,t=ac.currentTime-offset/1000,nb=Math.round(beatAt(t)*g),err=Math.abs(timeOfBeat(nb/g)-t)*1000;
   if(jam>0||nb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
@@ -466,10 +466,10 @@ function beginInsert(){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
     noise(t+1.0,1800,.04,.45)})}                                           // tape hiss
 function tri(a,b,c,d,e,f){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.lineTo(e,f);cx.closePath();cx.fill()}
 function drawDeck(btn,hl){const pressed=btn==='play';
-  [['rew',52],['play',92],['pause',132],['ff',172]].forEach(([n,x])=>{const down=n===btn,on=n===hl,y=down?109:on?107:106;
+  [['rew',52],['play',92],['stop',132],['ff',172]].forEach(([n,x])=>{const down=n===btn,on=n===hl,y=down?109:on?107:106;
     if(on){cx.globalAlpha*=.45+.35*pulse;cx.fillStyle='#ffd23f';rrect(x-2.5,y-2.5,41,19,5);cx.fill();cx.globalAlpha/=.45+.35*pulse}
     cx.fillStyle=down?song.c1:on?'#ffe680':'#b9b0e6';rrect(x,y,36,14,3);cx.fill();cx.fillStyle='#1b0f3d';const c=x+18,m=y+7;
-    if(n==='play')tri(c-3,m-4,c+4,m,c-3,m+4);else if(n==='pause'){cx.fillRect(c-4,m-4,3,8);cx.fillRect(c+1,m-4,3,8)}
+    if(n==='play')tri(c-3,m-4,c+4,m,c-3,m+4);else if(n==='stop')cx.fillRect(c-4,m-4,8,8)
     else if(n==='rew'){tri(c+1,m-4,c-5,m,c+1,m+4);tri(c+6,m-4,c,m,c+6,m+4)}else{tri(c-1,m-4,c+5,m,c-1,m+4);tri(c-6,m-4,c,m,c-6,m+4)}});
   rrect(14,118,212,132,8);cx.fillStyle='#2a2250';cx.fill();cx.strokeStyle='#4a3f86';cx.lineWidth=1;rrect(14.5,118.5,211,131,8);cx.stroke();
   cx.fillStyle='#ffffff12';cx.fillRect(22,121,196,1);
@@ -495,10 +495,38 @@ function drawDoor(h){cx.globalAlpha=.5;cx.fillStyle='#3a3070';cx.fillRect(42,137
 let pauseT=0;const PK=.9,PTY=95-106*PK;
 // screen box of a deck key on the pause screen (deck x of the key's left edge)
 const pauseKey=x=>({x0:120-120*PK+(x-3)*PK,x1:120-120*PK+(x+39)*PK,y0:PTY+102*PK,y1:PTY+125*PK});
-function drawPauseDeck(fr){const u=Math.min(1,(performance.now()-pauseT)/220),e=1-(1-u)**3,k=PK;
-  cx.save();cx.globalAlpha=e;cx.translate(120-120*k,PTY-(1-e)*24);cx.scale(k,k);
-  drawDeck('pause',pauseSel?'rew':'play');cx.save();cx.translate(48-30*.8,141-98*.8);cx.scale(.8,.8);drawCassette(fr,beat*Math.PI/2);cx.restore();drawDoor(100);
+/* pause deck animation: it arrives still playing, STOP clunks in and the reels wind down.
+   Resume: PLAY clunks in, the reels spin back up, the deck leaves, then the game and music carry on.
+   Rewind: REW clunks in and the reels whirr backwards on the way to the menu. */
+let resumeT=0,rewT=0,reelA=0,reelLast=0;const PAUSE_STOP=.3,RES_LEN=.8,REW_LEN=.65;
+const pauseBusy=()=>!!(resumeT||rewT);
+function drawPauseDeck(fr){const n=performance.now(),t=(n-pauseT)/1000,dt=Math.min(.05,Math.max(0,(n-reelLast)/1000));reelLast=n;
+  const w0=Math.PI/2*bpm/60;let w=0,btn='stop',hl=pauseSel?'rew':'play',out=0;
+  if(rewT){const r=(n-rewT)/1000;btn='rew';hl=null;w=-w0*5*Math.min(1,r/.15);out=Math.max(0,(r-(REW_LEN-.2))/.2)}
+  else if(resumeT){const r=(n-resumeT)/1000;btn='play';hl=null;w=w0*Math.min(1,r/.3);out=Math.max(0,(r-(RES_LEN-.25))/.25)}
+  else if(t<PAUSE_STOP){btn='play';hl=null;w=w0}
+  else{const r=t-PAUSE_STOP;w=w0*Math.max(0,1-r/.35);if(r<.35)hl=null}
+  reelA+=w*dt;out=Math.min(1,out);
+  const u=Math.min(1,t/.22),ein=1-(1-u)**3,eo=out*out,k=PK;
+  cx.globalAlpha=1-eo;cx.fillStyle='#05031ae8';cx.fillRect(0,0,W,H);
+  cx.save();cx.globalAlpha=ein*(1-eo);cx.translate(120-120*k,PTY-(1-ein)*24-eo*28);cx.scale(k,k);
+  drawDeck(btn,hl);cx.save();cx.translate(48-30*.8,141-98*.8);cx.scale(.8,.8);drawCassette(fr,reelA);cx.restore();drawDoor(100);
   cx.restore();cx.globalAlpha=1}
+/* deck sounds play on their own little audio context, since the game's audio is frozen while paused */
+let uiAc=null,uiNoise=null;
+function uiCtx(){try{if(!uiAc){uiAc=new (window.AudioContext||window.webkitAudioContext)();const b=uiAc.createBuffer(1,uiAc.sampleRate*.5,uiAc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;uiNoise=b}
+  if(uiAc.state==='suspended')uiAc.resume()}catch(e){uiAc=null}return muted?null:uiAc}
+function uiNoiseHit(c,t,f,dur,vol){const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=uiNoise;fl.type='lowpass';fl.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur+.02)}
+function uiTone(c,t,f0,f1,type,dur,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02)}
+function deckClunk(){const c=uiCtx();if(!c)return;const t=c.currentTime+.01;uiNoiseHit(c,t,900,.07,.35);uiTone(c,t,90,40,'square',.06,.12)}
+function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.05;
+  if(dir>0)uiTone(c,t,55,110,'triangle',.35,.08);else{uiTone(c,t,300,1100,'sawtooth',.45,.035);uiNoiseHit(c,t,3000,.45,.05)}}
+function pauseRewind(){if(!paused||pauseBusy())return;rewT=performance.now();deckClunk();deckSpin(-1)}
+function pauseTick(){const n=performance.now();
+  if(resumeT&&n-resumeT>=RES_LEN*1000){resumeT=0;paused=false;if(ac)ac.resume()}
+  if(rewT&&n-rewT>=REW_LEN*1000){rewT=0;toMenu()}}
 /* ---------- song clear finale + way back to the menu ---------- */
 let runBlind=false,deaths=0,stageDeaths=0,noHit=0,runMods=[];
 /* modifiers: each has a score multiplier and a tag in the high-score key. Blind alone keeps the old key (id_blind). */
@@ -619,7 +647,7 @@ function draw(){
     if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt('WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
     if(clearB>=0)txt('STAGE CLEAR',120,170,10,'#ffd23f');
-    if(paused){cx.fillStyle='#05031ae8';cx.fillRect(0,0,W,H);drawPauseDeck(fr)}}
+    if(paused)drawPauseDeck(fr)}
   if(state==='title'){if(titlePulse&&playing){const p2=pulse*pulse;
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
@@ -644,7 +672,7 @@ function draw(){
 }
 
 let last=performance.now();
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // Double Time: the swarm clock runs at 2x in a run, and the title screen previews it when the 2X modifier is picked
   const dt2=state==='play'?hasMod('double'):state==='title'&&selMods.includes('double');
   if(ac&&playing&&!paused){sched();mbeat=beatAt(ac.currentTime)}else if(!paused&&state!=='play')mbeat=n/1000*song.bpm/60;
@@ -664,7 +692,7 @@ function getPad(){let g=null;try{const ps=navigator.getGamepads?navigator.getGam
 // name of the controller's bottom face button: ✕ on PlayStation, B on a Switch 2 Pro (via pads.js), A on Xbox
 function fireName(){const g=getPad();return window.Pads&&g?Pads.names(g)[0]:'✕'}
 function rumble(strong,weak,ms){const g=getPad();try{if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
-function padNav(d){if(paused){const v=d<0?1:0;if(v!==pauseSel){pauseSel=v;sfx(t=>tone(t,70,'square',.04,.04,2600))}return}
+function padNav(d){if(paused){if(pauseBusy())return;const v=d<0?1:0;if(v!==pauseSel){pauseSel=v;sfx(t=>tone(t,70,'square',.04,.04,2600))}return}
   if(state==='title'||(state==='over'&&performance.now()-overAt>900))pick(sel+d,true)}
 // the controller help row follows the controller in use (PS5 wording, or the Switch 2 Pro's names via pads.js)
 let padHelpL='';function padHelpFor(g){const L=window.Pads&&g?Pads.layout(g):'playstation';if(L===padHelpL)return;padHelpL=L;
@@ -686,8 +714,11 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}padHelpFor(g);
   if(down(PB.circle)&&paused)togglePause();
   padPrev=g.buttons.map((_,i)=>b(i))}
 addEventListener('gamepadconnected',()=>{padIdx=-1});
-function togglePause(){if(state!=='play'||!ac)return;paused=!paused;pauseSel=0;pauseT=performance.now();paused?ac.suspend():ac.resume()}
-function toMenu(){paused=false;pauseSel=0;if(ac.state==='suspended')ac.resume();
+function togglePause(){if(state!=='play'||!ac)return;
+  if(!paused){paused=true;pauseSel=0;resumeT=rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;ac.suspend();uiCtx();
+    setTimeout(()=>{if(paused&&!pauseBusy())deckClunk()},PAUSE_STOP*1000);return}
+  if(pauseBusy())return;resumeT=performance.now();deckClunk();deckSpin(1)}
+function toMenu(){paused=false;pauseSel=0;resumeT=rewT=0;if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
   playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
