@@ -873,7 +873,10 @@ function drawInsert(fr){
   if(pressed){cx.fillStyle=song.c2;tri(88,264,88,276,98,270);txt('PLAY',128,276,9,song.c2)}
   if(t>1.2){cx.globalAlpha=Math.min(1,(t-1.2)/.3);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}}
 function drawDoor(h){const A=cx.globalAlpha;cx.globalAlpha=A*.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
+  // glare streaks, clipped to the glass so they never spill over the deck
+  cx.save();cx.beginPath();cx.rect(42,137,156,h);cx.clip();
   cx.globalAlpha=A*.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
+  cx.restore();
   cx.globalAlpha=A*1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
 let pauseT=0;const PK=1,PTY=0; // same size and spot as the deck in the start animation
 // screen box of a deck key on the pause screen (deck x of the key's left edge)
