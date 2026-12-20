@@ -782,7 +782,6 @@ function drawCassette(fr,spin){
   const LX=X+10,LY=Y+7,LW=Wd-20,LH=74;
   rrect(LX,LY,LW,LH,3);cx.fillStyle='#f4ecd8';cx.fill();
   cx.fillStyle=song.c1;cx.fillRect(LX,LY+3,LW,5);cx.fillStyle=song.c2;cx.fillRect(LX,LY+9,LW,2);
-  txt('A',LX+6,LY+22,6,ink,'left');
   txt(song.name.toUpperCase(),X+Wd/2,LY+24,song.name.length>15?7:8,ink);
   txt(song.style.toUpperCase(),X+Wd/2,LY+35,6,'#6a5aa0');
   // window with reels
