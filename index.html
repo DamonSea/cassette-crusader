@@ -297,16 +297,9 @@ const SONGS=[
     if(i%2===0||lv>=2)kick(t,i%4===0?.9:.45);if(i===4||i===12)snare(t,.55);if(i%2===0)noise(t,6000,.1,.09);
     if(i%2===0)tone(t,r-12,'sawtooth',.2,sp*1.6,520);
     if(i===0||i===8)gtr(t,r,sp*7.5,.34);
-    const L=(n,d,b,v)=>lead(t,n,sp*d,SOLO_CHART[sb].includes(i)?.42:.24,b,v);
-    switch(sb){
-     case 0:L(P[[0,1,2,3,4,5,6,7,8,7,6,5,6,7,8,9][i]],1.1);break;                       // run up
-     case 1:L(P[[11,10,9,8,7,8,7,6,5,6,5,4,3,4,5,6][i]],1.1);break;                     // tumble down
-     case 2:if(i<12)L(P[i%2?8:7],1);else if(i===12)L(P[9],4,2,1);break;                // trill, then a bend
-     case 3:{const c=[r+24,r+31,r+36,r+39];L(c[[0,1,2,3,2,1,2,3,0,1,2,3,2,3,2,1][i]],1.1);break}  // arpeggios
-     case 4:L(P[[4,5,6,5,6,7,6,7,8,7,8,9,8,9,10,9][i]],1.1);break;                      // climbing threes
-     case 5:if(i%2===0)L(P[10],1.8,2,i===14);break;                                      // screaming bends
-     case 6:L(P[[11,10,9,10,9,8,9,8,7,8,7,6,7,6,5,4][i]],1.1);break;                    // cascade
-     case 7:if(i===0)L(91,7,2,1);else if(i===8)L(88,8,0,1);break}}}}
+    // every lead note is a note you fire on: it rings until the next one
+    const lk=soloLicks(sb,r),k=lk.findIndex(x=>x[0]===i);
+    if(k>=0){const[st,n,bd,vb]=lk[k],nx=k+1<lk.length?lk[k+1][0]:16;lead(t,n,sp*Math.max(1.6,(nx-st)*.95),.36,bd||0,!!vb)}}}}
 ,
  {id:'moon',name:'Forever Time',style:'Future Fighters',bpm:78.26,file:'moon_colony.mp3',phase:.410,len:255.6,loop:[40.2031,64.7367],sub:2,dif:3,
   note:'78 BPM, half-beats count · 4:15',short:'78 BPM  4:15',c1:'#c9d4ff',c2:'#7fe0ff',play(){}},
@@ -493,6 +486,8 @@ function swarmAlpha(e){if(state!=='play'||!hasMod('silent'))return 1;const f=((m
    Lose another life before the skull dies and the prisoner is lost. A hit while dual costs one ship, not a life. */
 /* hyperdrive between stages when the tempo goes up: stars streak past, thrusters fire, the BPM ticks up on screen */
 let hyper=null;
+// the ship climbs a little while the thrusters fire, then settles back down
+function hyperLift(){if(!hyper)return 0;const k=hyperK(),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};return 46*sm((k-.06)/.16)*(1-sm((k-.76)/.2))}
 function hyperK(){return hyper?Math.max(0,Math.min(1,(beat-hyper.b0)/(hyper.b1-hyper.b0))):0}
 function updHyper(dt){if(!hyper)return;const k=hyperK();
   if(k>=1||state!=='play'){if(!hyper.landed&&state==='play')pendBpm=hyper.to;hyper=null;warp=1;return}
@@ -528,11 +523,23 @@ function fireLaser(){const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;
 let flashT=-1e9;
 // Solo Flight: bars 16-23 of every 24 are the solo. During it you fire on the 8ths and the camera pushes in
 // the solo's chart: which 16th steps of each solo bar you fire on (never closer than an 8th apart)
-const SOLO_CHART=[[0,3,6,8,12],[0,4,6,10,12],[0,2,4,6,12],[0,3,6,8,11,14],[0,3,6,9,12],[0,4,8,12,14],[0,2,4,8,12],[0,8]];
+/* the solo, phrase by phrase: [16th step, note, bend up into it (semitones), vibrato]. These are exactly the notes you fire on */
+const SOLO_P=[64,67,69,71,74,76,79,81,83,86,88,91];
+function soloLicks(sb,r){const P=SOLO_P,c=[r+24,r+31,r+36,r+39];switch(sb){
+  case 0:return[[0,P[0]],[2,P[1]],[4,P[2]],[6,P[3]],[8,P[4]],[10,P[5]],[12,P[6],2,1]];             // run up, land on a bend
+  case 1:return[[0,P[7]],[3,P[6]],[6,P[5]],[8,P[4]],[10,P[3]],[12,P[2],0,1]];                        // tumble back down
+  case 2:return[[0,P[7]],[2,P[8]],[4,P[7]],[6,P[8]],[8,P[9],2,1]];                                   // trill, then a long bend
+  case 3:return[[0,c[0]],[3,c[1]],[6,c[2]],[8,c[3]],[11,c[2]],[14,c[1]]];                            // arpeggio, 3-3-2-3-3
+  case 4:return[[0,P[4]],[2,P[5]],[4,P[6]],[6,P[5]],[8,P[6]],[10,P[7]],[12,P[6]],[14,P[7]]];         // climbing
+  case 5:return[[0,P[10],2],[4,P[10],2],[8,P[9]],[10,P[10],1],[12,P[11],2,1]];                       // screaming bends
+  case 6:return[[0,P[11]],[2,P[10]],[4,P[9]],[6,P[8]],[8,P[7]],[10,P[6]],[12,P[5]],[14,P[4]]];       // cascade
+  default:return[[0,91,2,1],[8,88,0,1]]}}                                                             // two big held notes
+const SOLO_CHART=[0,1,2,3,4,5,6,7].map(sb=>soloLicks(sb,40).map(x=>x[0]));
 const soloBar=bar=>!!song.solo&&((bar%24)+24)%24>=16;
 function soloNotes(b0,b1){const out=[];for(let bar=Math.floor(b0/4);bar<=Math.floor(b1/4);bar++)if(soloBar(bar))
   for(const st of SOLO_CHART[(((bar%24)+24)%24)-16]){const n=bar*4+st/4;if(n>=b0&&n<b1)out.push(n)}return out}
 function nearSolo(b){let best=null;for(const n of soloNotes(b-2,b+2))if(best===null||Math.abs(n-b)<Math.abs(best-b))best=n;return best}
+const shield=()=>inv>0||(state==='play'&&soloAt(mbeat));
 const soloAt=b=>!!song.solo&&((Math.floor(b/4)%24)+24)%24>=16;
 function soloK(b){if(!soloAt(b))return 0;const bar=Math.floor(b/4),s0=(bar-(((bar%24)+24)%24)+16)*4;return Math.max(0,Math.min(1,b-s0,s0+32-b))}
 function drawSoloHud(){if(!song.solo||state!=='play'||dying)return;const b=mbeat,bar=Math.floor(b/4),cb=((bar%24)+24)%24,inB=b-bar*4;
@@ -568,9 +575,19 @@ function drawLaser(){if(!laser)return;const LV=LASER_LV[laser.lv||1],C1=LV.c1||s
     for(let i=0;i<6;i++){const f=(t*3+i/6)%1,yy=Math.round(y0-f*(y0-top));cx.globalAlpha=(1-f)*fade;cx.fillRect(xx+((i*7)%5)-2-w,yy,1,2);cx.fillRect(xx+w+1-((i*3)%3),yy+5,1,2)}}
   {const ft=(performance.now()-flashT)/1000;if(ft<.18){cx.globalAlpha=(1-ft/.18)*.3;cx.fillStyle=C1;cx.fillRect(0,0,W,H)}}
   cx.globalAlpha=1}
-// meter under the ship: fills toward the next laser
-function drawLaserMeter(){if(state!=='play'||dead>0||laser)return;const n=combo%LASER_AT;if(n<1)return;const w=18,f=n/LASER_AT,x=Math.round(px-w/2),y=Math.round(py+8);
-  const NL=LASER_LV[laserLv(combo+LASER_AT-n)];cx.fillStyle='#ffffff22';cx.fillRect(x,y,w,2);cx.fillStyle=n>=LASER_AT-4&&Math.floor(performance.now()/120)%2?'#ffffff':(NL.c1||song.c2);cx.fillRect(x,y,Math.max(1,Math.round(w*f)),2)}
+/* the combo tube (bottom right, above the multiplier): 32 hits fill it. Every 8 is a multiplier step (the notches),
+   a full tube fires the laser, and while the laser burns the tube drains in its colour */
+function drawComboTube(gy){if(state!=='play')return;const x=228,w=6,y1=gy-9,h=70,y0=y1-h,n=combo%LASER_AT,
+    NL=LASER_LV[laserLv(combo+LASER_AT-n)],col=laser?(LASER_LV[laser.lv].c1||song.c1):(NL.c1||song.c2);
+  let f=laser?1-laser.t/laser.len:n/LASER_AT;
+  cx.fillStyle='#0b0726cc';cx.fillRect(x-1,y0-1,w+2,h+2);cx.fillStyle='#ffffff14';cx.fillRect(x,y0,w,h);
+  const fh=Math.round(h*f),hot=!laser&&n>=LASER_AT-4&&Math.floor(performance.now()/110)%2;
+  cx.fillStyle=hot?'#ffffff':col;cx.fillRect(x,y1-fh,w,fh);
+  if(fh>2){cx.fillStyle='#ffffff55';cx.fillRect(x,y1-fh,1,fh)}
+  // notches where the multiplier steps up (8, 16, 24)
+  for(let k=1;k<4;k++){const yy=Math.round(y1-h*k/4);cx.fillStyle=n>=k*8&&!laser?'#05031a':'#ffffff55';cx.fillRect(x-1,yy,w+2,1)}
+  cx.strokeStyle=laser?col:'#6a5fb0';cx.lineWidth=1;cx.strokeRect(x-.5,y0-.5,w+1,h+1);
+  txt(String(combo),x+w/2+.5,y0-4,5,'#b9b0e6')}
 function freeShip(x,y){freed={x,y,t0:performance.now()};pop('FIGHTER RESCUED!',120,200,'#3fe0d0');
   sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.07,m,'square',.06,.1,5000)))}
 function updDual(dt){
@@ -599,8 +616,8 @@ function sweepNow(){const B=boss;if(!B||!B.sweep)return null;const S=B.sweep;if(
 function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phase=!!cap||(beat>=B.warnAt&&beat<B.beamTo);
   B.x+=((phase?B.tx:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*90;
   B.flash=Math.max(0,B.flash-dt);
-  {const L=sweepNow();if(L&&L.live&&dead<=0&&inv<=0&&!cap){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}
-  if(beamOn()&&!cap&&dead<=0&&inv<=0&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
+  {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}
+  if(beamOn()&&!cap&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
   if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+9*B.s+21))*u;
     if(u>=1){cap=null;B.beamTo=beat;
       if(dual||B.prisoner){pop('CAPTURED',px,py-14,'#ff5a4e');die(dual?1:undefined,'captured');return}
@@ -624,6 +641,7 @@ function onBeat(b){
   if(hasMod('closeup')&&!zoomEv&&!hyper&&b>=nextZoom&&clearB<0){zoomEv={b0:b,b1:b+(Math.random()<.5?4:6)};nextZoom=zoomEv.b1+6+Math.floor(Math.random()*10);
     sfx(t=>{tone(t,64,'sawtooth',.06,.12,2500);noise(t,3000,.06,.25)})}
   if(b<stageB+4||clearB>=0)return;
+  if(soloAt(b))return; // the swarm holds fire while the solo plays
   if(boss)bossBeat(b);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(level/2),4);i++)launch(b);
 
@@ -665,7 +683,7 @@ function fire(){
   if(dead>0)return;
   const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000;
   if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
-    if(hasMod('fragile')&&dead<=0&&inv<=0&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
+    if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
   firedBeat=tb;combo++;best=Math.max(best,combo);
   if(err<=55)stats.p++;else stats.g++;
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
@@ -761,6 +779,7 @@ function update(dt){
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
    const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
   if(dying){updDying();return}
+  if(cap&&state==='play'&&soloAt(mbeat)){cap=null;if(boss)boss.beamTo=beat}
   if(state==='over')updOver();
   if(state==='clear'){updClear(dt);return}
   if(state==='outro'){updOutro();return}
@@ -768,7 +787,7 @@ function update(dt){
   const bi=Math.floor(beat);while(lastBeat<bi){lastBeat++;onBeat(lastBeat)}
   updDual(dt);updHyper(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
   if(dead<=0&&!cap)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
-  if(!cap&&dead<=0&&py<296)py=Math.min(296,py+160*dt);
+  {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
   for(const e of en){
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
@@ -777,7 +796,7 @@ function update(dt){
       if(u>=1){e.st='ret';e.b0+=4;e.rx=e.x}
       else{e.x=e.sx+(e.tx-e.sx)*u+Math.sin(u*Math.PI*2)*36*e.dir;e.y=e.sy+(350-e.sy)*u*u-30*Math.sin(Math.min(u*3,1)*Math.PI)}}
     if(e.st==='ret'){const u=Math.min(1,(beat-e.b0)/2),[fx,fy]=homePos(e),y0=e.ry!=null?e.ry:-16;e.x=e.rx+(fx-e.rx)*u;e.y=y0+(fy-y0)*u;if(u>=1){e.st='form';e.ry=null}}
-    if(dead<=0&&inv<=0&&!cap&&e.st==='dive'&&Math.abs(e.y-py)<8){const hi=shipXs().findIndex(x=>Math.abs(e.x-x)<9);if(hi>=0){e.hp=0;burst(e.x,e.y,COL[e.type],16);die(hi,'rammed')}}
+    if(dead<=0&&!shield()&&!cap&&e.st==='dive'&&Math.abs(e.y-py)<8){const hi=shipXs().findIndex(x=>Math.abs(e.x-x)<9);if(hi>=0){e.hp=0;burst(e.x,e.y,COL[e.type],16);die(hi,'rammed')}}
   }
   // player shots
   for(const s of shots){s.y-=270*dt;s.x+=s.vx*dt;
@@ -793,7 +812,7 @@ function update(dt){
   en=en.filter(e=>e.hp>0);
   // enemy shots
   for(const b of eb){b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(dead<=0&&inv<=0&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
+    if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
   if(state==='play'&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
@@ -1089,7 +1108,7 @@ function draw(){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
     if(!(inv>0&&Math.floor(inv*12)%2)){const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
-  drawLaser();drawSweep();drawLaserMeter();drawChal();
+  drawLaser();drawSweep();drawChal();
   const X=camXf(),zx=x=>X?X.ax+(x-X.fx)*X.z:x,zy=y=>X?X.ay+(y-X.fy)*X.z:y;
   if(mir||cam){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;const yy=zy(p.y);txt(p.s,zx(p.x),mir?336-yy+6:yy,6,p.c)}cx.globalAlpha=1;
@@ -1112,7 +1131,7 @@ function draw(){
   if(state==='play'&&lives===1&&!dual&&!dying&&!paused){const a=.2+.3*pulse;cx.globalAlpha=a;cx.fillStyle='#ff2a3a';const e=4;
       cx.fillRect(0,0,W,e);cx.fillRect(0,H-e,W,e);cx.fillRect(0,0,e,H);cx.fillRect(W-e,0,e,H);cx.globalAlpha=a*.5;cx.fillRect(e,e,W-2*e,2);cx.fillRect(e,H-e-2,W-2*e,2);cx.fillRect(e,e,2,H-2*e);cx.fillRect(W-e-2,e,2,H-2*e);cx.globalAlpha=1;
     if(performance.now()%900<620)txt('LAST SHIP',6,gy+3,5,'#ff5a4e','left')}
-  if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('×'+mult(),234,gy+3,7,mult()>1?'#ffd23f':'#b9b0e6','right');txt(combo+'',206,gy+3,6,'#b9b0e6','right')}
+  if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('×'+mult(),234,gy+3,7,mult()>1?'#ffd23f':'#b9b0e6','right');drawComboTube(gy)}
   drawSoloHud();
   // overlays
   if(state==='play'){
