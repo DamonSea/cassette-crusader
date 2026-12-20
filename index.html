@@ -105,7 +105,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="ins" aria-pressed="true">Start animation: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
+      <button id="vol">Sound: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -343,7 +343,7 @@ function fire(){
   if(modMenu){if(inMenu())toggleMod(MM_ROWS()[modMenu.sel]);else modMenu=null;return}
   if(state==='clear'){clearContinue();return}
   if(state==='outro')return;
-  if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title'&&insertAnim)beginInsert();else if(state==='title'||(state==='over'&&performance.now()-overAt>900))start();return}
+  if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title')beginInsert();else if((state==='over'&&performance.now()-overAt>900))start();return}
   if(paused){pauseSel?toMenu():togglePause();return}
   if(dead>0)return;
   const g=song.sub||1,t=ac.currentTime-offset/1000,nb=Math.round(beatAt(t)*g),err=Math.abs(timeOfBeat(nb/g)-t)*1000;
@@ -458,7 +458,7 @@ function drawCassette(fr,spin){
     cx.save();cx.translate(sx+11,sy+4);cx.rotate(ang);cx.fillStyle=M.col;rrect(-11,-4,22,9,2);cx.fill();cx.fillStyle='#1b0f3d';cx.font='5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(M.code,0,3);cx.restore()});
   cx.restore()}
 /* ---------- tape-deck start animation ---------- */
-let insertAnim=(st('sb_ins')||'1')==='1',insT=0;const INS_LEN=1.5;
+let insT=0;const INS_LEN=1.5;
 function beginInsert(){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();stopFile(true);playing=false;
   insT=performance.now();setState('insert');
   sfx(t=>{noise(t+.74,300,.45,.07);tone(t+.74,38,'square',.18,.08,500);   // door clunk
@@ -491,7 +491,7 @@ function drawInsert(fr){
 function drawDoor(h){cx.globalAlpha=.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
   cx.globalAlpha=.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
   cx.globalAlpha=1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
-let pauseT=0;const pauseBtnY=()=>insertAnim?178:164;
+let pauseT=0;const pauseBtnY=()=>178;
 function drawPauseDeck(fr){const u=Math.min(1,(performance.now()-pauseT)/220),e=1-(1-u)**3,k=.72;
   cx.save();cx.globalAlpha=e;cx.translate(120-120*k,34-106*k-(1-e)*24);cx.scale(k,k);
   drawDeck('pause');cx.save();cx.translate(48-30*.8,141-98*.8);cx.scale(.8,.8);drawCassette(fr,beat*Math.PI/2);cx.restore();drawDoor(100);
@@ -544,8 +544,8 @@ function updClear(dt){const t=(performance.now()-clr.t0)/1000;
 function clearContinue(){const t=(performance.now()-clr.t0)/1000;if(t<1.2)return;
   if(t<5.0){clr.t0=performance.now()-5.05e3;clr.shown=clrLines().length;clr.slam=true;return}beginOutro()}
 function beginOutro(){warp=1;outT=performance.now();setState('outro')}
-function updOutro(){const t=(performance.now()-outT)/1000;if(t>=(insertAnim?1.45:.4))finishOutro()}
-function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');if(!insertAnim)titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function updOutro(){const t=(performance.now()-outT)/1000;if(t>=1.45)finishOutro()}
+function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
 function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
   if(py>-20){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
   if(t>1.5){const k=E((t-1.5)/.35),bounce=Math.sin(Math.min(1,(t-1.5)/.5)*Math.PI)*(1-Math.min(1,(t-1.5)/.5))*10,y=Math.round(-20+(70-(-20))*k-bounce);
@@ -559,7 +559,6 @@ function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.ma
     if(clr.newHi&&Math.floor(t*4)%2===0)txt('NEW BEST!',120,290,8,'#ffd23f')}
   if(t>5.4&&Math.floor(t*2)%2===0)txt('FIRE  CONTINUE',120,309,7,'#3fe0d0')}
 function drawOutro(fr){const t=(performance.now()-outT)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
-  if(!insertAnim){cx.globalAlpha=Math.min(1,t/.35);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1;return}
   // reverse of the start animation: deck rises, door opens, cassette lifts back out to the menu, deck drops away
   const up=E(t/.3),down=E((t-.95)/.4),dy=Math.round((1-up)*210+down*230);
   cx.save();cx.translate(0,dy);drawDeck(null);cx.restore();
@@ -618,7 +617,7 @@ function draw(){
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
     if(clearB>=0)txt('STAGE CLEAR',120,170,10,'#ffd23f');
     if(paused){cx.fillStyle='#05031ae8';cx.fillRect(0,0,W,H);const by=pauseBtnY();
-      if(insertAnim)drawPauseDeck(fr);txt('PAUSED',120,by-24,12,'#ffd23f');
+      drawPauseDeck(fr);txt('PAUSED',120,by-24,12,'#ffd23f');
       [['RESUME',40],['MENU',128]].forEach(([l,x],i)=>{const on=pauseSel===i;cx.fillStyle=on?song.c1:'#ffffff14';cx.fillRect(x,by,72,22);
         if(!on){cx.strokeStyle='#ffffff40';cx.lineWidth=1;cx.strokeRect(x+.5,by+.5,71,21)}txt(l,x+36,by+15,7,on?'#1b0f3d':'#f4f1ff')});
       txt('< > choose   FIRE select',120,by+42,6,'#b9b0e6')}}
@@ -728,9 +727,7 @@ off.value=offset;offv.textContent=offset+' ms';
 off.addEventListener('input',()=>{offset=+off.value;offv.textContent=offset+' ms';st('sb_off',offset)});
 document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;pick(sel+(+b.dataset.d),true)});
 pick(sel,false);
-const ins=document.getElementById('ins');
-const setIns=v=>{insertAnim=v;st('sb_ins',v?'1':'0');ins.textContent='Start animation: '+(v?'on':'off');ins.setAttribute('aria-pressed',v)};
-setIns(insertAnim);ins.addEventListener('click',()=>setIns(!insertAnim));
+
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
 const tpb=document.getElementById('tp');
