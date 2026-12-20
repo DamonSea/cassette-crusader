@@ -267,6 +267,12 @@ const SHAPES={
   star:()=>{const v=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?30:68;v.push([120+Math.cos(a)*r*1.3,92+Math.sin(a)*r*.85])}return ptsPoly(v,15).concat([[120,92]])},
   spiral:()=>{const o=[];let th=.8;while(o.length<36){const r=6+5*th;o.push([120+Math.cos(th)*r*1.3,90+Math.sin(th)*r*.8]);th+=15/Math.max(12,r)}return o},
   checker:()=>{const o=[];for(let r=0;r<6;r++)for(let c=0;c<10;c++)if((r+c)%2===0)o.push([120+(c-4.5)*19,36+r*17]);return o}};
+// Infestation: pack extra enemies around the shape (below, beside, then diagonally) so it reads bolder, not messier
+function thicken(P,frac){const out=P.map(p=>[p[0],p[1]]),want=Math.round(P.length*frac);let added=0;
+  const free=(x,y)=>x>=26&&x<=214&&y>=34&&y<=160&&out.every(q=>Math.hypot(q[0]-x,q[1]-y)>=12.5);
+  for(const [ox,oy] of [[0,15],[15,0],[-15,0],[0,-15],[11,11],[-11,11],[11,-11],[-11,-11],[0,30],[30,0],[-30,0]]){
+    for(const p of P){if(added>=want)break;const x=p[0]+ox,y=p[1]+oy;if(free(x,y)){out.push([x,y]);added++}}if(added>=want)break}
+  return out}
 const SHAPE_SEQ=['grid','chevron','diamond','wave','arrow','ring','cassette','invader','star','spiral','checker'];
 const ENTRANCES=['swoop','rain','spiral','loop','burst','cross'];
 // fit a shape inside the play area (centred, top at y 36) without stretching it
@@ -293,10 +299,11 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
   const add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
   if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
-    add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));
+    add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t)};sfx(t=>{tone(t,57,'sawtooth',.1,.5,1200);tone(t+.5,57,'sawtooth',.1,.5,1200)});return}
   const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
+  if(hasMod('infest'))P=thicken(P,.5);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}
@@ -505,8 +512,8 @@ function drawCassette(fr,spin){
   const BY=Y+Hd-30;cx.fillStyle=edge;cx.beginPath();cx.moveTo(X+34,BY);cx.lineTo(X+Wd-34,BY);cx.lineTo(X+Wd-26,Y+Hd-2);cx.lineTo(X+26,Y+Hd-2);cx.closePath();cx.fill();
   cx.fillStyle='#120c2a';[X+48,X+Wd-52].forEach(a=>cx.fillRect(a,Y+Hd-12,4,6));cx.fillRect(X+Wd/2-6,Y+Hd-10,12,4);
   txt((menuMods().length?'BEST '+multStr(multOf(menuMods()))+' ':'BEST ')+hiOf(menuKey(song)),X+Wd/2,BY+12,6,'#f4ecd8');
-  // modifier stickers on the shell's lower corners (up to 4 each side)
-  menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<4?X+4:X+Wd-26,sy=Y+Hd-38+(i%4)*9,ang=(i%2?-1:1)*.06;
+  // modifier stickers on the shell's lower corners (up to 5 each side)
+  menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<5?X+4:X+Wd-26,sy=Y+Hd-41+(i%5)*7.5,ang=(i%2?-1:1)*.06;
     cx.save();cx.translate(sx+11,sy+4);cx.rotate(ang);cx.fillStyle=M.col;rrect(-11,-4,22,9,2);cx.fill();cx.fillStyle='#1b0f3d';cx.font='5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(M.code,0,3);cx.restore()});
   cx.restore()}
 /* ---------- tape-deck start animation ---------- */
@@ -594,8 +601,10 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Blind',code:'BLND',col:'#8a80c0'},
   fragile:{mult:1.3,tag:'fc',name:'Fragile Combo',code:'FRAG',col:'#ff9f3f',desc:'every miss costs a ship'},
   silent:{mult:1.4,tag:'ss',name:'Silent Swarm',code:'SLNT',col:'#4fc1ff',desc:'enemies only show on each bar\'s sonar ping, or when they fire or get hit'},
   mirror:{mult:1.2,tag:'mr',name:'Mirror',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
-  double:{mult:1.3,tag:'dt',name:'Double Time',code:'2X',col:'#ff6bd6',desc:'the swarm marches, dives and shoots at double time; your shots stay on the song\'s beat'}};
-const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double'];
+  double:{mult:1.3,tag:'dt',name:'Double Time',code:'2X',col:'#ff6bd6',desc:'the swarm marches, dives and shoots at double time; your shots stay on the song\'s beat'},
+  surf:{mult:1.2,tag:'cs',name:'Channel Surf',code:'SURF',col:'#ff9f8f',desc:'the screen filter flips to a new one on every beat'},
+  infest:{mult:1.3,tag:'in',name:'Infestation',code:'INF',col:'#c6ff4f',desc:'half again as many enemies in every stage'}};
+const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -740,6 +749,8 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // what the guides and pulse follow: on half-beat songs, Double Time promotes the half-beats to full beats (like the Primate Pulse B-side)
   vbeat=dt2&&song.sub===2?beat:mbeat;
   pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
+  { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?FX[((Math.floor(mbeat)%FX.length)+FX.length)%FX.length][0]:fx;
+    if(scr.dataset.fx!==want)scr.dataset.fx=want }
   pollPad();update(dt);draw();mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
