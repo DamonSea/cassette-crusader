@@ -343,9 +343,7 @@ const SONGS=[
  {id:'swarm',name:'Swarm Song',style:'The Empire',bpm:120,file:'swarm_song.mp3',phase:.542,len:226,loop:[0,226],sub:1,dif:3,
   note:'120 BPM · 3:46',short:'120 BPM  3:46',c1:'#ffdd55',c2:'#7fd8ff',play(){}},
  {id:'final',name:'Escapism',style:'Paranoid',bpm:80.356,file:'final_transmission.mp3',phase:.404,len:259,loop:[0,258.35],sub:2,dif:3,
-  note:'80 BPM, half-beats count · 4:19',short:'80 BPM  4:19',c1:'#ff5ec8',c2:'#b49cff',play(){}},
- {id:'superearth',name:'First Contact',style:'Pink Void',bpm:109.09,file:'super_earth.mp3',phase:.012,len:289.5,loop:[118.813,154.0133],sub:1,
-  note:'109 BPM · 4:49',short:'109 BPM  4:49',c1:'#4fd18b',c2:'#5aa8ff',play(){}}
+  note:'80 BPM, half-beats count · 4:19',short:'80 BPM  4:19',c1:'#ff5ec8',c2:'#b49cff',play(){}}
 ];
 let sel=0;try{sel=Math.max(0,SONGS.findIndex(x=>x.id===st('sb_song')))}catch(e){}
 let song=SONGS[sel];
