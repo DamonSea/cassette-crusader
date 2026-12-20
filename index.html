@@ -129,8 +129,9 @@ const BA=["b.......b",".b.yyy.b.","..yyyyy..",".yryyyry.","yyyyyyyyy","y.yyyyy.y
       FB=["..r...r..","..r.w.r..",".rr.w.rr.","rwwrwrwwr","rrrrwrrrr","rrr.w.rrr","....w....","........."],
       GA=["..g...g..","...ggg...",".ggyggyg.","ggggggggg","gpgpgpgpg","gg.ggg.gg","g..g.g..g","..g...g.."],
       GB=["g.......g",".g.ggg.g.",".ggyggyg.","ggggggggg","gpgpgpgpg","gg.ggg.gg",".g.g.g.g.","g.......g"];
+const SHIP_ROWS=[".....w.....",".....w.....","....www....","....wrw....","..c.www.c..","..c.www.c..","w.wwwwwww.w","wwwwrwrwwww","www.www.www","ww..www..ww","w....w....w"];
 const SP={bee:[spr(BA),spr(BB)],fly:[spr(FA),spr(FB)],boss:[spr(GA),spr(GB)],boss2:[spr(GA,{g:'p',p:'g'}),spr(GB,{g:'p',p:'g'})],
-  ship:spr([".....w.....",".....w.....","....www....","....wrw....","..c.www.c..","..c.www.c..","w.wwwwwww.w","wwwwrwrwwww","www.www.www","ww..www..ww","w....w....w"])};
+  ship:spr(SHIP_ROWS),shipRed:spr(SHIP_ROWS,{w:'r',r:'w',c:'y'})};
 const mirror=h=>h.map(r=>r+[...r.slice(0,-1)].reverse().join('')),
   jawOpen=rows=>rows.slice(0,-4).concat(['.'.repeat(rows[0].length),'.'.repeat(rows[0].length)],rows.slice(-4)),
   WHITE={};'ybrwgpckmsqth'.split('').forEach(c=>WHITE[c]='w');
@@ -323,7 +324,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro')}
-function start(){modMenu=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){modMenu=null;dual=false;tract=null;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
@@ -344,7 +345,28 @@ function eshoot(e){const sp=88+level*8,dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||
   e.rev=performance.now();eb.push({x:e.x,y:e.y+4,vx,vy:Math.sqrt(sp*sp-vx*vx)})}
 function swarmAlpha(e){if(state!=='play'||!hasMod('silent'))return 1;const f=((mbeat%4)+4)%4,ping=f<.45?1-f/.45:0,
   rev=e.rev&&performance.now()-e.rev<450?1-(performance.now()-e.rev)/450:0;return Math.max(ping,rev,e.st==='dive'?.28:0)}
-function launch(b){const pool=en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
+/* ---------- Galaga's dual fighter ----------
+   From stage 2 a green boss bug can swoop down and drop a tractor beam. Get caught and your ship is pulled up
+   (costing a life) and held prisoner above that bug in the formation. Shoot the bug while it's diving or beaming
+   and the prisoner is freed: it docks beside you and you fly as a dual fighter, firing twice the shots.
+   Shoot the bug while it sits in formation and the prisoner is lost. A hit while dual costs one ship, not a life. */
+let dual=false,tract=null,freed=null;const DUAL_DX=12,BEAMY=176;
+const shipXs=()=>dual?[px,px+DUAL_DX]:[px];
+const bugBeamW=(e,y)=>5+Math.max(0,(y-(e.y+6))/(304-(e.y+6)))*13;
+function startBeam(e,b){e.st='beam';e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+DUAL_DX/2*(dual?1:0)));e.beamOn=false;
+  sfx(t=>{tone(t,70,'square',.05,.1,3000);tone(t+.12,74,'square',.05,.1,3000)})}
+function captureShip(e){if(tract)return;tract={e,t0:performance.now(),x:px,y:py};e.hold=true;lives--;deaths++;combo=0;eb=[];dead=2.2;inv=3;rumble(.6,.3,200);
+  pop('FIGHTER CAPTURED',120,200,'#ff5a4e');sfx(t=>{tone(t,62,'sawtooth',.1,.5,900);tone(t+.25,55,'sawtooth',.1,.6,700)})}
+function freeShip(e){freed={x:e.x,y:e.y-11,t0:performance.now()};pop('FIGHTER RESCUED!',120,200,'#3fe0d0');
+  sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.07,m,'square',.06,.1,5000)))}
+function loseCaptive(e){burst(e.x,e.y-11,'#ff5a4e',18);pop('FIGHTER LOST',e.x,e.y-22,'#ff5a4e');sfx(t=>noise(t,500,.3,.3))}
+function updDual(dt){
+  if(tract){const k=Math.min(1,(performance.now()-tract.t0)/1200),e=tract.e;
+    tract.x+=(e.x-tract.x)*Math.min(1,dt*4);tract.y=tract.y+((e.y+20)-tract.y)*Math.min(1,dt*2.2);
+    if(k>=1||e.hp<=0){if(e.hp>0){e.captive=true;e.hold=false}tract=null;if(lives<=0)endGame()}}
+  if(freed){const k=Math.min(1,(performance.now()-freed.t0)/1000);freed.x+=(px+DUAL_DX-freed.x)*Math.min(1,dt*5);freed.y+=(py-freed.y)*Math.min(1,dt*3.5);
+    if(k>=1&&dead<=0){freed=null;dual=true;pop('DUAL FIGHTER!',120,214,'#ffd23f');sfx(t=>{tone(t,84,'square',.07,.12,5000);tone(t+.1,91,'square',.07,.18,5000)})}}}
+function launch(b,forced){const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
   e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
 
 let py=296,boss=null,cap=null;
@@ -377,6 +399,8 @@ function onBeat(b){
   if(b<stageB+4||clearB>=0)return;
   if(boss)bossBeat(b);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(level/2),4);i++)launch(b);
+  if(!boss&&level>=2&&b%16===12&&!dual&&!tract&&!freed&&dead<=0&&!en.some(e=>e.captive||e.st==='beam')&&Math.random()<.7){const g=en.filter(e=>e.type==='boss'&&e.st==='form');if(g.length)startBeam(g[Math.random()*g.length|0],b)}
+  if(b%16===4){const h=en.find(e=>e.captive&&e.st==='form');if(h)launch(b,h)}
   if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.45+level*.05)eshoot(e)});
   if(b%4===2){const f=en.filter(e=>e.st==='form');if(f.length&&Math.random()<.4+level*.06)eshoot(f[Math.random()*f.length|0])}
 }
@@ -417,16 +441,20 @@ function fire(){
   if(err<=55)stats.p++;else stats.g++;
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
+  const nS=shots.length;
   if(err<=55){pop('PERFECT',px,py-12,'#ffd23f');
     shots.push({x:px-4,y:py-10,vx:0,p:1,c:'#ffd23f'},{x:px+4,y:py-10,vx:0,p:1,c:'#ffd23f'});
     if(mult()>=4)shots.push({x:px,y:py-10,vx:-55,p:1,c:'#ffd23f'},{x:px,y:py-10,vx:55,p:1,c:'#ffd23f'});
     sfx(t0=>tone(t0,88,'square',.07,.07,5000))}
   else{pop('GREAT',px,py-12,'#3fe0d0');shots.push({x:px,y:py-10,vx:0,p:0,c:'#3fe0d0'});sfx(t0=>tone(t0,81,'square',.06,.06,4000))}
+  if(dual)shots.slice(nS).forEach(o=>shots.push(Object.assign({},o,{x:o.x+DUAL_DX})));
   if(combo%8===0&&combo<=56)pop('×'+mult(),px,py-26,'#f4f1ff');
 }
 
 let overAt=0;
-function die(){lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
+function die(hi){if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
+    rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
+  lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
   combo=0;eb=[];dead=1;inv=2.6;
   if(lives<=0)endGame()}
 function endGame(){setState('over');playing=false;stopFile(true);overAt=performance.now();newHi=score>hiOf(hiKey());
@@ -442,8 +470,8 @@ function update(dt){
   if(state==='outro'){updOutro();return}
   if(state!=='play'||paused)return;
   const bi=Math.floor(beat);while(lastBeat<bi){lastBeat++;onBeat(lastBeat)}
-  jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
-  if(dead<=0&&!cap)px=Math.max(10,Math.min(230,px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
+  updDual(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
+  if(dead<=0&&!cap)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   if(!cap&&dead<=0&&py<296)py=Math.min(296,py+160*dt);
   // enemies
   for(const e of en){
@@ -451,15 +479,21 @@ function update(dt){
     else if(e.st==='dive'){const u=(beat-e.b0)/4;
       if(u>=1){e.st='ret';e.b0+=4;e.rx=e.x}
       else{e.x=e.sx+(e.tx-e.sx)*u+Math.sin(u*Math.PI*2)*36*e.dir;e.y=e.sy+(350-e.sy)*u*u-30*Math.sin(Math.min(u*3,1)*Math.PI)}}
-    if(e.st==='ret'){const u=Math.min(1,(beat-e.b0)/2),[fx,fy]=homePos(e);e.x=e.rx+(fx-e.rx)*u;e.y=-16+(fy+16)*u;if(u>=1)e.st='form'}
-    if(dead<=0&&inv<=0&&!cap&&e.st==='dive'&&Math.abs(e.x-px)<9&&Math.abs(e.y-py)<8){e.hp=0;burst(e.x,e.y,COL[e.type],16);die()}
+    else if(e.st==='beam'){const u=beat-e.b0;
+      if(u<2){const k=eOut(u/2);e.x=e.sx+(e.tx-e.sx)*k;e.y=e.sy+(BEAMY-e.sy)*k}
+      else{e.x=e.tx;e.y=BEAMY+Math.sin(beat*Math.PI)*1.5;e.beamOn=u>=2.6&&u<6.6;
+        if(e.beamOn&&!tract&&!dual&&dead<=0&&inv<=0&&!cap&&Math.abs(px-e.x)<bugBeamW(e,py)-2)captureShip(e);
+        if(u>=6.6&&!e.hold){e.beamOn=false;e.st='ret';e.b0=beat;e.rx=e.x;e.ry=e.y}}}
+    if(e.st==='ret'){const u=Math.min(1,(beat-e.b0)/2),[fx,fy]=homePos(e),y0=e.ry!=null?e.ry:-16;e.x=e.rx+(fx-e.rx)*u;e.y=y0+(fy-y0)*u;if(u>=1){e.st='form';e.ry=null}}
+    if(dead<=0&&inv<=0&&!cap&&e.st==='dive'&&Math.abs(e.y-py)<8){const hi=shipXs().findIndex(x=>Math.abs(e.x-x)<9);if(hi>=0){e.hp=0;burst(e.x,e.y,COL[e.type],16);die(hi)}}
   }
   // player shots
   for(const s of shots){s.y-=270*dt;s.x+=s.vx*dt;
     for(const e of en){if(e.hp>0&&!s.dead&&Math.abs(s.x-e.x)<6.5&&Math.abs(s.y-e.y)<6){
       e.hp--;e.rev=performance.now();if(!s.p)s.dead=1;
       if(e.hp>0){burst(e.x,e.y,'#b77bff',6);sfx(t=>tone(t,60,'square',.08,.05))}
-      else{const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);burst(e.x,e.y,COL[e.type],14);
+      else{const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'||e.st==='beam'?2:1)*m);burst(e.x,e.y,COL[e.type],14);
+        if(e.captive){if(e.st==='form'||e.st==='in')loseCaptive(e);else freeShip(e)}
         if(e.st==='dive'||m>1)pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}
       if(s.dead)break}}}
   if(boss){updBoss(dt);if(state!=='play')return}
@@ -467,7 +501,7 @@ function update(dt){
   en=en.filter(e=>e.hp>0);
   // enemy shots
   for(const b of eb){b.x+=b.vx*dt;b.y+=b.vy*dt;
-    if(dead<=0&&inv<=0&&!cap&&Math.abs(b.x-px)<4.5&&Math.abs(b.y-py)<6){b.y=999;die();break}}
+    if(dead<=0&&inv<=0&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi);break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
   if(state==='play'&&!en.length&&!boss&&clearB<0){level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4;const sb=award(1000*(level-1));
@@ -701,7 +735,17 @@ function draw(){
       for(let y=B.y+14+(1-(beat*2%1))*12;y<304;y+=12){const h=hw(y);cx.fillRect(B.x-h,y,h*2,2)}cx.globalAlpha=1}
     const stun=beat<B.stunTo,open=beamOn()||pulse>.55;cx.save();cx.translate(Math.round(B.x),Math.round(B.y));cx.scale(B.s,B.s);cx.drawImage(B.flash>0||(stun&&Math.floor(beat*8)%2)?B.kind.flash:B.kind.img[open?1:0],-17,-9);cx.restore();
     if(stun)txt('STUNNED',B.x,B.y-9*B.s-4,6,'#ffd23f')}
-  for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
+  // green bug tractor beams: a flashing outline as a warning, then the beam
+  for(const e of en){if(e.st!=='beam')continue;const u=beat-e.b0;if(u<2)continue;const y0=e.y+6;
+    const path=()=>{cx.beginPath();cx.moveTo(e.x-5,y0);cx.lineTo(e.x+5,y0);cx.lineTo(e.x+bugBeamW(e,304),304);cx.lineTo(e.x-bugBeamW(e,304),304);cx.closePath()};
+    if(!e.beamOn){if(Math.floor(beat*8)%2){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.7;cx.lineWidth=1;path();cx.stroke();cx.globalAlpha=1}continue}
+    cx.globalAlpha=.18+.12*pulse;cx.fillStyle='#4fc1ff';path();cx.fill();cx.globalAlpha=.45;cx.fillStyle='#a8f0ff';
+    for(let y=y0+((beat*40)%8);y<304;y+=8){const h=bugBeamW(e,y);cx.fillRect(e.x-h,y,h*2,1)}cx.globalAlpha=1}
+  for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));
+    if(e.captive)cx.drawImage(SP.shipRed,Math.round(e.x-5.5),Math.round(e.y-17));cx.globalAlpha=1}
+  // your ship being pulled up into the beam, and a rescued ship coming down to dock, both spinning
+  for(const sh of [tract,freed]){if(!sh)continue;const k=(performance.now()-sh.t0)/1000;cx.save();cx.translate(Math.round(sh.x),Math.round(sh.y));cx.rotate(k*9);
+    cx.drawImage(sh===tract&&k>.6?SP.shipRed:SP.ship,-5.5,-6);cx.restore()}
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
   for(const b of eb){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(b.x)-1,Math.round(b.y)-2,2,4);cx.fillStyle='#fff';cx.fillRect(Math.round(b.x)-.5,Math.round(b.y)-1,1,2)}
@@ -710,7 +754,7 @@ function draw(){
   if(state==='play'&&dead<=0){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
-    if(!(inv>0&&Math.floor(inv*12)%2))cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
+    if(!(inv>0&&Math.floor(inv*12)%2)){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
   if(mir){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;txt(p.s,p.x,mir?336-p.y+6:p.y,6,p.c)}cx.globalAlpha=1;
   // HUD

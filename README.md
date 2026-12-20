@@ -30,6 +30,9 @@ Every third stage brings in a skull boss: the Skull Ship, Skull King, Demon Skul
 
 <p align="center"><img src="media/boss.gif" width="300" alt="Skull boss tractor beam and break-free"></p>
 
+### Dual fighter
+Galaga's signature move. From stage 2, a green boss bug can swoop down, flash a warning and drop a blue tractor beam. Get caught and your ship spins up into the beam (costing a life) and sits in the formation as a red prisoner above that bug. Shoot the bug while it's diving or beaming and your ship is freed: it spins down, docks beside you, and you fly as a dual fighter, firing twice the shots. Shoot the bug while it's sitting in formation and the prisoner is lost. A hit while dual costs one of the two ships, not a life.
+
 ### Screen filters
 CRT, Game Boy, Monochrome and VHS. Press F to cycle through them, even in the middle of a run.
 
