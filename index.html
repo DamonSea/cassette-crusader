@@ -491,7 +491,7 @@ function drawInsert(fr){
 function drawDoor(h){const A=cx.globalAlpha;cx.globalAlpha=A*.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
   cx.globalAlpha=A*.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
   cx.globalAlpha=A*1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
-let pauseT=0;const PK=.9,PTY=95-106*PK;
+let pauseT=0;const PK=1,PTY=0; // same size and spot as the deck in the start animation
 // screen box of a deck key on the pause screen (deck x of the key's left edge)
 const pauseKey=x=>({x0:120-120*PK+(x-3)*PK,x1:120-120*PK+(x+39)*PK,y0:PTY+102*PK,y1:PTY+125*PK});
 /* pause deck animation: it arrives still playing, STOP clunks in and the reels wind down.
