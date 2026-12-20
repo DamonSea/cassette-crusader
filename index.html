@@ -976,14 +976,26 @@ const INTRO=["The empire have unleashed an army of insectoid drones","They conqu
 const BOOT_LEN=4,LINE_LEN=4.6,INTRO_END=BOOT_LEN+INTRO.length*LINE_LEN+.8;
 let bootT=0,bootEv={},bootChars=0;
 function wrapLines(str,n){const out=[];let cur='';for(const w of str.split(' ')){if((cur+' '+w).trim().length>n){out.push(cur);cur=w}else cur=(cur+' '+w).trim()}if(cur)out.push(cur);return out}
+/* intro music: the first 35s of intro.mp3 (the cutscene only runs ~23s, so it never needs to loop) */
+const introSong={bytes:null,buf:null,src:null,g:null};
+try{fetch('intro.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{introSong.bytes=b;if(ac)decodeIntro()}).catch(()=>{})}catch(e){}
+function decodeIntro(cb){const I=introSong;if(I.buf){cb&&cb();return}if(!I.bytes||!ac)return;const b=I.bytes;I.bytes=null;
+  ac.decodeAudioData(b,d=>{I.buf=d;cb&&cb()},()=>{})}
+function playIntroSong(){const I=introSong;if(state!=='boot'||!I.buf||I.src)return;const off=Math.max(0,(performance.now()-bootT)/1000),t=ac.currentTime;
+  if(off>=INTRO_END)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=I.buf;s.connect(g);g.connect(master);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.25);
+  const left=INTRO_END-off;g.gain.setValueAtTime(.9,t+Math.max(.3,left-1.6));g.gain.linearRampToValueAtTime(0,t+left);
+  s.start(t,off);s.stop(t+left+.05);I.src=s;I.g=g;s.onended=()=>{if(I.src===s)I.src=null}}
+function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,t=ac.currentTime;I.src=null;
+  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s.stop(t+.55)}catch(e){}}
 function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
-  stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-function endBoot(){if(state!=='boot')return;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+  stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+function endBoot(){if(state!=='boot')return;stopIntroSong();setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
   if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
   const ci=Math.floor((t-BOOT_LEN)/LINE_LEN);
-  if(t>=BOOT_LEN&&ci<INTRO.length){bootOnce('pad'+ci,x=>{tone(x,[36,33,31,38][ci],'sawtooth',.05,LINE_LEN,500);tone(x,[48,45,43,50][ci],'triangle',.04,LINE_LEN,900)});
+  if(t>=BOOT_LEN&&ci<INTRO.length){if(!introSong.buf)bootOnce('pad'+ci,x=>{tone(x,[36,33,31,38][ci],'sawtooth',.05,LINE_LEN,500);tone(x,[48,45,43,50][ci],'triangle',.04,LINE_LEN,900)});
     const n=Math.min(INTRO[ci].length,Math.floor((t-BOOT_LEN-ci*LINE_LEN-.4)*24));if(n>bootChars&&n%2===0&&INTRO[ci][n-1]!==' ')sfx(x=>tone(x,84+(n%5),'square',.018,.025,5000));bootChars=n<bootChars?0:n}
   if(t>=INTRO_END)endBoot()}
 function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Math.min(1,x)),E=x=>1-(1-cl(x))**3;
