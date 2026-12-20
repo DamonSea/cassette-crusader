@@ -68,6 +68,47 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 @keyframes track{0%{top:-20%}100%{top:110%}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .filters button[aria-pressed=true]{background:var(--sun);color:#1b0f3d;border-color:var(--sun)}
+
+/* --- Virtual Boy: red on black, with the faint shimmer of its scanning mirror --- */
+.screen[data-fx=vb]{background:#000}
+.screen[data-fx=vb] canvas{filter:url(#fx-vb)}
+.screen[data-fx=vb] .fx{background:repeating-linear-gradient(90deg,#0000 0 2px,#00000038 2px 3px);animation:vbshim 2.4s ease-in-out infinite}
+@keyframes vbshim{50%{opacity:.55}}
+/* --- Amber monitor: orange phosphor glow, scanlines, curved glass --- */
+.screen[data-fx=amber]{border-radius:22px;background:#0b0500}
+.screen[data-fx=amber] canvas{filter:url(#fx-amber)}
+.screen[data-fx=amber] .fx{background:repeating-linear-gradient(to bottom,#0007 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,#000a 100%);box-shadow:inset 0 0 40px #000c,inset 0 0 10px #ffb00026;animation:flick .12s steps(2) infinite}
+/* --- Vector arcade: glowing outlines on pure black --- */
+.screen[data-fx=vector]{background:#000}
+.screen[data-fx=vector] canvas{filter:url(#fx-vector)}
+.screen[data-fx=vector] .fx{background:radial-gradient(ellipse at center,transparent 70%,#0009 100%)}
+/* --- LCD handheld: dark segments on a pale screen with a pixel grid --- */
+.screen[data-fx=lcd]{background:#c3c9ae;box-shadow:inset 0 0 0 4px #0c0724,inset 0 0 0 10px #8e9578}
+.screen[data-fx=lcd] canvas{filter:url(#fx-lcd)}
+.screen[data-fx=lcd] .fx{background:repeating-linear-gradient(to bottom,#3a40301a 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#3a40301a 0 1px,transparent 1px 3px),linear-gradient(135deg,#ffffff38 0%,transparent 35%,transparent 70%,#0000001f 100%);box-shadow:inset 3px 4px 10px #0005}
+/* --- Synthwave: sunset gradient map with a soft bloom --- */
+.screen[data-fx=synth] canvas{filter:url(#fx-synth)}
+.screen[data-fx=synth] .fx{background:repeating-linear-gradient(to bottom,#0003 0 1px,transparent 1px 4px),linear-gradient(to bottom,#6a1fff22,transparent 40%,#ff2a8a1f 85%,#ff8a3a33);mix-blend-mode:screen}
+/* --- Neon glow: heavy bloom; light trails are added in the game loop --- */
+.screen[data-fx=neon] canvas{filter:url(#fx-neon)}
+.screen[data-fx=neon] .fx{background:radial-gradient(ellipse at center,transparent 65%,#0007 100%)}
+/* --- Super 8: sepia, flicker, gate weave, dust and scratches --- */
+.screen[data-fx=film]{background:#000;border-radius:14px}
+.screen[data-fx=film] canvas{filter:sepia(.9) contrast(1.18) saturate(1.1) brightness(var(--flick,1));transform:translate(var(--wx,0),var(--wy,0)) scale(1.015)}
+.screen[data-fx=film] .fx{background-image:var(--dust),var(--noise),radial-gradient(ellipse at center,transparent 50%,#1a0d00cc 100%);background-size:100% 100%,128px 128px,100% 100%;box-shadow:inset 0 0 30px 6px #000;animation:dust .5s steps(1) infinite,grain .2s steps(4) infinite}
+@keyframes dust{0%{background-position:0 0,0 0,0 0}20%{background-position:37% 12%,-40px 30px,0 0}40%{background-position:-23% 61%,25px -55px,0 0}60%{background-position:71% -34%,-60px -20px,0 0}80%{background-position:-55% 27%,10px 40px,0 0}}
+/* --- 3D glasses: red and cyan copies, pulled apart on the beat (offset set in the game loop) --- */
+.screen[data-fx=ana] canvas{filter:url(#fx-ana)}
+.screen[data-fx=ana] .fx{background:radial-gradient(ellipse at center,transparent 70%,#0006 100%)}
+/* --- Thermal camera: ironbow palette, soft focus, scope readout --- */
+.screen[data-fx=thermal]{background:#06002a}
+.screen[data-fx=thermal] canvas{filter:url(#fx-thermal)}
+.screen[data-fx=thermal] .fx{background:linear-gradient(#fffc,#fffc) 7% 7%/14px 2px,linear-gradient(#fffc,#fffc) 7% 7%/2px 14px,linear-gradient(#fffc,#fffc) 93% 7%/14px 2px,linear-gradient(#fffc,#fffc) 93% 7%/2px 14px,linear-gradient(#fffc,#fffc) 7% 93%/14px 2px,linear-gradient(#fffc,#fffc) 7% 93%/2px 14px,linear-gradient(#fffc,#fffc) 93% 93%/14px 2px,linear-gradient(#fffc,#fffc) 93% 93%/2px 14px,radial-gradient(ellipse at center,transparent 60%,#0008 100%);background-repeat:no-repeat}
+.screen[data-fx=thermal] .fx::after{content:"IR \25C9  WFOV";position:absolute;right:11%;bottom:9%;font:clamp(8px,1.8vw,11px) "Press Start 2P",monospace;color:#fffd;letter-spacing:1px}
+/* --- Newspaper: black halftone dots on old paper --- */
+.screen[data-fx=news]{background:#efe8d6}
+.screen[data-fx=news] canvas{filter:url(#fx-news)}
+.screen[data-fx=news] .fx{background-image:var(--noise),linear-gradient(160deg,#fff4d61a,#c8b48a33);background-size:128px 128px,100% 100%;mix-blend-mode:multiply;box-shadow:inset 0 0 26px #7a5a2a44}
 @media(prefers-reduced-motion:reduce){.fx,.fx::after{animation:none!important}}
 </style></head>
 <body>
@@ -84,6 +125,72 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
         <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="2.5" result="r2"/>
         <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/><feOffset in="gb" dx="-1.5" result="gb2"/>
         <feBlend in="r2" in2="gb2" mode="screen"/>
+      </filter>
+
+      <!-- Virtual Boy: brightness drives the red channel only -->
+      <filter id="fx-vb" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values=".45 .85 .3 0 -.06  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+        <feComponentTransfer><feFuncR type="gamma" amplitude="1.2" exponent=".8" offset="0"/></feComponentTransfer>
+      </filter>
+      <!-- Amber: luminance tinted amber, plus a phosphor glow -->
+      <filter id="fx-amber" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+        <feColorMatrix type="matrix" values=".38 .75 .25 0 0  .26 .52 .17 0 0  .07 .14 .05 0 0  0 0 0 1 0" result="a"/>
+        <feComponentTransfer in="a" result="b"><feFuncR type="gamma" amplitude="1.25" exponent=".75"/><feFuncG type="gamma" amplitude="1.25" exponent=".75"/><feFuncB type="gamma" amplitude="1.25" exponent=".75"/></feComponentTransfer>
+        <feGaussianBlur in="b" stdDeviation="2.2" result="g"/>
+        <feBlend in="b" in2="g" mode="screen"/>
+      </filter>
+      <!-- Vector: edge detect, thicken the lines, then glow -->
+      <filter id="fx-vector" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 -.1  0 1 0 0 -.1  0 0 1 0 -.1  0 0 0 1 0" result="pre"/>
+        <feMorphology in="pre" operator="erode" radius="1.2" result="in"/>
+        <feBlend in="pre" in2="in" mode="difference" result="d"/>
+        <feComponentTransfer in="d" result="edge"><feFuncR type="linear" slope="1.9"/><feFuncG type="linear" slope="1.9"/><feFuncB type="linear" slope="1.9"/></feComponentTransfer>
+        <feGaussianBlur in="edge" stdDeviation="2.2" result="glow"/>
+        <feBlend in="edge" in2="glow" mode="screen"/>
+      </filter>
+      <!-- LCD: bright pixels become dark segments on pale grey-green -->
+      <filter id="fx-lcd" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values=".3 .6 .12 0 0  .3 .6 .12 0 0  .3 .6 .12 0 0  0 0 0 1 0"/>
+        <feComponentTransfer><feFuncR type="table" tableValues=".765 .42 .2 .16"/><feFuncG type="table" tableValues=".788 .45 .22 .18"/><feFuncB type="table" tableValues=".682 .38 .19 .15"/></feComponentTransfer>
+      </filter>
+      <!-- Synthwave: gradient map (deep purple, magenta, orange, cream) with bloom -->
+      <filter id="fx-synth" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+        <feColorMatrix type="matrix" values=".3 .6 .12 0 0  .3 .6 .12 0 0  .3 .6 .12 0 0  0 0 0 1 0"/>
+        <feComponentTransfer result="m"><feFuncR type="table" tableValues=".09 .42 1 1 1"/><feFuncG type="table" tableValues=".03 .06 .18 .62 .96"/><feFuncB type="table" tableValues=".2 .55 .55 .24 .78"/></feComponentTransfer>
+        <feGaussianBlur in="m" stdDeviation="3" result="g"/>
+        <feComponentTransfer in="g" result="g2"><feFuncR type="linear" slope=".7"/><feFuncG type="linear" slope=".7"/><feFuncB type="linear" slope=".7"/></feComponentTransfer>
+        <feBlend in="m" in2="g2" mode="screen"/>
+      </filter>
+      <!-- Neon: saturated bloom over the original -->
+      <filter id="fx-neon" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+        <feComponentTransfer in="SourceGraphic" result="hi"><feFuncR type="gamma" exponent="2.4"/><feFuncG type="gamma" exponent="2.4"/><feFuncB type="gamma" exponent="2.4"/></feComponentTransfer>
+        <feColorMatrix in="hi" type="saturate" values="1.8" result="s"/>
+        <feGaussianBlur in="s" stdDeviation="2.5" result="g1"/>
+        <feGaussianBlur in="s" stdDeviation="7" result="g2"/>
+        <feBlend in="g1" in2="g2" mode="screen" result="g"/>
+        <feComponentTransfer in="g" result="gg"><feFuncR type="linear" slope="1.5"/><feFuncG type="linear" slope="1.5"/><feFuncB type="linear" slope="1.5"/></feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="gg" mode="screen"/>
+      </filter>
+      <!-- 3D glasses: left eye in red, right eye in cyan -->
+      <filter id="fx-ana" color-interpolation-filters="sRGB" x="-5%" y="0" width="110%" height="100%">
+        <feColorMatrix in="SourceGraphic" type="matrix" values=".35 .6 .2 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="l"/><feOffset id="ana-l" in="l" dx="-2" result="l2"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  .35 .6 .2 0 0  .35 .6 .2 0 0  0 0 0 1 0" result="r"/><feOffset id="ana-r" in="r" dx="2" result="r2"/>
+        <feBlend in="l2" in2="r2" mode="screen"/>
+      </filter>
+      <!-- Thermal: ironbow palette, a little soft -->
+      <filter id="fx-thermal" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation=".7" result="b"/>
+        <feColorMatrix in="b" type="matrix" values=".4 .75 .35 0 .08  .4 .75 .35 0 .08  .4 .75 .35 0 .08  0 0 0 1 0"/>
+        <feComponentTransfer><feFuncR type="table" tableValues=".02 .2 .55 .85 1 1 1"/><feFuncG type="table" tableValues=".0 .02 .04 .2 .52 .85 1"/><feFuncB type="table" tableValues=".17 .5 .6 .35 .06 .15 .9"/></feComponentTransfer>
+      </filter>
+      <!-- Newspaper: halftone dots (dot tile is filled in by script) -->
+      <filter id="fx-news" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+        <feColorMatrix in="SourceGraphic" type="matrix" values=".35 .65 .25 0 0  .35 .65 .25 0 0  .35 .65 .25 0 0  0 0 0 1 0" result="lum"/>
+        <feComponentTransfer in="lum" result="ink"><feFuncR type="linear" slope=".9"/><feFuncG type="linear" slope=".9"/><feFuncB type="linear" slope=".9"/></feComponentTransfer>
+        <feImage id="news-dot" width="4" height="4" result="dot"/>
+        <feTile in="dot" result="dots"/>
+        <feComposite in="ink" in2="dots" operator="arithmetic" k1="0" k2="1" k3="1" k4="-1" result="t"/>
+        <feComponentTransfer in="t"><feFuncR type="discrete" tableValues=".937 .1 .1 .1 .1 .1 .1 .1 .1 .1"/><feFuncG type="discrete" tableValues=".91 .09 .09 .09 .09 .09 .09 .09 .09 .09"/><feFuncB type="discrete" tableValues=".84 .08 .08 .08 .08 .08 .08 .08 .08 .08"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
       </filter>
     </svg>
     <div class="deck"><button id="bl" aria-label="Move left">◀</button><button id="bf" class="fire">FIRE</button><button id="br" aria-label="Move right">▶</button></div>
@@ -1115,6 +1222,17 @@ function drawUnlock(fr){const t=(performance.now()-unl.t0)/1000,cl=x=>Math.max(0
     if(unl.typed>=song.name.length){cx.globalAlpha=cl((t-1.2-song.name.length/22)/.3);txt(song.style.toUpperCase()+'  ·  '+(song.file?Math.round(song.bpm)+' BPM':song.bpm+' BPM'),120,254,6,'#b9b0e6');cx.globalAlpha=1}}
   if(t>2.2&&Math.floor(t*2)%2===0)txt('FIRE TO CONTINUE',120,292,7,'#3fe0d0')}
 
+const anaL=document.getElementById('ana-l'),anaR=document.getElementById('ana-r'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let anaD=-1;
+function fxFrame(f){
+  if(f==='ana'){const d=Math.round((1.5+4.5*pulse)*10)/10;if(d!==anaD){anaD=d;anaL.setAttribute('dx',-d);anaR.setAttribute('dx',d)}}
+  if(f==='film'&&!calm){scr.style.setProperty('--flick',(0.9+Math.random()*.14).toFixed(3));
+    if(Math.random()<.25){scr.style.setProperty('--wx',((Math.random()-.5)*1.4).toFixed(2)+'px');scr.style.setProperty('--wy',((Math.random()-.5)*2.2).toFixed(2)+'px')}}}
+// a fading copy of the last frames, so moving things leave a ghost (LCD) or a light trail (Neon)
+let trailC=null,trailG=null;
+function fxTrail(f){const keep=f==='lcd'?.5:f==='neon'?.62:0;if(!keep){trailC=null;return}
+  if(!trailC||trailC.width!==cv.width||trailC.height!==cv.height){trailC=document.createElement('canvas');trailC.width=cv.width;trailC.height=cv.height;trailG=trailC.getContext('2d');trailG.drawImage(cv,0,0);return}
+  cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='lighten';cx.globalAlpha=keep;cx.drawImage(trailC,0,0);cx.restore();
+  trailG.clearRect(0,0,trailC.width,trailC.height);trailG.drawImage(cv,0,0)}
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // Double Time: the swarm clock runs at 2x in a run, and the title screen previews it when the 2X modifier is picked
@@ -1125,8 +1243,8 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   vbeat=dt2&&song.sub===2?beat:mbeat;
   pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
   { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?FX[((Math.floor(mbeat)%FX.length)+FX.length)%FX.length][0]:fx;
-    if(scr.dataset.fx!==want)scr.dataset.fx=want }
-  pollPad();update(dying?dt*.3:dt);draw();mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
+    if(scr.dataset.fx!==want)scr.dataset.fx=want;fxFrame(want) }
+  pollPad();update(dying?dt*.3:dt);draw();fxTrail(scr.dataset.fx);mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 /* ---------- input ---------- */
@@ -1223,10 +1341,17 @@ pick(sel,false);
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
 
-const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
+const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS'],['vb','Virtual Boy'],['amber','Amber'],['vector','Vector'],['lcd','LCD'],['synth','Synthwave'],['neon','Neon'],['film','Super 8'],['ana','3D Glasses'],['thermal','Thermal'],['news','Newspaper']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
 {const n=document.createElement('canvas');n.width=n.height=128;const g=n.getContext('2d'),d=g.createImageData(128,128);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()<.5?18:0}
   g.putImageData(d,0,0);try{scr.style.setProperty('--noise',`url(${n.toDataURL()})`)}catch(e){}}
+{const n=document.createElement('canvas');n.width=n.height=256;const g=n.getContext('2d');
+  for(let i=0;i<40;i++){g.fillStyle=Math.random()<.6?'#000a':'#fff8';const r=Math.random()*1.6+.4;g.beginPath();g.arc(Math.random()*256,Math.random()*256,r,0,7);g.fill()}
+  for(let i=0;i<3;i++){g.strokeStyle=i?'#0007':'#fff6';g.lineWidth=Math.random()*.8+.4;g.beginPath();const x=Math.random()*256;g.moveTo(x,0);g.bezierCurveTo(x+4,90,x-3,170,x+2,256);g.stroke()}
+  g.strokeStyle='#0008';g.lineWidth=.6;g.beginPath();g.moveTo(40,60);g.quadraticCurveTo(52,70,49,88);g.stroke();
+  try{scr.style.setProperty('--dust',`url(${n.toDataURL()})`)}catch(e){}}
+{const n=document.createElement('canvas');n.width=n.height=20;const g=n.getContext('2d'),r=g.createRadialGradient(10,10,0,10,10,14.2);r.addColorStop(0,'#fff');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,20,20);
+  try{document.getElementById('news-dot').setAttribute('href',n.toDataURL())}catch(e){}}
 let fx=st('sb_fx')||'none';if(!FX.some(f=>f[0]===fx))fx='none';
 function setFx(v){fx=v;st('sb_fx',v);scr.dataset.fx=v;fxBox.innerHTML=FX.map(([k,l])=>`<button data-fx="${k}" aria-pressed="${k===v}">${l}</button>`).join('')}
 fxBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFx(b.dataset.fx)});
