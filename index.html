@@ -140,8 +140,10 @@ const COL={bee:'#ffd23f',fly:'#ff4f5e',boss:'#4ee39a'},PTS={bee:50,fly:80,boss:1
 
 /* ---------- audio ---------- */
 let ac=null,master,noiseBuf,gtrIn,bpm=104,pendBpm=0,segs=[{b:0,t:0,bpm:104}],step=0,nextT=0,playing=false,level=1;
+let tapeLP=null,tapeG=null;
 function initAudio(){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=muted?0:.5;
-  const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
+  const comp=ac.createDynamicsCompressor();tapeLP=ac.createBiquadFilter();tapeLP.type='lowpass';tapeLP.frequency.value=20000;tapeLP.Q.value=.5;tapeG=ac.createGain();
+  master.connect(tapeLP);tapeLP.connect(tapeG);tapeG.connect(comp);comp.connect(ac.destination);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*1,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   // distortion bus for the alt-rock guitar
   gtrIn=ac.createGain();const ws=ac.createWaveShaper(),cv2=new Float32Array(1024),k=22;
@@ -258,7 +260,7 @@ function fpos(e){const sw=Math.sin(beat*Math.PI/4)*14,spread=1+.06*pulse;
   x+=q*(e.col<5?-170:170);y-=q*120;return[x,y]}
 
 function setState(v){state=v;document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro')}
-function start(){modMenu=null;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
+function start(){modMenu=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
@@ -716,11 +718,29 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   if(down(PB.circle)&&paused)togglePause();
   padPrev=g.buttons.map((_,i)=>b(i))}
 addEventListener('gamepadconnected',()=>{padIdx=-1});
+/* tape stop: on pause the song slows and drops in pitch to nothing (recorded tracks), or muffles and fades
+   (built-in tracks, which are made note by note), then the audio freezes. On resume it spins back up in a tenth
+   of a second, and the song's timeline is shifted by the time it lost so shots stay exactly on the beat. */
+const TS=.35,SU=.1,TR0=.02;let tape=null;
+function tapeStop(){const t=ac.currentTime;tape={t0:t,timer:0};
+  if(fileSrc){const r=fileSrc.playbackRate;r.cancelScheduledValues(t);r.setValueAtTime(1,t);r.linearRampToValueAtTime(TR0,t+TS)}
+  else{tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(20000,t);tapeLP.frequency.exponentialRampToValueAtTime(250,t+TS);
+    tapeG.gain.cancelScheduledValues(t);tapeG.gain.setValueAtTime(1,t);tapeG.gain.linearRampToValueAtTime(0,t+TS)}
+  tape.timer=setTimeout(()=>{if(paused&&tape)ac.suspend()},TS*1000+20)}
+function tapeStart(){if(!tape)return;clearTimeout(tape.timer);const t=ac.currentTime,el=Math.max(0,t-tape.t0);let lag;
+  if(fileSrc){const u=Math.min(el,TS),rNow=1-(1-TR0)*u/TS,adv=u-(1-TR0)*u*u/(2*TS)+(el>TS?TR0*(el-TS):0);
+    const r=fileSrc.playbackRate;r.cancelScheduledValues(t);r.setValueAtTime(rNow,t);r.linearRampToValueAtTime(1,t+SU);
+    lag=(el+SU)-(adv+SU*(rNow+1)/2)}
+  else{lag=el;nextT+=el;tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(600,t);tapeLP.frequency.exponentialRampToValueAtTime(20000,t+SU);
+    tapeG.gain.cancelScheduledValues(t);tapeG.gain.setValueAtTime(0,t);tapeG.gain.linearRampToValueAtTime(1,t+SU)}
+  songT0+=lag;segs.forEach(g=>g.t+=lag);tape=null}
+function tapeReset(){if(tape)clearTimeout(tape.timer);tape=null;if(!ac||!tapeLP)return;const t=ac.currentTime;
+  tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(20000,t);tapeG.gain.cancelScheduledValues(t);tapeG.gain.setValueAtTime(1,t)}
 function togglePause(){if(state!=='play'||!ac)return;
-  if(!paused){paused=true;pauseSel=0;resumeT=0;rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;ac.suspend();uiCtx();
+  if(!paused){paused=true;pauseSel=0;resumeT=0;rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;tapeStop();uiCtx();
     setTimeout(()=>{if(paused&&!pauseBusy())deckClunk('stop')},PAUSE_STOP*1000);return}
-  if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume()}
-function toMenu(){paused=false;pauseSel=0;resumeT=rewT=0;if(ac.state==='suspended')ac.resume();
+  if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume().then(()=>{if(!paused)tapeStart()});if(ac.state==='running')tapeStart()}
+function toMenu(){paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
   playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
