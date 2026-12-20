@@ -812,6 +812,39 @@ function draw(){
 /* ---------- boot scene + intro cutscene (side panel "Play intro"; fire, Esc or a click skips) ---------- */
 const EARTH=(()=>{const R=['............................','.........aaaaaaaaaa.........','.......aaqqqqqqqqqDa........','......aqqqHHHHHHOOqDD.......','.....aqqHHHHHHHHHOOODD......','....aqHWWWWWWWWWWWWOOOD.....','...aqHHWWWWWWWWWWWWOOOoD....','..aqqHHHGGGGHHHHOOOOOOoDD...','..aqHHGGGGGGGGHHOOOOOOooD...','.aqqHHGGGGGGGGHOOLLLLOooDD..','.aqHHHGGGGGGGGHOOLLLLOoooD..','.aqHHHGGGGGGGGOOOLLLLooooD..','.aqHHHGGGGGGHOOOOLLLLooooD..','.aqHHHGGGGHHOOOOOOOOoooooD..','.aqHHHGGGGOOOOLLLLLLoooonD..','.aqOHHGGLLOOOLLLLLLllooonD..','.aqOOOLLLLOOLLLLLLllllonnD..','.aqWWWWWWOOOLLLLLlllllnnnD..','.aDqWWWWWOOOOLLLlllllllnDD..','..aDOOOOOOOOLLllllllllllD...','...DDOOOOOLLlllloooolllDD...','....DoOOOolwwwwwwwnnnnnD....','.....DooooowwwwwwnnnnnD.....','......DDooooooonnnnnDD......','.......DDDooonnnnnDDD.......','.........DDDDDDDDDD.........','............................','............................'],P={D:'#0b1840',n:'#13306e',o:'#1f4fa3',O:'#2f74d0',H:'#5aa8ee',l:'#1f7a4a',L:'#3fbf6a',G:'#7fe39a',w:'#9aa8d6',W:'#f4f1ff',q:'#a8f0ff',a:'#4fc1ff'},
   c=document.createElement('canvas');c.width=R[0].length;c.height=R.length;const g=c.getContext('2d');R.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.'){g.fillStyle=P[ch];g.fillRect(x,y,1,1)}}));return c})();
+/* the conquered world in the intro: pixel art that turns red pixel by pixel from three landing points,
+   with pixel explosions popping across the conquered ground */
+const WORLD=(()=>{const N=28,C=13.5,R=12.4,px=[],hash=(x,y)=>{const n=Math.sin(x*12.9898+y*78.233)*43758.5453;return n-Math.floor(n)};
+  const blobs=[[-5,-3,4.5,3],[4,-6,3,2.2],[2,3,5,3.4],[-6,5,3,2],[8,3,2,2.6]],seeds=[[-6,-7],[8,1],[-2,9]];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x-C,dy=y-C,d=Math.hypot(dx,dy);
+    if(d>R){if(d<=R+1&&dx+dy<-5)px.push({x,y,rim:1});continue}
+    const nz=Math.sqrt(Math.max(0,R*R-d*d))/R,light=-.55*dx/R-.6*dy/R+.58*nz;
+    px.push({x,y,light,t:light>.7?3:light>.25?2:light>-.15?1:0,edge:d>R-1,land:blobs.some(([bx,by,bw,bh])=>((dx-bx)/bw)**2+((dy-by)/bh)**2<=1),
+      burn:Math.min(...seeds.map(([sx,sy])=>Math.hypot(dx-sx,dy-sy)))/17+hash(x,y)*.16})}
+  return{N,px}})();
+const WPAL={ocean:['#0d3a4a','#145a6a','#1f8a8f','#4fd0c0'],land:['#3a4a1f','#5a7a2a','#8fb33f','#c6e36a'],
+  rocean:['#22070e','#3e0c18','#5c1520','#7a2424'],rland:['#2e0e06','#6a1c0e','#b03a18','#f06a24'],edge:'#0b1820',redge:'#160404',hi:'#a8f0ff',rhi:'#ff9f3f'};
+let wBooms=[],wCan=null;
+function drawWorld(x0,y0,s,red){const N=WORLD.N;if(!wCan){wCan=document.createElement('canvas');wCan.width=wCan.height=N}
+  const g=wCan.getContext('2d'),lim=red*1.25,now=performance.now();g.clearRect(0,0,N,N);
+  for(const p of WORLD.px){let c;g.globalAlpha=1;
+    if(p.rim){g.globalAlpha=.55;c=red>.6?'#ff5a4e':'#4fd0c0'}
+    else{const b=p.burn<lim;
+      if(p.edge)c=p.light>.45?(b?WPAL.rhi:WPAL.hi):(b?WPAL.redge:WPAL.edge);else c=(p.land?(b?WPAL.rland:WPAL.land):(b?WPAL.rocean:WPAL.ocean))[p.t];
+      if(b&&p.burn>lim-.07&&!p.edge&&Math.random()<.55)c=Math.random()<.5?'#ffd23f':'#ff9f3f'} // the burning front
+    g.fillStyle=c;g.fillRect(p.x,p.y,1,1)}
+  g.globalAlpha=1;
+  // pixel explosions: flash, cross, ring, sparks, smoke
+  if(red>.05&&Math.random()<.13){const cand=WORLD.px.filter(p=>!p.rim&&!p.edge&&p.burn<lim);if(cand.length){const p=cand[Math.random()*cand.length|0];wBooms.push({x:p.x,y:p.y,t0:now});
+    if(Math.random()<.5)sfx(t=>noise(t,500+Math.random()*500,.08,.06))}}
+  wBooms=wBooms.filter(bm=>{const f=Math.floor((now-bm.t0)/85),P=(dx,dy,c)=>{g.fillStyle=c;g.fillRect(bm.x+dx,bm.y+dy,1,1)};
+    if(f===0)P(0,0,'#ffffff');
+    else if(f===1){[[0,-1],[0,1],[-1,0],[1,0]].forEach(([a,b])=>P(a,b,'#ffd23f'));P(0,0,'#ffffff')}
+    else if(f===2){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(a||b)P(a,b,'#ff9f3f');P(0,0,'#ffd23f')}
+    else if(f===3){[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,1],[1,-1],[-1,1]].forEach(([a,b],i)=>P(a,b,i<4?'#ff5a4e':'#c0304f'))}
+    else if(f===4){P(-1,-1,'#3a2a3a');P(1,0,'#2a1a2a')}
+    return f<5});
+  cx.drawImage(wCan,x0,y0,N*s,N*s)}
 const DS_LOGO=spr(['......wwwwww.......wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwwwww....wwwwwwww......','......www..www....www...........','......www...www...www...........','......www...www...wwwwwww.......','......www...www...wwwwwwww......','......www...www....wwwwwww......','......www...www........www......','......www..www.........www......','......wwwwwwww.....wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwww......wwwwwww.......']);
 const INTRO=["The empire have unleashed an army of insectoid drones","They conquer worlds, crushing all who stand in their way","A lone pilot stands against them","Do you have what it takes to save Super Earth?"];
 const BOOT_LEN=4,LINE_LEN=4.6,INTRO_END=BOOT_LEN+INTRO.length*LINE_LEN+.8;
@@ -841,10 +874,8 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
     for(let r=0;r<4;r++)for(let c=0;c<7;c++){const a=cl((u-r*.35-c*.05)/.6);if(a<=0)continue;const im=SP[r<1?'boss':r<2?'fly':'bee'][fr];
       cx.globalAlpha=fade*fin*a;cx.drawImage(im,120+(c-3)*24-9+Math.sin(u*2+r)*4,46+r*24+(1-a)*-30+u*4,18,16)}}
   else if(ci===1){ // a world turns red as the swarm circles it
-    const R=34,cxp=120,cyp=110,red=cl(u/3);cx.fillStyle=mix('#3a8fd6','#c0304f',red);cx.beginPath();cx.arc(cxp,cyp,R,0,6.283);cx.fill();
-    cx.fillStyle=mix('#4ee39a','#5a0f1f',red);for(let i=0;i<5;i++){cx.beginPath();cx.arc(cxp-18+i*9,cyp-10+((i*13)%22),5+(i%3)*2,0,6.283);cx.fill()}
-    for(let i=0;i<10;i++){const a=u*1.4+i*.628,rr=R+14+(i%2)*8;cx.drawImage(SP[i%2?'fly':'bee'][fr],cxp+Math.cos(a)*rr-4.5,cyp+Math.sin(a)*rr*.6-4)}
-    if(Math.random()<.3)burst(cxp+(Math.random()-.5)*50,cyp+(Math.random()-.5)*40,'#ff9f3f',3)}
+    const R=42,cxp=120,cyp=110,red=cl((u-.5)/3.2);drawWorld(cxp-42,cyp-42,3,red);
+    for(let i=0;i<10;i++){const a=u*1.4+i*.628,rr=R+12+(i%2)*8;cx.drawImage(SP[i%2?'fly':'bee'][fr],Math.round(cxp+Math.cos(a)*rr-4.5),Math.round(cyp+Math.sin(a)*rr*.6-4))}}
   else if(ci===2){ // a lone pilot rises
     const y=230-130*k;cx.save();cx.translate(120,y);cx.scale(3,3);cx.drawImage(SP.ship,-5.5,-6);cx.restore();
     if(Math.floor(u*20)%2){cx.fillStyle='#ffd23f';cx.fillRect(117,y+18,6,4+Math.random()*5)}}
