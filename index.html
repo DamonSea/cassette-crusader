@@ -425,7 +425,7 @@ function reel(x,y,a){cx.fillStyle='#f4ecd8';cx.beginPath();cx.arc(x,y,8,0,6.283)
   cx.fillStyle='#120c2a';for(let k=0;k<3;k++){const t=a+k*2.094+.5;cx.beginPath();cx.arc(x+Math.cos(t)*6,y+Math.sin(t)*6,1.4,0,6.283);cx.fill()}}
 function drawCassette(fr,spin){
   const u=Math.min(1,(performance.now()-slideT)/260),e=1-(1-u)**3,ox=Math.round(slideDir*90*(1-e)),X=30+ox,Y=98,Wd=180,Hd=114;
-  cx.save();cx.globalAlpha=.35+.65*e;
+  cx.save();cx.globalAlpha*=.35+.65*e;
   const shell=mix(song.c1,'#160f38',.78),edge=mix(song.c1,'#160f38',.45),ink='#1b0f3d';
   // shell
   rrect(X,Y,Wd,Hd,7);cx.fillStyle=shell;cx.fill();cx.strokeStyle=edge;cx.lineWidth=1;rrect(X+.5,Y+.5,Wd-1,Hd-1,7);cx.stroke();
@@ -489,25 +489,25 @@ function drawInsert(fr){
     drawDoor(h);cx.restore()}
   if(pressed){cx.fillStyle=song.c2;tri(88,264,88,276,98,270);txt('PLAY',128,276,9,song.c2)}
   if(t>1.2){cx.globalAlpha=Math.min(1,(t-1.2)/.3);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}}
-function drawDoor(h){cx.globalAlpha=.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
-  cx.globalAlpha=.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
-  cx.globalAlpha=1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
+function drawDoor(h){const A=cx.globalAlpha;cx.globalAlpha=A*.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
+  cx.globalAlpha=A*.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
+  cx.globalAlpha=A*1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
 let pauseT=0;const PK=.9,PTY=95-106*PK;
 // screen box of a deck key on the pause screen (deck x of the key's left edge)
 const pauseKey=x=>({x0:120-120*PK+(x-3)*PK,x1:120-120*PK+(x+39)*PK,y0:PTY+102*PK,y1:PTY+125*PK});
 /* pause deck animation: it arrives still playing, STOP clunks in and the reels wind down.
    Resume: PLAY clunks in, the reels spin back up, the deck leaves, then the game and music carry on.
    Rewind: REW clunks in and the reels whirr backwards on the way to the menu. */
-let resumeT=0,rewT=0,reelA=0,reelLast=0;const PAUSE_STOP=.3,RES_LEN=.8,REW_LEN=.65;
-const pauseBusy=()=>!!(resumeT||rewT);
+let resumeT=0,rewT=0,reelA=0,reelLast=0;const PAUSE_STOP=.07,RES_LEN=.32,REW_LEN=.42;
+const pauseBusy=()=>!!(rewT||(resumeT&&paused));
 function drawPauseDeck(fr){const n=performance.now(),t=(n-pauseT)/1000,dt=Math.min(.05,Math.max(0,(n-reelLast)/1000));reelLast=n;
   const w0=Math.PI/2*bpm/60;let w=0,btn='stop',hl=pauseSel?'rew':'play',out=0;
-  if(rewT){const r=(n-rewT)/1000;btn='rew';hl=null;w=-w0*5*Math.min(1,r/.15);out=Math.max(0,(r-(REW_LEN-.2))/.2)}
-  else if(resumeT){const r=(n-resumeT)/1000;btn='play';hl=null;w=w0*Math.min(1,r/.3);out=Math.max(0,(r-(RES_LEN-.25))/.25)}
+  if(rewT){const r=(n-rewT)/1000;btn='rew';hl=null;w=-w0*5*Math.min(1,r/.08);out=Math.max(0,(r-.12)/(REW_LEN-.12))}
+  else if(resumeT){const r=(n-resumeT)/1000;btn='play';hl=null;w=w0*Math.min(1,r/.12);out=Math.min(1,r/RES_LEN)}
   else if(t<PAUSE_STOP){btn='play';hl=null;w=w0}
-  else{const r=t-PAUSE_STOP;w=w0*Math.max(0,1-r/.35);if(r<.35)hl=null}
+  else{const r=t-PAUSE_STOP;w=w0*Math.max(0,1-r/.18);if(r<.12)hl=null}
   reelA+=w*dt;out=Math.min(1,out);
-  const u=Math.min(1,t/.22),ein=1-(1-u)**3,eo=out*out,k=PK;
+  const u=Math.min(1,t/.16),ein=1-(1-u)**3,eo=1-(1-out)**2,k=PK;
   cx.globalAlpha=1-eo;cx.fillStyle='#05031ae8';cx.fillRect(0,0,W,H);
   cx.save();cx.globalAlpha=ein*(1-eo);cx.translate(120-120*k,PTY-(1-ein)*24-eo*28);cx.scale(k,k);
   drawDeck(btn,hl);cx.save();cx.translate(48-30*.8,141-98*.8);cx.scale(.8,.8);drawCassette(fr,reelA);cx.restore();drawDoor(100);
@@ -521,11 +521,11 @@ function uiNoiseHit(c,t,f,dur,vol){const s=c.createBufferSource(),fl=c.createBiq
 function uiTone(c,t,f0,f1,type,dur,vol){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02)}
 function deckClunk(){const c=uiCtx();if(!c)return;const t=c.currentTime+.01;uiNoiseHit(c,t,900,.07,.35);uiTone(c,t,90,40,'square',.06,.12)}
-function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.05;
-  if(dir>0)uiTone(c,t,55,110,'triangle',.35,.08);else{uiTone(c,t,300,1100,'sawtooth',.45,.035);uiNoiseHit(c,t,3000,.45,.05)}}
+function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.02;
+  if(dir>0)uiTone(c,t,55,110,'triangle',.2,.08);else{uiTone(c,t,300,1100,'sawtooth',.35,.035);uiNoiseHit(c,t,3000,.35,.05)}}
 function pauseRewind(){if(!paused||pauseBusy())return;rewT=performance.now();deckClunk();deckSpin(-1)}
 function pauseTick(){const n=performance.now();
-  if(resumeT&&n-resumeT>=RES_LEN*1000){resumeT=0;paused=false;if(ac)ac.resume()}
+  if(resumeT&&n-resumeT>=RES_LEN*1000)resumeT=0;
   if(rewT&&n-rewT>=REW_LEN*1000){rewT=0;toMenu()}}
 /* ---------- song clear finale + way back to the menu ---------- */
 let runBlind=false,deaths=0,stageDeaths=0,noHit=0,runMods=[];
@@ -647,7 +647,7 @@ function draw(){
     if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt('WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
     if(clearB>=0)txt('STAGE CLEAR',120,170,10,'#ffd23f');
-    if(paused)drawPauseDeck(fr)}
+    if(paused||resumeT)drawPauseDeck(fr)}
   if(state==='title'){if(titlePulse&&playing){const p2=pulse*pulse;
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
@@ -715,9 +715,9 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}padHelpFor(g);
   padPrev=g.buttons.map((_,i)=>b(i))}
 addEventListener('gamepadconnected',()=>{padIdx=-1});
 function togglePause(){if(state!=='play'||!ac)return;
-  if(!paused){paused=true;pauseSel=0;resumeT=rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;ac.suspend();uiCtx();
+  if(!paused){paused=true;pauseSel=0;resumeT=0;rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;ac.suspend();uiCtx();
     setTimeout(()=>{if(paused&&!pauseBusy())deckClunk()},PAUSE_STOP*1000);return}
-  if(pauseBusy())return;resumeT=performance.now();deckClunk();deckSpin(1)}
+  if(pauseBusy())return;resumeT=performance.now();deckClunk();deckSpin(1);paused=false;ac.resume()}
 function toMenu(){paused=false;pauseSel=0;resumeT=rewT=0;if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
   playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;setState('title');pick(sel,true)}
