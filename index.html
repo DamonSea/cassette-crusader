@@ -1222,6 +1222,9 @@ function fxTrail(f){const keep=f==='lcd'?.5:f==='neon'?.62:0;if(!keep){trailC=nu
   if(!trailC||trailC.width!==cv.width||trailC.height!==cv.height){trailC=document.createElement('canvas');trailC.width=cv.width;trailC.height=cv.height;trailG=trailC.getContext('2d');trailG.drawImage(cv,0,0);return}
   cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalCompositeOperation='lighten';cx.globalAlpha=keep;cx.drawImage(trailC,0,0);cx.restore();
   trailG.clearRect(0,0,trailC.width,trailC.height);trailG.drawImage(cv,0,0)}
+// Channel Surf: a random filter on every beat, never the same one twice in a row
+let surfB=null,surfFx='none';
+function surfPick(b){if(b!==surfB){surfB=b;const opts=FX.map(f=>f[0]).filter(k=>k!==surfFx);surfFx=opts[Math.random()*opts.length|0]}return surfFx}
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // Double Time: the swarm clock runs at 2x in a run, and the title screen previews it when the 2X modifier is picked
@@ -1231,7 +1234,7 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // what the guides and pulse follow: on half-beat songs, Double Time promotes the half-beats to full beats (like the Primate Pulse B-side)
   vbeat=dt2&&song.sub===2?beat:mbeat;
   pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
-  { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?FX[((Math.floor(mbeat)%FX.length)+FX.length)%FX.length][0]:fx;
+  { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?surfPick(Math.floor(mbeat)):fx;
     if(scr.dataset.fx!==want)scr.dataset.fx=want;fxFrame(want) }
   pollPad();update(dying?dt*.3:dt);draw();fxTrail(scr.dataset.fx);mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
