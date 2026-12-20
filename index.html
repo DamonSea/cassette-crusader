@@ -82,9 +82,6 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 .screen[data-fx=lcd]{background:#c3c9ae;box-shadow:inset 0 0 0 4px #0c0724,inset 0 0 0 10px #8e9578}
 .screen[data-fx=lcd] canvas{filter:url(#fx-lcd)}
 .screen[data-fx=lcd] .fx{background:repeating-linear-gradient(to bottom,#3a40301a 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#3a40301a 0 1px,transparent 1px 3px),linear-gradient(135deg,#ffffff38 0%,transparent 35%,transparent 70%,#0000001f 100%);box-shadow:inset 3px 4px 10px #0005}
-/* --- Synthwave: sunset gradient map with a soft bloom --- */
-.screen[data-fx=synth] canvas{filter:url(#fx-synth)}
-.screen[data-fx=synth] .fx{background:repeating-linear-gradient(to bottom,#0003 0 1px,transparent 1px 4px),linear-gradient(to bottom,#6a1fff22,transparent 40%,#ff2a8a1f 85%,#ff8a3a33);mix-blend-mode:screen}
 /* --- Neon glow: heavy bloom; light trails are added in the game loop --- */
 .screen[data-fx=neon] canvas{filter:url(#fx-neon)}
 .screen[data-fx=neon] .fx{background:radial-gradient(ellipse at center,transparent 65%,#0007 100%)}
@@ -133,14 +130,6 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <filter id="fx-lcd" color-interpolation-filters="sRGB">
         <feColorMatrix type="matrix" values=".3 .6 .12 0 0  .3 .6 .12 0 0  .3 .6 .12 0 0  0 0 0 1 0"/>
         <feComponentTransfer><feFuncR type="table" tableValues=".765 .42 .2 .16"/><feFuncG type="table" tableValues=".788 .45 .22 .18"/><feFuncB type="table" tableValues=".682 .38 .19 .15"/></feComponentTransfer>
-      </filter>
-      <!-- Synthwave: gradient map (deep purple, magenta, orange, cream) with bloom -->
-      <filter id="fx-synth" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
-        <feColorMatrix type="matrix" values=".3 .6 .12 0 0  .3 .6 .12 0 0  .3 .6 .12 0 0  0 0 0 1 0"/>
-        <feComponentTransfer result="m"><feFuncR type="table" tableValues=".09 .42 1 1 1"/><feFuncG type="table" tableValues=".03 .06 .18 .62 .96"/><feFuncB type="table" tableValues=".2 .55 .55 .24 .78"/></feComponentTransfer>
-        <feGaussianBlur in="m" stdDeviation="3" result="g"/>
-        <feComponentTransfer in="g" result="g2"><feFuncR type="linear" slope=".7"/><feFuncG type="linear" slope=".7"/><feFuncB type="linear" slope=".7"/></feComponentTransfer>
-        <feBlend in="m" in2="g2" mode="screen"/>
       </filter>
       <!-- Neon: saturated bloom over the original -->
       <filter id="fx-neon" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
@@ -1345,7 +1334,7 @@ pick(sel,false);
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
 
-const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS'],['vb','Virtual Boy'],['vector','Vector'],['lcd','LCD'],['synth','Synthwave'],['neon','Neon'],['film','Super 8'],['news','Newspaper']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
+const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS'],['vb','Virtual Boy'],['vector','Vector'],['lcd','LCD'],['neon','Neon'],['film','Super 8'],['news','Newspaper']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
 {const n=document.createElement('canvas');n.width=n.height=128;const g=n.getContext('2d'),d=g.createImageData(128,128);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()<.5?18:0}
   g.putImageData(d,0,0);try{scr.style.setProperty('--noise',`url(${n.toDataURL()})`)}catch(e){}}
