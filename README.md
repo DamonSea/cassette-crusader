@@ -52,6 +52,7 @@ Stack modifiers for a bigger score: **No Greats** (×1.25, anything less than Pe
 ### And also
 - **8 tracks.** Four are generated live by the game: Neon Drive (synthwave), Mothership Strut (funk), Pixel Overture (chiptune) and Liquid Velocity (drum & bass). The other four are recordings: Moon Colony, Primate Pulse, Swarm Song and Final Transmission. On those, the tempo stays fixed and you win by surviving to the end of the song.
 - **PS5, Switch 2 Pro and standard controller support**, with rumble. The Switch 2 Pro Controller works wired in Chrome or Edge on a computer: the first time, click the small "Switch 2 Pro Controller found" button in the corner and pick the controller to wake it up; after that it wakes by itself.
+- **An intro.** Press **Play intro** in the side panel for a Damon Seas Productions boot screen and a short story cutscene. Fire, Esc or a click skips it.
 - **A separate high score for each track**, plus your settings, saved in your browser.
 
 ## Controls

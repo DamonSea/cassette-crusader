@@ -104,7 +104,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button>
+      <button id="vol">Sound: on</button> <button id="intro">Play intro</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -323,7 +323,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
-function setState(v){state=v;document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro')}
+function setState(v){state=v;document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot')}
 function start(){modMenu=null;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
@@ -423,6 +423,7 @@ function drawModMenu(){const X0=24,W0=192,Y0=62,dy=19,R=MM_ROWS(),H0=60+R.length
   txt('^ v MOVE    FIRE TOGGLE    < > DONE',120,fy+21,5,'#b9b0e6')}
 
 function fire(){
+  if(state==='boot'){endBoot();return}
   if(modMenu){if(inMenu())toggleMod(MM_ROWS()[modMenu.sel]);else modMenu=null;return}
   if(state==='clear'){clearContinue();return}
   if(state==='outro')return;
@@ -473,6 +474,7 @@ function update(dt){
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   pops=pops.filter(p=>(p.t+=dt)<.7);pops.forEach(p=>p.y-=dt*22);
   if(state==='insert'&&performance.now()-insT>=INS_LEN*1000){start();return}
+  if(state==='boot'){updBoot();return}
   if(state==='over')updOver();
   if(state==='clear'){updClear(dt);return}
   if(state==='outro'){updOutro();return}
@@ -725,6 +727,7 @@ function drawOutro(fr){const t=(performance.now()-outT)/1000,E=x=>1-(1-Math.max(
 function beamPath(B){const y0=B.y+11*B.s,t=6*B.s,b=hw(304);cx.beginPath();cx.moveTo(B.x-t,y0);cx.lineTo(B.x+t,y0);cx.lineTo(B.x+b,304);cx.lineTo(B.x-b,304);cx.closePath()}
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
+  if(state==='boot'){drawBoot(Math.floor(performance.now()/300)&1);for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;return}
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
   if(state==='play'&&vbeat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   const mir=state==='play'&&hasMod('mirror');if(mir){cx.setTransform(sc,0,0,-sc,0,336*sc);flipText=true}
@@ -802,6 +805,52 @@ function draw(){
   if(modMenu&&inMenu())drawModMenu();
 }
 
+/* ---------- boot scene + intro cutscene (side panel "Play intro"; fire, Esc or a click skips) ---------- */
+const DS_LOGO=spr(['......wwwwww.......wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwwwww....wwwwwwww......','......www..www....www...........','......www...www...www...........','......www...www...wwwwwww.......','......www...www...wwwwwwww......','......www...www....wwwwwww......','......www...www........www......','......www..www.........www......','......wwwwwwww.....wwwwwww......','......wwwwwww.....wwwwwwww......','......wwwwww......wwwwwww.......']);
+const INTRO=["The empire have unleashed an army of insectoid drones","They conquer worlds, crushing all who stand in their way","A lone pilot stands against them","Do you have what it takes to save Super Earth?"];
+const BOOT_LEN=4,LINE_LEN=4.6,INTRO_END=BOOT_LEN+INTRO.length*LINE_LEN+.8;
+let bootT=0,bootEv={},bootChars=0;
+function wrapLines(str,n){const out=[];let cur='';for(const w of str.split(' ')){if((cur+' '+w).trim().length>n){out.push(cur);cur=w}else cur=(cur+' '+w).trim()}if(cur)out.push(cur);return out}
+function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
+  stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+function endBoot(){if(state!=='boot')return;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
+function updBoot(){const t=(performance.now()-bootT)/1000;
+  if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
+  const ci=Math.floor((t-BOOT_LEN)/LINE_LEN);
+  if(t>=BOOT_LEN&&ci<INTRO.length){bootOnce('pad'+ci,x=>{tone(x,[36,33,31,38][ci],'sawtooth',.05,LINE_LEN,500);tone(x,[48,45,43,50][ci],'triangle',.04,LINE_LEN,900)});
+    const n=Math.min(INTRO[ci].length,Math.floor((t-BOOT_LEN-ci*LINE_LEN-.4)*24));if(n>bootChars&&n%2===0&&INTRO[ci][n-1]!==' ')sfx(x=>tone(x,84+(n%5),'square',.018,.025,5000));bootChars=n<bootChars?0:n}
+  if(t>=INTRO_END)endBoot()}
+function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Math.min(1,x)),E=x=>1-(1-cl(x))**3;
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  if(t<BOOT_LEN){ // console boot: the DS logo wipes in line by line with a glow, then the name
+    const out=1-cl((t-3.4)/.6),rev=cl((t-.6)/1),sz=96,lx=120-sz/2,ly=96;cx.globalAlpha=out;
+    if(rev>0){cx.save();cx.beginPath();cx.rect(lx,ly,sz,sz*rev);cx.clip();cx.shadowColor='#4fc1ff';cx.shadowBlur=(6+10*(1-cl((t-1.6)/.8)))*sc;cx.drawImage(DS_LOGO,lx,ly,sz,sz);cx.restore();
+      if(rev<1){cx.fillStyle='#a8f0ff';cx.globalAlpha=out*.8;cx.fillRect(lx-6,ly+sz*rev,sz+12,1);cx.globalAlpha=out}}
+    cx.globalAlpha=out*cl((t-1.5)/.4);txt('DAMON SEAS',120,206,10,'#f4f1ff');cx.globalAlpha=out*cl((t-1.85)/.4);txt('PRODUCTIONS',120,222,7,'#8a80c0');cx.globalAlpha=1;return}
+  const lt=t-BOOT_LEN,ci=Math.min(INTRO.length-1,Math.floor(lt/LINE_LEN)),u=lt-ci*LINE_LEN,fade=Math.min(cl(u/.4),cl((LINE_LEN-u)/.4)),fin=cl((INTRO_END-t)/.8);
+  for(const st of stars){cx.globalAlpha=.25+st.s*.2;cx.fillStyle='#cfc8ff';cx.fillRect(st.x|0,st.y|0,1,ci===2?3:1)}
+  cx.globalAlpha=fade*fin;const k=E(u/2.5);
+  if(ci===0){ // the drones march in, row by row
+    for(let r=0;r<4;r++)for(let c=0;c<7;c++){const a=cl((u-r*.35-c*.05)/.6);if(a<=0)continue;const im=SP[r<1?'boss':r<2?'fly':'bee'][fr];
+      cx.globalAlpha=fade*fin*a;cx.drawImage(im,120+(c-3)*24-9+Math.sin(u*2+r)*4,46+r*24+(1-a)*-30+u*4,18,16)}}
+  else if(ci===1){ // a world turns red as the swarm circles it
+    const R=34,cxp=120,cyp=110,red=cl(u/3);cx.fillStyle=mix('#3a8fd6','#c0304f',red);cx.beginPath();cx.arc(cxp,cyp,R,0,6.283);cx.fill();
+    cx.fillStyle=mix('#4ee39a','#5a0f1f',red);for(let i=0;i<5;i++){cx.beginPath();cx.arc(cxp-18+i*9,cyp-10+((i*13)%22),5+(i%3)*2,0,6.283);cx.fill()}
+    for(let i=0;i<10;i++){const a=u*1.4+i*.628,rr=R+14+(i%2)*8;cx.drawImage(SP[i%2?'fly':'bee'][fr],cxp+Math.cos(a)*rr-4.5,cyp+Math.sin(a)*rr*.6-4)}
+    if(Math.random()<.3)burst(cxp+(Math.random()-.5)*50,cyp+(Math.random()-.5)*40,'#ff9f3f',3)}
+  else if(ci===2){ // a lone pilot rises
+    const y=230-130*k;cx.save();cx.translate(120,y);cx.scale(3,3);cx.drawImage(SP.ship,-5.5,-6);cx.restore();
+    if(Math.floor(u*20)%2){cx.fillStyle='#ffd23f';cx.fillRect(117,y+18,6,4+Math.random()*5)}}
+  else { // Super Earth
+    const g=cx.createRadialGradient(120,112,10,120,112,58);g.addColorStop(0,'#4fc1ff55');g.addColorStop(1,'#4fc1ff00');cx.fillStyle=g;cx.fillRect(40,40,160,150);
+    cx.fillStyle='#2a6fd6';cx.beginPath();cx.arc(120,112,36,0,6.283);cx.fill();cx.fillStyle='#4ee39a';[[108,100,9],[128,118,11],[114,126,6],[134,98,5]].forEach(([x,y,r])=>{cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()});
+    cx.save();cx.translate(120,178-10*k);cx.scale(1.5,1.5);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
+  // the line types itself out under the picture
+  const lines=wrapLines(INTRO[ci],24),n=Math.floor((u-.4)*24);let left=Math.max(0,n);
+  lines.forEach((ln,i)=>{const show=ln.slice(0,Math.max(0,left));left-=ln.length+1;if(show)txt(show.toUpperCase(),120,214+i*14,7,ci===3?'#ffd23f':'#f4f1ff')});
+  cx.globalAlpha=fin*.6;txt('FIRE TO SKIP',120,308,5,'#8a80c0');cx.globalAlpha=1}
+
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   // Double Time: the swarm clock runs at 2x in a run, and the title screen previews it when the 2X modifier is picked
@@ -878,7 +927,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
     else if(e.repeat)return;else if(k===' '||k==='j'||k==='enter')fire();else if(['escape','backspace','m','arrowleft','arrowright','a','d'].includes(k))closeModMenu();return}
   if(menu&&['arrowup','arrowdown','w','s','m'].includes(k)){e.preventDefault();if(!e.repeat)openModMenu();return}
   if(paused&&['arrowleft','arrowright','a','d'].includes(k)){e.preventDefault();if(!e.repeat)padNav(k==='arrowleft'||k==='a'?-1:1);return}
-  if(k==='escape'){togglePause();return}
+  if(k==='escape'){if(state==='boot'){endBoot();return}togglePause();return}
   if(k==='arrowleft'||k==='a'){e.preventDefault();if(menu){if(!e.repeat)pick(sel-1,true)}else held.l=1}
   else if(k==='arrowright'||k==='d'){e.preventDefault();if(menu){if(!e.repeat)pick(sel+1,true)}else held.r=1}
   else if(k===' '||k==='j'){e.preventDefault();if(!e.repeat)fire()}else if(k==='p')togglePause()});
@@ -919,6 +968,7 @@ function setFx(v){fx=v;st('sb_fx',v);scr.dataset.fx=v;fxBox.innerHTML=FX.map(([k
 fxBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFx(b.dataset.fx)});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.key.toLowerCase()!=='f'||e.repeat)return;const i=FX.findIndex(f=>f[0]===fx);setFx(FX[(i+1)%FX.length][0])});
 setFx(fx);
+document.getElementById('intro').addEventListener('click',startBoot);
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
