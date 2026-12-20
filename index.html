@@ -93,13 +93,12 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
     <p>A Galaga-style shooter where your cannon only fires on the beat. Built-in tracks speed up with every wave you clear; on recorded tracks, survive to the end of the song.</p>
     <h2>Track select</h2>
     <div class="tracks" id="tracks"></div>
-    <div class="keys"><kbd>← →</kbd><span>or A / D to fly</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span><kbd id="padKbd">PS5</kbd><span id="padHelp">stick or d-pad to fly, ✕ / □ / R1 / R2 to fire, Options to pause, ○ to resume</span></div>
+    <div class="keys"><kbd>← →</kbd><span>or A / D to fly</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span></div>
     <div class="grades">
       <div><b style="color:var(--sun)">PERFECT</b><span>Within 55 ms: twin piercing shots, plus a spread at ×4</span></div>
       <div><b style="color:var(--teal)">GREAT</b><span>Within 110 ms: one standard shot</span></div>
       <div><b style="color:var(--coral)">MISS</b><span>Off the beat: the cannon jams and your combo resets</span></div>
     </div>
-    <p>Every 8 on-beat shots raises your multiplier, up to ×8. Every third stage brings a skull boss: dodge its red-flashing tractor beam, or land 4 Perfects in a row to break free.</p>
     <div class="set">
       <b>Screen filter</b> <span style="color:var(--dim);font-size:14px">(F to cycle)</span>
       <div class="filters" id="filters"></div>
@@ -694,10 +693,7 @@ function rumble(strong,weak,ms){const g=getPad();try{if(g&&g.vibrationActuator)g
 function padNav(d){if(paused){if(pauseBusy())return;const v=d<0?1:0;if(v!==pauseSel){pauseSel=v;sfx(t=>tone(t,70,'square',.04,.04,2600))}return}
   if(state==='title'||(state==='over'&&performance.now()-overAt>900))pick(sel+d,true)}
 // the controller help row follows the controller in use (PS5 wording, or the Switch 2 Pro's names via pads.js)
-let padHelpL='';function padHelpFor(g){const L=window.Pads&&g?Pads.layout(g):'playstation';if(L===padHelpL)return;padHelpL=L;
-  const n=L==='nintendo';document.getElementById('padKbd').textContent=n?'PRO':'PS5';
-  document.getElementById('padHelp').textContent=n?'stick or d-pad to fly, B / Y / R / ZR to fire, + to pause, A to resume':'stick or d-pad to fly, ✕ / □ / R1 / R2 to fire, Options to pause, ○ to resume'}
-function pollPad(){const g=getPad();if(!g){padDir=0;return}padHelpFor(g);
+function pollPad(){const g=getPad();if(!g){padDir=0;return}
   if(g.index!==padIdx){padIdx=g.index;padPrev=[];pop('CONTROLLER READY',120,40,'#3fe0d0')}
   const b=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),
         down=i=>b(i)&&!padPrev[i];
