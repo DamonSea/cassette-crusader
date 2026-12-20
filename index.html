@@ -190,7 +190,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="swatches" id="cabsw" role="group" aria-label="Cabinet colour"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="intro">Play intro</button> <button id="unlockbtn">Preview unlock</button>
+      <button id="vol">Sound: on</button> <button id="intro">Play intro</button> <button id="unlockbtn">Preview unlock</button> <button id="devunl">Dev: unlock all: off</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -499,6 +499,32 @@ function start(){modMenu=null;frozen=null;chal=null;laser=null;quake=0;zoomEv=nu
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 /* two shelves of tapes: ARCADE (tracks the game makes) and BANDS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
+/* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
+const UNLOCK_REQ={funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
+let unlocked=[],bestRank={},devUnlockAll=false,pendUnlock=null;
+try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}devUnlockAll=st('sb_devunl')==='1';
+const isUnlocked=x=>devUnlockAll||!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
+const songById=id=>SONGS.find(x=>x.id===id);
+function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
+  if(RANKS.indexOf(r)<RANKS.indexOf('A'))return;
+  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));if(!devUnlockAll)pendUnlock=k}}
+function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
+let lockShake=-1e9;
+// the empty slot shown in place of a locked tape
+function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1-(1-u)**3,sh=(performance.now()-lockShake)/1000,shk=sh<.3?Math.round(Math.sin(sh*60)*3*(1-sh/.3)):0,
+    X=30+Math.round(slideDir*90*(1-e))+shk,Y=98,Wd=180,Hd=114,need=songById(UNLOCK_REQ[song.id]);
+  cx.save();cx.globalAlpha*=.35+.65*e;
+  rrect(X,Y,Wd,Hd,7);cx.fillStyle='#0b0726';cx.fill();
+  cx.setLineDash([4,3]);cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(X+.5,Y+.5,Wd-1,Hd-1,7);cx.stroke();cx.setLineDash([]);
+  // faint ghost of the reels
+  cx.strokeStyle='#2a2260';[[X+62,Y+61],[X+118,Y+61]].forEach(([a,b])=>{cx.beginPath();cx.arc(a,b,10,0,6.283);cx.stroke()});
+  // padlock
+  const lx=X+Wd/2,ly=Y+26;cx.strokeStyle='#8a80c0';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly-3,5,Math.PI,0);cx.stroke();cx.fillStyle='#8a80c0';cx.fillRect(lx-7,ly-3,14,11);cx.fillStyle='#0b0726';cx.fillRect(lx-1,ly,2,4);
+  txt('LOCKED',lx,Y+52,8,'#b9b0e6');
+  const msg=('GET AN A OR BETTER ON '+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
+  for(const w of msg){if((ln+' '+w).trim().length>24){lines.push(ln.trim());ln=w}else ln+=' '+w}lines.push(ln.trim());
+  lines.forEach((l,i)=>txt(l,lx,Y+70+i*11,6,i===0||l.includes((need?need.name:'').toUpperCase())?'#ffd23f':'#8a80c0'));
+  cx.restore()}
 const SHELVES=['ARCADE','BANDS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
 let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
 function navTrack(d){const L=shelfList(shelfOf(song)),p=Math.max(0,L.indexOf(sel));pick(L[(p+d+L.length)%L.length],true)}
@@ -506,13 +532,14 @@ function switchShelf(k){if(k===undefined)k=1-shelfOf(song);if(k===shelfOf(song))
   const j=SONGS.findIndex(x=>x.id===shelfLast[k]);pick(L.includes(j)?j:L[0],true);sfx(t=>{tone(t,76,'square',.04,.05,3500);tone(t+.05,83,'square',.04,.07,3500)})}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);shelfLast[shelfOf(song)]=song.id;st('sb_shelf',JSON.stringify(shelfLast));level=1;
   const c=document.querySelector('.cab');c.style.setProperty('--c1',song.c1);c.style.setProperty('--c2',song.c2);
-  mq.querySelector('small').textContent=song.name.toUpperCase();renderTracks();
+  mq.querySelector('small').textContent=isUnlocked(song)?song.name.toUpperCase():'LOCKED';renderTracks();
   if(state==='over')setState('title');
   if(ac&&!preview){stopFile(true);playing=false}
+  if(preview&&!isUnlocked(song)){if(ac){stopFile(true);playing=false}return}
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${x.c1}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i><b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em></div>`+
+  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>Get an A or better on ${songById(UNLOCK_REQ[x.id]).name} to unlock this track</span><em></em>`}</div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
@@ -749,6 +776,7 @@ function fire(){
   if(modMenu){if(inMenu())toggleMod(MM_ROWS()[modMenu.sel]);else modMenu=null;return}
   if(state==='clear'){clearContinue();return}
   if(state==='outro')return;
+  if((state==='title'||state==='over')&&!isUnlocked(song)){lockedBuzz();return}
   if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title')beginInsert();else if(state==='over'){const n=performance.now();if(n-overAt<350)return;if(!overDone()){overAt=n-(overL.done+.35)*1000;overL.forEach(l=>l.dinged=true);overL.hiDone=true;overL.skipAt=n}else if(!overL||!overL.skipAt||n-overL.skipAt>450)start()}return}
   if(paused){pauseSel?pauseRewind():togglePause();return}
   if(dead>0)return;
@@ -1068,6 +1096,7 @@ function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0,titleFade=0;
 function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
   clr={t0:performance.now(),base:score,bonus,total,acc,rank:acc>=.92?'S':acc>=.8?'A':acc>=.65?'B':'C',newHi:total>hiOf(hiKey()),flaw,blind:runBlind,sx:px,shown:0,slam:false,fw:0,ticks:0};
+  if(!hasMod('endless'))recordRank(song.id,clr.rank);
   won=true;score=total;if(clr.newHi){HI[hiKey()]=total;st('sb_his',JSON.stringify(HI))}
   eb=[];shots=[];cap=null;playing=false;stopFile(true);
   en.slice().sort((a,b)=>a.x-b.x).forEach((e,i)=>e.boomAt=.15+i*.06);if(boss)boss.boomAt=.1;
@@ -1096,7 +1125,9 @@ function clearContinue(){const t=(performance.now()-clr.t0)/1000;if(t<1.2)return
 let outFromPause=false,outReel=0;
 function beginOutro(fromPause,reel){warp=1;outFromPause=!!fromPause;outReel=reel||0;outT=performance.now()-(fromPause?250:0);setState('outro')}
 function updOutro(){const t=(performance.now()-outT)/1000;if(t>=1.45)finishOutro()}
-function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');fadeNext=true;
+  if(pendUnlock){const k=SONGS.findIndex(x=>x.id===pendUnlock);pendUnlock=null;if(k>=0){pick(k,false);fadeNext=false;startUnlock();return}}
+  pick(sel,true);fadeNext=false;renderTracks()}
 function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
   if(py>-20){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
   if(t>1.5){const k=E((t-1.5)/.35),bounce=Math.sin(Math.min(1,(t-1.5)/.5)*Math.PI)*(1-Math.min(1,(t-1.5)/.5))*10,y=Math.round(-20+(70-(-20))*k-bounce);
@@ -1217,11 +1248,11 @@ function draw(){
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
     else{txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e')}
-    drawCassette(fr);
+    if(isUnlocked(song))drawCassette(fr);else drawLockedSlot();
     const ax=3*pulse;cx.fillStyle=song.c1;
     cx.beginPath();cx.moveTo(18-ax,156);cx.lineTo(10-ax,150);cx.lineTo(18-ax,144);cx.fill();
     cx.beginPath();cx.moveTo(222+ax,156);cx.lineTo(230+ax,150);cx.lineTo(222+ax,144);cx.fill();
-    {const L=shelfList(shelfOf(song));L.forEach((j,i)=>{cx.fillStyle=j===sel?song.c2:'#ffffff33';cx.fillRect(Math.round(120-L.length*5+2.5+i*10),216,5,5)})}
+    {const L=shelfList(shelfOf(song));L.forEach((j,i)=>{const x0=Math.round(120-L.length*5+2.5+i*10);if(!isUnlocked(SONGS[j])){cx.strokeStyle=j===sel?song.c2:'#ffffff33';cx.lineWidth=1;cx.strokeRect(x0+.5,216.5,4,4)}else{cx.fillStyle=j===sel?song.c2:'#ffffff33';cx.fillRect(x0,216,5,5)}})}
     // shelf tabs
     SHELVES.forEach((n,k)=>{const m=k?160:80,on=k===shelfOf(song),w=66,x=m-w/2,y=27;
       if(on){cx.fillStyle=song.c1;rrect(x,y,w,12,3);cx.fill();txt(n,m,y+9,6,'#1b0f3d')}else{cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(x+.5,y+.5,w-1,11,3);cx.stroke();txt(n,m,y+9,6,'#8a80c0')}});
@@ -1522,6 +1553,8 @@ cabSw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCa
 setCab(st('sb_cab')||'purple');
 document.getElementById('intro').addEventListener('click',startBoot);
 document.getElementById('unlockbtn').addEventListener('click',startUnlock);
+{const b=document.getElementById('devunl'),sync=()=>{b.textContent='Dev: unlock all: '+(devUnlockAll?'on':'off');b.setAttribute('aria-pressed',devUnlockAll)};sync();
+  b.addEventListener('click',()=>{devUnlockAll=!devUnlockAll;st('sb_devunl',devUnlockAll?'1':'0');sync();if(state==='title'||state==='over')pick(sel,true);else renderTracks()})}
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
