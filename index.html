@@ -128,8 +128,10 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       </filter>
       <!-- Neon: saturated bloom over the original -->
       <filter id="fx-neon" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
-        <feComponentTransfer in="SourceGraphic" result="hi"><feFuncR type="gamma" exponent="2.4"/><feFuncG type="gamma" exponent="2.4"/><feFuncB type="gamma" exponent="2.4"/></feComponentTransfer>
-        <feColorMatrix in="hi" type="saturate" values="1.8" result="s"/>
+        <!-- glow only from colour: each channel minus the average of the other two, so white and cream surfaces (labels, text) don't bloom -->
+        <feColorMatrix in="SourceGraphic" type="matrix" values="1 -.5 -.5 0 -.12  -.5 1 -.5 0 -.12  -.5 -.5 1 0 -.12  0 0 0 1 0" result="chroma"/>
+        <feComponentTransfer in="chroma" result="hi"><feFuncR type="gamma" amplitude="1.6" exponent="1.2"/><feFuncG type="gamma" amplitude="1.6" exponent="1.2"/><feFuncB type="gamma" amplitude="1.6" exponent="1.2"/></feComponentTransfer>
+        <feColorMatrix in="hi" type="saturate" values="1.4" result="s"/>
         <feGaussianBlur in="s" stdDeviation="2.5" result="g1"/>
         <feGaussianBlur in="s" stdDeviation="7" result="g2"/>
         <feBlend in="g1" in2="g2" mode="screen" result="g"/>
