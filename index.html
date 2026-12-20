@@ -266,7 +266,7 @@ setInterval(()=>{if(ac&&playing&&!paused)sched()},25);
 
 /* ---------- game state ---------- */
 let state='title',paused=false,score=0,lives=3,combo=0,best=0,px=120,inv=0,dead=0,jam=0,
-    en=[],shots=[],eb=[],parts=[],pops=[],lastBeat=-1,firedBeat=-99,stageB=0,clearB=-1,pulse=0,beat=0;
+    en=[],shots=[],eb=[],parts=[],pops=[],lastBeat=-1,firedBeat=-99,stageB=0,clearB=-1,pulse=0,beat=0,mbeat=0;
 const held={l:0,r:0};
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+.4}));
 const mult=()=>1+Math.min(7,Math.floor(combo/8));
@@ -287,7 +287,7 @@ function fpos(e){const sw=Math.sin(beat*Math.PI/4)*14,spread=1+.06*pulse;
 function setState(v){if(v==='title'&&chartTesting){chartTesting=false;applyCharts()}state=v;document.body.classList.toggle('charting',v==='edit'||v==='chart');document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='chart'||v==='edit'||v==='clear'||v==='outro');if(typeof renderChartUI==='function')renderChartUI()}
 function start(){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
-  boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
+  boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
   const c=document.querySelector('.cab');c.style.setProperty('--c1',song.c1);c.style.setProperty('--c2',song.c2);
   mq.querySelector('small').textContent=song.name.toUpperCase();renderTracks();if(typeof renderChartUI==='function'){take=take&&take.id===song.id?take:null;chartMsg='';renderChartUI()}
@@ -304,7 +304,7 @@ const diff=x=>x.dif||Math.max(1,Math.min(5,Math.round((x.bpm-85)/15)));
 
 function eshoot(e){const sp=88+level*8,dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||1;let vx=Math.max(-45,Math.min(45,dx/d*sp));
   e.rev=performance.now();eb.push({x:e.x,y:e.y+4,vx,vy:Math.sqrt(sp*sp-vx*vx)})}
-function swarmAlpha(e){if(state!=='play'||!hasMod('silent'))return 1;const f=((beat%4)+4)%4,ping=f<.45?1-f/.45:0,
+function swarmAlpha(e){if(state!=='play'||!hasMod('silent'))return 1;const f=((mbeat%4)+4)%4,ping=f<.45?1-f/.45:0,
   rev=e.rev&&performance.now()-e.rev<450?1-(performance.now()-e.rev)/450:0;return Math.max(ping,rev,e.st==='dive'?.28:0)}
 function launch(b){const pool=en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
   e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
@@ -460,8 +460,8 @@ function drawCassette(fr,spin){
   const BY=Y+Hd-30;cx.fillStyle=edge;cx.beginPath();cx.moveTo(X+34,BY);cx.lineTo(X+Wd-34,BY);cx.lineTo(X+Wd-26,Y+Hd-2);cx.lineTo(X+26,Y+Hd-2);cx.closePath();cx.fill();
   cx.fillStyle='#120c2a';[X+48,X+Wd-52].forEach(a=>cx.fillRect(a,Y+Hd-12,4,6));cx.fillRect(X+Wd/2-6,Y+Hd-10,12,4);
   txt((menuMods().length?'BEST '+multStr(multOf(menuMods()))+' ':'BEST ')+hiOf(menuKey(song)),X+Wd/2,BY+12,6,'#f4ecd8');
-  // modifier stickers on the shell's lower corners (up to 3 each side)
-  menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<3?X+4:X+Wd-26,sy=Y+Hd-31+(i%3)*10,ang=(i%2?-1:1)*.06;
+  // modifier stickers on the shell's lower corners (up to 4 each side)
+  menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<4?X+4:X+Wd-26,sy=Y+Hd-38+(i%4)*9,ang=(i%2?-1:1)*.06;
     cx.save();cx.translate(sx+11,sy+4);cx.rotate(ang);cx.fillStyle=M.col;rrect(-11,-4,22,9,2);cx.fill();cx.fillStyle='#1b0f3d';cx.font='5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(M.code,0,3);cx.restore()});
   cx.restore()}
 /* ---------- tape-deck start animation ---------- */
@@ -644,8 +644,9 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Blind',code:'BLND',col:'#8a80c0'},
   onelife:{mult:1.5,tag:'1l',name:'One Life',code:'1UP',col:'#ff5a4e',desc:'start with a single ship'},
   fragile:{mult:1.3,tag:'fc',name:'Fragile Combo',code:'FRAG',col:'#ff9f3f',desc:'every miss costs a ship'},
   silent:{mult:1.4,tag:'ss',name:'Silent Swarm',code:'SLNT',col:'#4fc1ff',desc:'enemies only show on each bar\'s sonar ping, or when they fire or get hit'},
-  mirror:{mult:1.2,tag:'mr',name:'Mirror',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'}};
-const MOD_LIST=['nogreat','onelife','fragile','silent','mirror'];
+  mirror:{mult:1.2,tag:'mr',name:'Mirror',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
+  double:{mult:1.3,tag:'dt',name:'Double Time',code:'2X',col:'#ff6bd6',desc:'the swarm marches, dives and shoots at double time; your shots stay on the song\'s beat'}};
+const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -711,7 +712,7 @@ function beamPath(B){const y0=B.y+11;cx.beginPath();cx.moveTo(B.x-6,y0);cx.lineT
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
-  if(state==='play'&&beat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+  if(state==='play'&&mbeat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   const mir=state==='play'&&hasMod('mirror');if(mir){cx.setTransform(sc,0,0,-sc,0,336*sc);flipText=true}
   for(const s of stars){cx.globalAlpha=Math.min(1,.25+s.s*.25+(s.s>1.6?pulse*.5:0));cx.fillStyle=s.s>1.9?song.c2:'#cfc8ff';cx.fillRect(s.x|0,s.y|0,1,warp>2?Math.min(26,s.s*warp*1.6):(s.s>1.5?2:1))}
   cx.globalAlpha=1;
@@ -723,11 +724,11 @@ function draw(){
     const stun=beat<B.stunTo,open=beamOn()||pulse>.55;cx.drawImage(B.flash>0||(stun&&Math.floor(beat*8)%2)?B.kind.flash:B.kind.img[open?1:0],Math.round(B.x-17),Math.round(B.y-9));
     if(stun)txt('STUNNED',B.x,B.y-13,6,'#ffd23f')}
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
-  if(state==='play'&&hasMod('silent')){const f=((beat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
+  if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
   for(const b of eb){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(b.x)-1,Math.round(b.y)-2,2,4);cx.fillStyle='#fff';cx.fillRect(Math.round(b.x)-.5,Math.round(b.y)-1,1,2)}
   for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;
-  const frac=beat-Math.floor(beat);
+  const frac=mbeat-Math.floor(mbeat);
   if(state==='play'&&dead<=0){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
@@ -743,11 +744,11 @@ function draw(){
   // beat gauge
   const gy=313;cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1);
   if(state==='play'&&!guides)txt(runBlind?'BLIND ×1.5':'BLIND',120,gy+3,6,'#ffffff38');
-  else if(state==='play'||state==='title'){if(chartOn&&ac){const now=ac.currentTime,b0=Math.ceil(beat);for(let k=0;k<14;k++){const d=(timeOfBeat(b0+k)-now)/1.7;if(d>1)break;if(d<0)continue;const o=d*64;
+  else if(state==='play'||state==='title'){if(chartOn&&ac){const now=ac.currentTime,b0=Math.ceil(mbeat);for(let k=0;k<14;k++){const d=(timeOfBeat(b0+k)-now)/1.7;if(d>1)break;if(d<0)continue;const o=d*64;
       cx.globalAlpha=1-d*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}}
-    else for(let k=0;k<4;k++){const d=Math.ceil(beat)+k-beat;if(d>3)continue;const o=d/3*64;
+    else for(let k=0;k<4;k++){const d=Math.ceil(mbeat)+k-mbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=1-d/3*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}
-    if(song.sub===2)for(let k=0;k<4;k++){const d=Math.ceil(beat-.5)+.5+k-beat;if(d>3)continue;const o=d/3*64;
+    if(song.sub===2)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=.8-d/3*.6;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-.5,gy-1,1,3);cx.fillRect(Math.round(120+o)-.5,gy-1,1,3)}
     cx.globalAlpha=1;cx.fillStyle=`rgba(255,210,63,${.25+.75*pulse})`;cx.fillRect(117,gy-4,6,9)}
   if(state==='play'&&song.file){const f=Math.min(1,(ac.currentTime-songT0)/song.len);cx.fillStyle='#ffffff14';cx.fillRect(0,0,W,2);cx.fillStyle=song.c2;cx.fillRect(0,0,W*f,2)}
@@ -795,8 +796,8 @@ function draw(){
 
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
-  if(ac&&playing&&!paused){sched();beat=beatAt(ac.currentTime)}else if(!paused&&state!=='play')beat=n/1000*song.bpm/60;
-  pulse=Math.max(0,1-(beat-Math.floor(beat))*2.5);
+  if(ac&&playing&&!paused){sched();mbeat=beatAt(ac.currentTime);beat=mbeat*(state==='play'&&hasMod('double')?2:1)}else if(!paused&&state!=='play')beat=mbeat=n/1000*song.bpm/60;
+  pulse=Math.max(0,1-(mbeat-Math.floor(mbeat))*2.5);
   pollPad();update(dt);draw();mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
