@@ -467,7 +467,6 @@ function beginInsert(){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
 function tri(a,b,c,d,e,f){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.lineTo(e,f);cx.closePath();cx.fill()}
 function drawDeck(btn,hl){const pressed=btn==='play';
   [['rew',52],['play',92],['stop',132],['ff',172]].forEach(([n,x])=>{const down=n===btn,on=n===hl,y=down?109:on?107:106;
-    if(on){cx.globalAlpha*=.45+.35*pulse;cx.fillStyle='#ffd23f';rrect(x-2.5,y-2.5,41,19,5);cx.fill();cx.globalAlpha/=.45+.35*pulse}
     cx.fillStyle=down?song.c1:on?'#ffe680':'#b9b0e6';rrect(x,y,36,14,3);cx.fill();cx.fillStyle='#1b0f3d';const c=x+18,m=y+7;
     if(n==='play')tri(c-3,m-4,c+4,m,c-3,m+4);else if(n==='stop')cx.fillRect(c-4,m-4,8,8)
     else if(n==='rew'){tri(c+1,m-4,c-5,m,c+1,m+4);tri(c+6,m-4,c,m,c+6,m+4)}else{tri(c-1,m-4,c+5,m,c-1,m+4);tri(c-6,m-4,c,m,c-6,m+4)}});
