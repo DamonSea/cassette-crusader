@@ -18,7 +18,7 @@ Press fire and the cassette drops into a STARBEAT deck, the door clunks shut, PL
 <p align="center"><img src="media/intro.gif" width="300" alt="Tape-deck start animation"></p>
 
 ### Shoot on the beat
-A Perfect shot (within 55 ms of the beat) fires twin piercing shots, a Great shot (within 110 ms) fires one, and a Miss jams the cannon and resets your combo. Every 8 on-beat shots raises your multiplier, up to ×8. The swarm sways, dives and fires in time with the music, and each cleared wave adds 8 BPM.
+A Perfect shot (within 55 ms of the beat) fires twin piercing shots, a Great shot (within 110 ms) fires one, and a Miss jams the cannon and resets your combo. Every 8 on-beat shots raises your multiplier, up to ×8. The swarm sways, dives and fires in time with the music, and each cleared wave adds 8 BPM. On the built-in tracks, the speed-up gets its own moment: a short break where your ship fires its thrusters, the stars streak past in hyperdrive and the new BPM ticks up on screen, and the music kicks up to the new tempo as the number lands.
 
 <p align="center"><img src="media/gameplay.gif" width="300" alt="Gameplay: firing on the beat"></p>
 

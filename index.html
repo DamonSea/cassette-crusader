@@ -324,7 +324,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot')}
-function start(){modMenu=null;dying=null;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){modMenu=null;dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
@@ -350,6 +350,27 @@ function swarmAlpha(e){if(state!=='play'||!hasMod('silent'))return 1;const f=((m
    the skull's jaw and you carry on with your next life. Beat the skull and the prisoner is freed: it spins down,
    docks beside you, and you fly as a dual fighter (every shot doubled) into the next stages until a hit.
    Lose another life before the skull dies and the prisoner is lost. A hit while dual costs one ship, not a life. */
+/* hyperdrive between stages when the tempo goes up: stars streak past, thrusters fire, the BPM ticks up on screen */
+let hyper=null;
+function hyperK(){return hyper?Math.max(0,Math.min(1,(beat-hyper.b0)/(hyper.b1-hyper.b0))):0}
+function updHyper(dt){if(!hyper)return;const k=hyperK();
+  if(k>=1||state!=='play'){if(!hyper.landed&&state==='play')pendBpm=hyper.to;hyper=null;warp=1;return}
+  const up=Math.min(1,Math.max(0,(k-.12)/.12)),down=Math.min(1,Math.max(0,(k-.72)/.2));warp=1+13*up*(1-down);
+  if(!hyper.whoosh&&k>.12){hyper.whoosh=1;sfx(x=>{noise(x,700,.9,.35);tone(x,36,'sawtooth',.08,1.2,500);tone(x+.05,48,'sawtooth',.05,1,900)})}
+  if(!hyper.brake&&k>.74){hyper.brake=1;sfx(x=>{noise(x,1600,.35,.15);tone(x,60,'triangle',.05,.3,2000)})}
+  // the BPM counts up a step at a time
+  const tick=Math.min(1,Math.max(0,(k-.25)/.32)),v=Math.round(hyper.from+(hyper.to-hyper.from)*tick);
+  if(v>hyper.shown){hyper.shown=v;sfx(x=>tone(x,74+(v-hyper.from)*2,'square',.05,.06,5000))}
+  if(v>=hyper.to&&!hyper.landed){hyper.landed=1;pendBpm=hyper.to;sfx(x=>{tone(x,84,'square',.06,.12,5000);tone(x+.08,91,'square',.06,.2,5000)})}
+  // thrusters: exhaust sparks from the engine
+  if(warp>3&&dead<=0&&Math.random()<.9)parts.push({x:px+(Math.random()-.5)*3,y:py+7,vx:(Math.random()-.5)*18,vy:80+Math.random()*90,c:Math.random()<.5?'#ffd23f':'#ff9f3f',t:0})}
+function drawHyper(){if(!hyper||state!=='play')return;const k=hyperK(),cl=x=>Math.max(0,Math.min(1,x));
+  // engine flame under the ship
+  if(warp>2&&dead<=0){const L=4+warp*1.4+Math.random()*4;cx.fillStyle='#ff9f3f';cx.fillRect(Math.round(px)-2,Math.round(py)+5,4,L);cx.fillStyle='#ffd23f';cx.fillRect(Math.round(px)-1,Math.round(py)+5,2,L*.7);
+    cx.fillStyle='#ffffff';cx.fillRect(Math.round(px)-.5,Math.round(py)+5,1,L*.35)}
+  // the BPM readout
+  const a=cl((k-.2)/.06)*(1-cl((k-.8)/.1));if(a<=0)return;const p=hyper.landed?1+.25*pulse:1;
+  cx.globalAlpha=a;txt('TEMPO UP',120,128,7,'#3fe0d0');cx.save();cx.translate(120,158);cx.scale(p,p);txt(String(hyper.shown),0,8,22,hyper.landed?'#ffd23f':'#f4f1ff');cx.restore();txt('BPM',120,182,8,'#b9b0e6');cx.globalAlpha=1}
 let dual=false,freed=null;const DUAL_DX=12,FINAL_STAGE=12;
 const isFinal=()=>!song.file&&!hasMod('endless')&&level>=FINAL_STAGE;
 const shipXs=()=>dual?[px,px+DUAL_DX]:[px];
@@ -454,7 +475,7 @@ let overAt=0;
 /* the last ship goes out in slow motion: flash, shake, shockwaves, tumbling debris and the music dying like a
    tape running down, then the screen fades and the game over tally begins */
 let dying=null;const DIE_LEN=2.6;
-function finalDeath(){const t=ac.currentTime;dying={t0:performance.now(),x:px,y:py,booms:0,chunks:Array.from({length:8},(_,i)=>{const a=i/8*6.283+Math.random()*.4,v=18+Math.random()*22;
+function finalDeath(){const t=ac.currentTime;hyper=null;warp=1;dying={t0:performance.now(),x:px,y:py,booms:0,chunks:Array.from({length:8},(_,i)=>{const a=i/8*6.283+Math.random()*.4,v=18+Math.random()*22;
     return{x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-8,r:Math.random()*6,vr:(Math.random()-.5)*8,c:i%3?'#f4f1ff':'#ff5a4e',s:i%2?2:3}})};
   combo=0;eb=[];cap=null;dead=99;rumble(1,1,900);
   burst(px,py,'#ffffff',40);burst(px,py,'#ffd23f',30);burst(px,py,'#ff5a4e',30);
@@ -491,7 +512,7 @@ function updOver(){if(!overL)return;const t=overT(),n=performance.now();
   overL.forEach((l,i)=>{if(t>=l.s&&t<l.s+l.d&&l[1]>0&&n-overL.tick>55){overL.tick=n;const k=(t-l.s)/l.d;sfx(x=>tone(x,79+Math.round(k*12),'square',.02,.03,6000))}
     if(!l.dinged&&t>=l.s+l.d){l.dinged=true;sfx(x=>tone(x,88+i*2,'square',.05,.12,6000))}});
   if(newHi&&!overL.hiDone&&t>=overL.done+.1){overL.hiDone=true;sfx(x=>[84,88,91,96].forEach((m,j)=>tone(x+j*.08,m,'square',.05,.1,5000)))}}
-function endGame(){setState('over');playing=false;stopFile(true);overAt=performance.now();newHi=score>hiOf(hiKey());overL=overPlan();
+function endGame(){hyper=null;warp=1;setState('over');playing=false;stopFile(true);overAt=performance.now();newHi=score>hiOf(hiKey());overL=overPlan();
   if(newHi){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}renderTracks()}
 let newHi=false,won=false;
 
@@ -507,7 +528,7 @@ function update(dt){
   if(state==='outro'){updOutro();return}
   if(state!=='play'||paused)return;
   const bi=Math.floor(beat);while(lastBeat<bi){lastBeat++;onBeat(lastBeat)}
-  updDual(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
+  updDual(dt);updHyper(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
   if(dead<=0&&!cap)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   if(!cap&&dead<=0&&py<296)py=Math.min(296,py+160*dt);
   // enemies
@@ -535,7 +556,8 @@ function update(dt){
     if(dead<=0&&inv<=0&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi);break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!en.length&&!boss&&clearB<0){level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4;const sb=award(1000*(level-1));
+  if(state==='play'&&!en.length&&!boss&&clearB<0){level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4;
+    if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
 }
@@ -789,7 +811,7 @@ function draw(){
   if(state==='play'&&dead<=0){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
-    if(!(inv>0&&Math.floor(inv*12)%2)){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
+    if(!(inv>0&&Math.floor(inv*12)%2)){const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
   if(mir){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;txt(p.s,p.x,mir?336-p.y+6:p.y,6,p.c)}cx.globalAlpha=1;
   // HUD
@@ -816,7 +838,8 @@ function draw(){
   if(state==='play'){
     if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt(isFinal()?'FINAL BOSS':'WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
-    if(clearB>=0)txt('STAGE CLEAR',120,170,10,'#ffd23f');
+    if(clearB>=0&&(!hyper||hyperK()<.2))txt('STAGE CLEAR',120,170,10,'#ffd23f');
+    drawHyper();
     if(paused||resumeT)drawPauseDeck(fr)}
   if(state==='title'){if(playing){const p2=pulse*pulse;
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
@@ -987,7 +1010,7 @@ function togglePause(){if(state!=='play'||!ac||dying)return;
   if(!paused){paused=true;pauseSel=0;resumeT=0;rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;tapeStop();uiCtx();
     setTimeout(()=>{if(paused&&!pauseBusy())deckClunk('stop')},PAUSE_STOP*1000);return}
   if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume().then(()=>{if(!paused)tapeStart()});if(ac.state==='running')tapeStart()}
-function toMenu(eject){const ra=reelA;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
+function toMenu(eject){const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
   playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
