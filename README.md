@@ -47,7 +47,7 @@ Pausing brings up the deck: the stop key clunks in and the reels wind down. Resu
 Survive one of the recorded tracks to the end, or beat the Ghost Skull, the final boss at stage 12 on the built-in tracks, and you get a proper finale. The swarm blows up in a chain reaction, your ship launches through warp-speed stars while a fanfare plays, and a SONG CLEAR banner drops in with fireworks. Then your results tally up one line at a time: Perfects, Greats, Misses, best combo, accuracy and lives bonus. Your score counts up, an S, A, B or C rank stamps in, and NEW BEST! flashes when you beat your record. Press FIRE and the cassette ejects back to the track select while the preview fades in.
 
 ### Lasers
-Every 32 hits in a row, your shot becomes a **combo laser**: a beam that lasts a bar, follows your ship, chews through every bug in its column, burns the skull and cancels enemy bullets. A small meter under your ship fills toward the next one.
+Every 32 hits in a row, your shot becomes a **combo laser**: a beam that lasts a bar (at 64 it is a blue **Super Laser** that lasts two bars, at 96 and up a gold **Hyper Laser** that lasts three), follows your ship, chews through every bug in its column, burns the skull and cancels enemy bullets. A small meter under your ship fills toward the next one.
 
 From the second skull on, skulls fight back with a **laser sweep**: they charge up for two beats, then sweep a beam across the screen over a bar. It only fires on the beat, so slip across it in the gaps.
 

@@ -489,8 +489,14 @@ const shipXs=()=>dual?[px,px+DUAL_DX]:[px];
 /* combo laser: every 32 hits in a row, that shot becomes a beam that lasts a bar and follows your ship.
    it chews through bugs in its column, burns the skull and cancels enemy bullets */
 const LASER_AT=32;let laser=null;
-function fireLaser(){const len=4*60/(bpm*(song.sub===2?1:1));laser={t:0,len,hit:new Map(),bt:0};pop('LASER!',px,py-26,'#ffffff');rumble(.5,.4,len*1000);
-  sfx(t=>{tone(t,72,'sawtooth',.09,.25,5000);tone(t,48,'sawtooth',.08,len,1400);tone(t,60,'square',.03,len,2400);noise(t,4000,.12,.35)})}
+// laser levels: 32 combo = LASER (track colours, a bar), 64 = SUPER (blue, two bars), 96+ = HYPER (gold, three bars)
+const LASER_LV=[null,{name:'LASER!',bars:1,w:1},{name:'SUPER LASER!',bars:2,w:1.4,c1:'#4fa8ff',c2:'#2a4cff',tx:'#7fc4ff'},{name:'HYPER LASER!',bars:3,w:1.8,c1:'#ffd23f',c2:'#ff8a2a',tx:'#ffd23f'}];
+const laserLv=c=>Math.min(3,Math.max(1,Math.floor(c/LASER_AT)));
+function fireLaser(){const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;laser={t:0,len,lv,hit:new Map(),bt:0};
+  pop(L.name,px,py-26,L.tx||'#ffffff');if(lv>1){pop('LVL '+lv,px,py-36,L.tx);flashT=performance.now()}rumble(.5+.2*lv,.4+.2*lv,Math.min(4000,len*1000));
+  sfx(t=>{const up=(lv-1)*5;tone(t,72+up,'sawtooth',.09,.25,5000);if(lv>1)tone(t+.12,79+up,'sawtooth',.08,.3,6000);if(lv>2)tone(t+.24,84+up,'square',.06,.35,7000);
+    tone(t,48+up,'sawtooth',.08,len,1400);tone(t,60+up,'square',.03,len,2400);noise(t,4000,.12,.35+.1*lv)})}
+let flashT=-1e9;
 function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0){laser=null;return}const now=laser.t;
   for(const x of shipXs()){
     for(const e of en){if(e.hp>0&&e.y<py-6&&e.y>-10&&Math.abs(e.x-x)<6.5){const k=laser.hit.get(e)||-1;if(now-k<.12)continue;laser.hit.set(e,now);
@@ -508,19 +514,20 @@ function drawSweep(){const L=sweepNow();if(!L)return;const{mx,my,bx}=L,yb=H+10;
   if(L.live){const w=3+2*pulse;seg(w+5,'#ff2a3a',.35);seg(w,'#ff5a4e',.95);seg(Math.max(1,w-2),'#ffffff',1)}
   else{cx.setLineDash([3,4]);seg(1,'#ff5a4e',L.charge<1?.25+.35*L.charge:.45);cx.setLineDash([])}
   cx.globalAlpha=1}
-function drawLaser(){if(!laser)return;const t=laser.t,u=t/laser.len,grow=Math.min(1,t/.06),fade=u>.85?(1-u)/.15:1,
+function drawLaser(){if(!laser)return;const LV=LASER_LV[laser.lv||1],C1=LV.c1||song.c1,C2=LV.c2||song.c2,t=laser.t,u=t/laser.len,grow=Math.min(1,t/.06),fade=u>1-.15/LV.bars?(1-u)/(.15/LV.bars):1,
     wob=1+.25*pulse+.15*Math.sin(t*60),top=boss&&laser?-20:-20;
-  for(const x of shipXs()){const xx=Math.round(x),y0=Math.round(py-8),w=Math.max(1,Math.round(4*wob*grow*fade));
-    cx.globalAlpha=.35*fade;cx.fillStyle=song.c2;cx.fillRect(xx-w-2,top,w*2+4,y0-top);
-    cx.globalAlpha=.9*fade;cx.fillStyle=song.c1;cx.fillRect(xx-w,top,w*2,y0-top);
+  for(const x of shipXs()){const xx=Math.round(x),y0=Math.round(py-8),w=Math.max(1,Math.round(4*LV.w*wob*grow*fade));
+    cx.globalAlpha=.35*fade;cx.fillStyle=C2;cx.fillRect(xx-w-2-(laser.lv>1?2:0),top,w*2+4+(laser.lv>1?4:0),y0-top);
+    cx.globalAlpha=.9*fade;cx.fillStyle=C1;cx.fillRect(xx-w,top,w*2,y0-top);
     cx.globalAlpha=fade;cx.fillStyle='#ffffff';cx.fillRect(xx-Math.max(1,w>>1),top,Math.max(2,w),y0-top);
     // muzzle flare and sparks running up the beam
     cx.fillRect(xx-w-2,y0-3,w*2+4,4);
     for(let i=0;i<6;i++){const f=(t*3+i/6)%1,yy=Math.round(y0-f*(y0-top));cx.globalAlpha=(1-f)*fade;cx.fillRect(xx+((i*7)%5)-2-w,yy,1,2);cx.fillRect(xx+w+1-((i*3)%3),yy+5,1,2)}}
+  {const ft=(performance.now()-flashT)/1000;if(ft<.18){cx.globalAlpha=(1-ft/.18)*.3;cx.fillStyle=C1;cx.fillRect(0,0,W,H)}}
   cx.globalAlpha=1}
 // meter under the ship: fills toward the next laser
 function drawLaserMeter(){if(state!=='play'||dead>0||laser)return;const n=combo%LASER_AT;if(n<1)return;const w=18,f=n/LASER_AT,x=Math.round(px-w/2),y=Math.round(py+8);
-  cx.fillStyle='#ffffff22';cx.fillRect(x,y,w,2);cx.fillStyle=n>=LASER_AT-4&&Math.floor(performance.now()/120)%2?'#ffffff':song.c2;cx.fillRect(x,y,Math.max(1,Math.round(w*f)),2)}
+  const NL=LASER_LV[laserLv(combo+LASER_AT-n)];cx.fillStyle='#ffffff22';cx.fillRect(x,y,w,2);cx.fillStyle=n>=LASER_AT-4&&Math.floor(performance.now()/120)%2?'#ffffff':(NL.c1||song.c2);cx.fillRect(x,y,Math.max(1,Math.round(w*f)),2)}
 function freeShip(x,y){freed={x,y,t0:performance.now()};pop('FIGHTER RESCUED!',120,200,'#3fe0d0');
   sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.07,m,'square',.06,.1,5000)))}
 function updDual(dt){
