@@ -371,8 +371,8 @@ function updHyper(dt){if(!hyper)return;const k=hyperK();
   if(warp>3&&dead<=0&&Math.random()<.9)parts.push({x:px+(Math.random()-.5)*3,y:py+7,vx:(Math.random()-.5)*18,vy:80+Math.random()*90,c:Math.random()<.5?'#ffd23f':'#ff9f3f',t:0})}
 function drawHyper(){if(!hyper||state!=='play')return;const k=hyperK(),cl=x=>Math.max(0,Math.min(1,x));
   // engine flame under the ship
-  if(warp>2&&dead<=0){const L=4+warp*1.4+Math.random()*4;cx.fillStyle='#ff9f3f';cx.fillRect(Math.round(px)-2,Math.round(py)+5,4,L);cx.fillStyle='#ffd23f';cx.fillRect(Math.round(px)-1,Math.round(py)+5,2,L*.7);
-    cx.fillStyle='#ffffff';cx.fillRect(Math.round(px)-.5,Math.round(py)+5,1,L*.35)}
+  if(warp>2&&dead<=0)for(const sx of shipXs()){const L=4+warp*1.4+Math.random()*4,x=Math.round(sx);cx.fillStyle='#ff9f3f';cx.fillRect(x-2,Math.round(py)+5,4,L);cx.fillStyle='#ffd23f';cx.fillRect(x-1,Math.round(py)+5,2,L*.7);
+    cx.fillStyle='#ffffff';cx.fillRect(x-.5,Math.round(py)+5,1,L*.35)}
   // the BPM readout
   const a=cl((k-.2)/.06)*(1-cl((k-.8)/.1));if(a<=0)return;const p=hyper.landed?1+.25*pulse:1;
   cx.globalAlpha=a;txt('TEMPO UP',120,128,7,'#3fe0d0');cx.save();cx.translate(120,158);cx.scale(p,p);txt(String(hyper.shown),0,8,22,hyper.landed?'#ffd23f':'#f4f1ff');cx.restore();txt('BPM',120,182,8,'#b9b0e6');cx.globalAlpha=1}
