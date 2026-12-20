@@ -104,7 +104,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
+      <button id="vol">Sound: on</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -415,7 +415,7 @@ let flipText=false;
 function txt(s,x,y,size,col,al){cx.font=size+'px "Press Start 2P",monospace';cx.textAlign=al||'center';cx.fillStyle=col;
   if(flipText){cx.save();cx.translate(x,y-size*.8);cx.scale(1,-1);cx.fillText(s,0,0);cx.restore()}else cx.fillText(s,x,y)}
 /* ---------- cassette track select ---------- */
-let guides=(st('sb_guides')||'1')==='1',titlePulse=(st('sb_tp')||'1')==='1',slideT=-1e9,slideDir=1;
+let guides=(st('sb_guides')||'1')==='1',slideT=-1e9,slideDir=1;
 function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')}
 function rrect(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function reel(x,y,a){cx.fillStyle='#f4ecd8';cx.beginPath();cx.arc(x,y,8,0,6.283);cx.fill();
@@ -646,7 +646,7 @@ function draw(){
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
     if(clearB>=0)txt('STAGE CLEAR',120,170,10,'#ffd23f');
     if(paused||resumeT)drawPauseDeck(fr)}
-  if(state==='title'){if(titlePulse&&playing){const p2=pulse*pulse;
+  if(state==='title'){if(playing){const p2=pulse*pulse;
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
     else{txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e')}
@@ -755,9 +755,7 @@ pick(sel,false);
 
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
-const tpb=document.getElementById('tp');
-const setTp=v=>{titlePulse=v;st('sb_tp',v?'1':'0');tpb.textContent='Title pulse: '+(v?'on':'off');tpb.setAttribute('aria-pressed',v)};
-setTp(titlePulse);tpb.addEventListener('click',()=>setTp(!titlePulse));
+
 const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
 {const n=document.createElement('canvas');n.width=n.height=128;const g=n.getContext('2d'),d=g.createImageData(128,128);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()<.5?18:0}
