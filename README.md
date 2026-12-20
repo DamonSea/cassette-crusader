@@ -34,7 +34,7 @@ Every third stage brings in a skull boss: the Skull Ship, Skull King, Demon Skul
 Galaga's signature move, fought out in the skull battles. If a skull's tractor beam pulls you all the way up, your ship isn't destroyed: it hangs as a red prisoner under the skull's jaw and you carry on with your next life. Beat the skull and your ship is freed: it spins down, docks beside you, and you fly as a dual fighter, firing twice the shots, into the stages that follow. Lose another life before the skull goes down and the prisoner is lost. A hit while dual costs one of the two ships, not a life. With lives to spare, getting caught on purpose can be worth the gamble.
 
 ### Screen filters
-CRT, Game Boy, Monochrome, VHS, Virtual Boy, Vector (glowing outlines like an Asteroids cabinet), LCD (a Game & Watch screen with ghosting), Neon (bloom and light trails) and Newspaper (halftone print). Press F to cycle through them, even in the middle of a run.
+CRT, Game Boy, Monochrome, VHS, Virtual Boy, Vector (glowing outlines like an Asteroids cabinet), LCD (a Game & Watch screen with ghosting), Neon (bloom and light trails), Newspaper (halftone print) and Inverted (a photo negative). Press F to cycle through them, even in the middle of a run.
 
 <p align="center"><img src="media/filters.gif" width="300" alt="Cycling through the screen filters"></p>
 

@@ -85,6 +85,9 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 /* --- Neon glow: heavy bloom; light trails are added in the game loop --- */
 .screen[data-fx=neon] canvas{filter:url(#fx-neon)}
 .screen[data-fx=neon] .fx{background:radial-gradient(ellipse at center,transparent 65%,#0007 100%)}
+/* --- Inverted: a photo negative of the whole screen --- */
+.screen[data-fx=invert]{background:#fafce5}
+.screen[data-fx=invert] canvas{filter:invert(1)}
 /* --- Newspaper: black halftone dots on old paper --- */
 .screen[data-fx=news]{background:#efe8d6}
 .screen[data-fx=news] canvas{filter:url(#fx-news)}
@@ -1470,7 +1473,7 @@ pick(sel,false);
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
 
-const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS'],['vb','Virtual Boy'],['vector','Vector'],['lcd','LCD'],['neon','Neon'],['news','Newspaper']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
+const FX=[['none','None'],['crt','CRT'],['gb','Game Boy'],['mono','Monochrome'],['vhs','VHS'],['vb','Virtual Boy'],['vector','Vector'],['lcd','LCD'],['neon','Neon'],['news','Newspaper'],['invert','Inverted']],scr=document.getElementById('scr'),fxBox=document.getElementById('filters');
 {const n=document.createElement('canvas');n.width=n.height=128;const g=n.getContext('2d'),d=g.createImageData(128,128);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()<.5?18:0}
   g.putImageData(d,0,0);try{scr.style.setProperty('--noise',`url(${n.toDataURL()})`)}catch(e){}}
