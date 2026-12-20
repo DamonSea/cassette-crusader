@@ -593,7 +593,21 @@ function deckClunk(k){const c=uiCtx();if(!c)return;const b=deckBuf[k||'stop'];
   const t=c.currentTime+.01;uiNoiseHit(c,t,900,.07,.35);uiTone(c,t,90,40,'square',.06,.12)}
 function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.02;
   if(dir<0){uiTone(c,t,300,1100,'sawtooth',.35,.035);uiNoiseHit(c,t,3000,.35,.05)}}
-function pauseRewind(){if(!paused||pauseBusy())return;rewT=performance.now();deckClunk('play');deckSpin(-1)}
+/* rewind sound: recorded tracks play their last few seconds backwards, sped up and pitched up like a tape rewinding;
+   built-in tracks (made note by note, nothing to reverse) get a warbling high-speed squeal */
+let rewPos=0;
+function deckRewind(){const c=uiCtx();if(!c)return;const t=c.currentTime+.03,D=1.6;
+  const out=c.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.6,t+.06);out.gain.setValueAtTime(.6,t+D-.4);out.gain.linearRampToValueAtTime(0,t+D);
+  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=300;hp.connect(out);out.connect(c.destination);
+  const buf=song.file&&song.buf,pos=buf?Math.max(0,Math.min(buf.duration,rewPos)):0,L=Math.min(pos,6);
+  if(buf&&L>.4){const sr=buf.sampleRate,n=Math.floor(L*sr),i0=Math.floor((pos-L)*sr),rb=c.createBuffer(buf.numberOfChannels,n,sr);
+    for(let ch=0;ch<buf.numberOfChannels;ch++){const a=buf.getChannelData(ch),d=rb.getChannelData(ch);for(let i=0;i<n;i++)d[i]=a[i0+n-1-i]}
+    const s=c.createBufferSource();s.buffer=rb;s.playbackRate.setValueAtTime(1.3,t);s.playbackRate.exponentialRampToValueAtTime(3.4,t+.45);s.connect(hp);s.start(t);s.stop(t+D+.05)}
+  else{const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=17;lg.gain.value=110;lfo.connect(lg);lfo.start(t);lfo.stop(t+D);
+    for(const k of[0,1,2]){const o=c.createOscillator(),g=c.createGain();o.type=k?'triangle':'sawtooth';o.frequency.setValueAtTime(460+k*70,t);o.frequency.exponentialRampToValueAtTime(1600+k*260,t+.55);
+      lg.connect(o.frequency);g.gain.value=k?.07:.035;o.connect(g);g.connect(hp);o.start(t);o.stop(t+D)}}
+  uiNoiseHit(c,t,4200,D,.035)}
+function pauseRewind(){if(!paused||pauseBusy())return;rewT=performance.now();rewPos=song.file?((tape?tape.t0:ac.currentTime)-songT0):0;deckClunk('play');deckRewind()}
 function pauseTick(){const n=performance.now();
   if(resumeT&&n-resumeT>=RES_LEN*1000)resumeT=0;
   if(rewT&&n-rewT>=REW_LEN*1000){rewT=0;toMenu(true)}}
