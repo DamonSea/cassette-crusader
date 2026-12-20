@@ -333,7 +333,7 @@ function drawModMenu(){const X0=24,W0=192,Y0=62,dy=19,R=MM_ROWS(),H0=60+R.length
   R.forEach((k,i)=>{const M=MODS[k],y=Y0+32+i*dy,on=modOn(k),sel=modMenu.sel===i;
     if(sel){cx.fillStyle=song.c1;cx.globalAlpha=.22;cx.fillRect(X0+6,y,W0-12,dy-3);cx.globalAlpha=1;txt('>',X0+12,y+11,6,'#ffd23f','left')}
     cx.strokeStyle=on?M.col:'#ffffff55';cx.lineWidth=1;cx.strokeRect(X0+22.5,y+3.5,8,8);if(on){cx.fillStyle=M.col;cx.fillRect(X0+24,y+5,5,5)}
-    txt(k==='blind'?'BLIND (NO GUIDES)':M.name.toUpperCase(),X0+37,y+11,6,on?'#f4f1ff':'#b9b0e6','left');
+    txt(M.name.toUpperCase(),X0+37,y+11,6,on?'#f4f1ff':'#b9b0e6','left');
     txt(multStr(M.mult),X0+W0-12,y+11,6,on?M.col:'#8a80c0','right')});
   const fy=Y0+36+R.length*dy,l=menuMods();cx.fillStyle='#ffffff22';cx.fillRect(X0+12,fy-4,W0-24,1);
   txt(l.length?'SCORE '+multStr(multOf(l)):'NO MODIFIERS',120,fy+8,7,l.length?'#ffd23f':'#8a80c0');
