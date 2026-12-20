@@ -471,8 +471,8 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
-function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){modMenu=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
+function start(){modMenu=null;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');spawnWave(0)}
 function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);level=1;
@@ -570,13 +570,41 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
     for(const b of eb)if(Math.abs(b.x-x)<5&&b.y<py-4){b.y=999;burst(b.x,b.y,'#ffffff',2)}
     if(boss&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
       burst(x,B.y+8*B.s,'#ffffff',4);sfx(t=>tone(t,50,'square',.05,.04));if(B.hp<=0){killBoss();return}}}}
+/* the Ghost Skull's beam is a frost beam: it freezes you in a block of ice instead of killing you.
+   Mash fire to crack out (presses don't shoot or count as misses); the skull keeps firing while you're stuck */
+let frozen=null;const isFrost=B=>!!B&&B.kind.name==='GHOST SKULL',ICE_NEED=12;
+function freeze(x){frozen={n:0,t0:performance.now(),sh:0,cr:Array.from({length:7},()=>({a:Math.random()*6.283,l:5+Math.random()*6,k:(Math.random()-.5)*1.4}))};
+  burst(x,py,'#a8f0ff',16);burst(x,py,'#ffffff',8);pop('FROZEN!',px,py-22,'#a8f0ff');rumble(.6,.3,300);
+  sfx(t=>{noise(t,5000,.25,.35);tone(t,96,'triangle',.06,.5);tone(t+.06,91,'triangle',.05,.5);tone(t+.12,100,'sine',.04,.6)})}
+function crackIce(){const f=frozen;f.n++;f.sh=1;rumble(.25,.15,60);
+  sfx(t=>{noise(t,2500+f.n*200,.16,.05);tone(t,84+f.n,'square',.03,.04,6000)});
+  if(f.n>=ICE_NEED)thaw(true)}
+function thaw(broke){if(!frozen)return;frozen=null;inv=Math.max(inv,1.2);
+  for(const x of shipXs()){burst(x,py,'#a8f0ff',18);burst(x,py,'#ffffff',10)}
+  if(broke){pop('THAWED!',px,py-22,'#ffffff');sfx(t=>{noise(t,1800,.35,.25);[84,88,91,96].forEach((m,i)=>tone(t+i*.05,m,'square',.04,.08,7000))})}}
+function drawIce(){if(!frozen||dead>0)return;const f=frozen,x0=Math.round(px-9),x1=Math.round(px+(dual?DUAL_DX:0)+9),y0=Math.round(py-11),y1=Math.round(py+8),
+    jx=Math.round((Math.random()-.5)*2.4*f.sh),jy=Math.round((Math.random()-.5)*1.6*f.sh),pr=f.n/ICE_NEED;
+  cx.save();cx.translate(jx,jy);
+  cx.globalAlpha=.42;cx.fillStyle='#a8f0ff';cx.fillRect(x0,y0,x1-x0,y1-y0);
+  cx.globalAlpha=.9;cx.strokeStyle='#e8fcff';cx.lineWidth=1;cx.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);
+  cx.globalAlpha=.55;cx.fillStyle='#ffffff';cx.fillRect(x0+2,y0+2,3,1);cx.fillRect(x0+2,y0+3,1,3);cx.fillRect(x1-4,y1-4,2,1);
+  // cracks spread as you mash
+  const cxm=(x0+x1)/2,cym=(y0+y1)/2,nc=Math.floor(pr*f.cr.length+.001);cx.globalAlpha=.95;cx.strokeStyle='#ffffff';
+  for(let i=0;i<nc;i++){const c=f.cr[i];cx.beginPath();cx.moveTo(cxm,cym);const mx=cxm+Math.cos(c.a)*c.l*.5,my=cym+Math.sin(c.a)*c.l*.5;cx.lineTo(mx,my);cx.lineTo(mx+Math.cos(c.a+c.k)*c.l*.6,my+Math.sin(c.a+c.k)*c.l*.6);cx.stroke()}
+  cx.restore();
+  // prompt and progress
+  if(Math.floor(performance.now()/180)%2)txt('MASH FIRE!',px,y0-10,6,'#a8f0ff');
+  cx.globalAlpha=1;cx.fillStyle='#ffffff22';cx.fillRect(x0,y1+3,x1-x0,2);cx.fillStyle='#a8f0ff';cx.fillRect(x0,y1+3,Math.round((x1-x0)*pr),2)}
 function drawSweep(){const L=sweepNow();if(!L)return;const{mx,my,bx}=L,yb=H+10;
-  if(L.charge<1){const r=Math.round(2+L.charge*5),fl=Math.floor(performance.now()/60)%2;cx.globalAlpha=.5+.5*fl;cx.fillStyle='#ff3a4a';cx.fillRect(Math.round(mx)-r,Math.round(my)-r,r*2,r*2);
+  const FR=isFrost(boss),C0=FR?'#4fc1ff':'#ff2a3a',C1=FR?'#a8f0ff':'#ff5a4e';
+  if(L.charge<1){const r=Math.round(2+L.charge*5),fl=Math.floor(performance.now()/60)%2;cx.globalAlpha=.5+.5*fl;cx.fillStyle=FR?'#7fe0ff':'#ff3a4a';cx.fillRect(Math.round(mx)-r,Math.round(my)-r,r*2,r*2);
     cx.fillStyle='#ffffff';cx.fillRect(Math.round(mx)-1,Math.round(my)-1,2,2)}
   // thin guide line always, the real beam only on the beat
   const seg=(w,c,a)=>{cx.globalAlpha=a;cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(mx,my);cx.lineTo(bx,yb);cx.stroke()};
-  if(L.live){const w=3+2*pulse;seg(w+5,'#ff2a3a',.35);seg(w,'#ff5a4e',.95);seg(Math.max(1,w-2),'#ffffff',1)}
-  else{cx.setLineDash([3,4]);seg(1,'#ff5a4e',L.charge<1?.25+.35*L.charge:.45);cx.setLineDash([])}
+  if(L.live){const w=3+2*pulse;seg(w+5,C0,.35);seg(w,C1,.95);seg(Math.max(1,w-2),'#ffffff',1);
+    // frost glitter along the beam
+    if(FR){cx.fillStyle='#ffffff';for(let i=0;i<10;i++){const u=Math.random(),x=mx+(bx-mx)*u+(Math.random()-.5)*8,y=my+(yb-my)*u;cx.globalAlpha=.5+Math.random()*.5;cx.fillRect(Math.round(x),Math.round(y),1,1)}}}
+  else{cx.setLineDash([3,4]);seg(1,C1,L.charge<1?.25+.35*L.charge:.45);cx.setLineDash([])}
   cx.globalAlpha=1}
 function drawLaser(){if(!laser)return;const LV=LASER_LV[laser.lv||1],C1=LV.c1||song.c1,C2=LV.c2||song.c2,t=laser.t,u=t/laser.len,grow=Math.min(1,t/.06),fade=u>1-.15/LV.bars?(1-u)/(.15/LV.bars):1,
     wob=1+.25*pulse+.15*Math.sin(t*60),top=boss&&laser?-20:-20;
@@ -630,8 +658,8 @@ function sweepNow(){const B=boss;if(!B||!B.sweep)return null;const S=B.sweep;if(
 function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phase=!!cap||(beat>=B.warnAt&&beat<B.beamTo);
   B.x+=((phase?B.tx:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*90;
   B.flash=Math.max(0,B.flash-dt);
-  {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}
-  if(beamOn()&&!cap&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
+  {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap&&!frozen){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){if(isFrost(B)){freeze(lx);}else{burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}}
+  if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
   if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+9*B.s+21))*u;
     if(u>=1){cap=null;B.beamTo=beat;
       if(dual||B.prisoner){pop('CAPTURED',px,py-14,'#ff5a4e');die(dual?1:undefined,'captured');return}
@@ -641,7 +669,7 @@ function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phas
       if(lives<=0){deathCause='captured';deathBoss=B.kind.name;B.prisoner=false;finalDeath(true)}else{emote('laugh',2.4);bossLaugh()}return}}
   for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
-function killBoss(){rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
+function killBoss(){thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null;
@@ -695,6 +723,7 @@ function fire(){
   if(state!=='play'){if(!fileReady()){if(!ac)initAudio();want={preview:true};loadFile(song);decodeFile(song);return}if(state==='title')beginInsert();else if(state==='over'){const n=performance.now();if(n-overAt<350)return;if(!overDone()){overAt=n-(overL.done+.35)*1000;overL.forEach(l=>l.dinged=true);overL.hiDone=true;overL.skipAt=n}else if(!overL||!overL.skipAt||n-overL.skipAt>450)start()}return}
   if(paused){pauseSel?pauseRewind():togglePause();return}
   if(dead>0)return;
+  if(frozen){crackIce();return}
   const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000;
   if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
     if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
@@ -748,7 +777,7 @@ function drawDying(){const t=(performance.now()-dying.t0)/1000;
   if(t<.3&&!dying.eat){cx.globalAlpha=1-t/.3;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H)}
   cx.globalAlpha=Math.min(1,Math.max(0,(t-(dying.eat?2.5:1.4))/1.1))*.92;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
 let deathCause='shot',deathBoss='';
-function die(hi,cause){if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
+function die(hi,cause){frozen=null;if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
     rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
   deathCause=cause||'shot';deathBoss=boss?boss.kind.name:'';
@@ -800,7 +829,8 @@ function update(dt){
   if(state!=='play'||paused)return;
   const bi=Math.floor(beat);while(lastBeat<bi){lastBeat++;onBeat(lastBeat)}
   updDual(dt);updHyper(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
-  if(dead<=0&&!cap)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
+  if(frozen){frozen.sh=Math.max(0,frozen.sh-dt*8);if(dead>0||(state==='play'&&soloAt(mbeat)))thaw(false)}
+  if(dead<=0&&!cap&&!frozen)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
   for(const e of en){
@@ -1122,7 +1152,7 @@ function draw(){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
     if(!(inv>0&&Math.floor(inv*12)%2)){const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
-  drawLaser();drawSweep();drawChal();
+  drawLaser();drawSweep();drawIce();drawChal();
   const X=camXf(),zx=x=>X?X.ax+(x-X.fx)*X.z:x,zy=y=>X?X.ay+(y-X.fy)*X.z:y;
   if(mir||cam){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;const yy=zy(p.y);txt(p.s,zx(p.x),mir?336-yy+6:yy,6,p.c)}cx.globalAlpha=1;

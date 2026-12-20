@@ -52,7 +52,7 @@ Right after every skull (stages 4, 7 and 10) comes a bonus round. 40 bugs fly se
 ### Lasers
 Every 32 hits in a row, your shot becomes a **combo laser**: a beam that lasts a bar (at 64 it is a blue **Super Laser** that lasts two bars, at 96 and up a gold **Hyper Laser** that lasts three), follows your ship, chews through every bug in its column, burns the skull and cancels enemy bullets. The combo tube in the bottom right shows it: every 8 hits is a notch that steps up your multiplier, and a full tube fires the laser (the tube drains in the laser's colour while it burns).
 
-From the second skull on, skulls fight back with a **laser sweep**: they charge up for two beats, then sweep a beam across the screen over a bar. It only fires on the beat, so slip across it in the gaps.
+From the second skull on, skulls fight back with a **laser sweep**: they charge up for two beats, then sweep a beam across the screen over a bar. It only fires on the beat, so slip across it in the gaps. The Ghost Skull's beam is a frost beam instead: it freezes you in a block of ice, and you mash fire to crack your way out while it keeps shooting.
 
 ### Skull faces
 The skulls react to you. They laugh when they swoop in and whenever you lose a ship, flinch at every hit, see stars when you break free of their beam, then turn red with rage and steam. They stay furious once they're down to their last quarter of health. Get your last ship captured and the skull eats it, crunches, and laughs as the tape dies.
