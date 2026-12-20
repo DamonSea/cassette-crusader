@@ -266,7 +266,7 @@ setInterval(()=>{if(ac&&playing&&!paused)sched()},25);
 
 /* ---------- game state ---------- */
 let state='title',paused=false,score=0,lives=3,combo=0,best=0,px=120,inv=0,dead=0,jam=0,
-    en=[],shots=[],eb=[],parts=[],pops=[],lastBeat=-1,firedBeat=-99,stageB=0,clearB=-1,pulse=0,beat=0,mbeat=0;
+    en=[],shots=[],eb=[],parts=[],pops=[],lastBeat=-1,firedBeat=-99,stageB=0,clearB=-1,pulse=0,beat=0,mbeat=0,vbeat=0;
 const held={l:0,r:0};
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+.4}));
 const mult=()=>1+Math.min(7,Math.floor(combo/8));
@@ -712,7 +712,7 @@ function beamPath(B){const y0=B.y+11;cx.beginPath();cx.moveTo(B.x-6,y0);cx.lineT
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
-  if(state==='play'&&mbeat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+  if(state==='play'&&vbeat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   const mir=state==='play'&&hasMod('mirror');if(mir){cx.setTransform(sc,0,0,-sc,0,336*sc);flipText=true}
   for(const s of stars){cx.globalAlpha=Math.min(1,.25+s.s*.25+(s.s>1.6?pulse*.5:0));cx.fillStyle=s.s>1.9?song.c2:'#cfc8ff';cx.fillRect(s.x|0,s.y|0,1,warp>2?Math.min(26,s.s*warp*1.6):(s.s>1.5?2:1))}
   cx.globalAlpha=1;
@@ -728,7 +728,7 @@ function draw(){
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
   for(const b of eb){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(b.x)-1,Math.round(b.y)-2,2,4);cx.fillStyle='#fff';cx.fillRect(Math.round(b.x)-.5,Math.round(b.y)-1,1,2)}
   for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;
-  const frac=mbeat-Math.floor(mbeat);
+  const frac=vbeat-Math.floor(vbeat);
   if(state==='play'&&dead<=0){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
@@ -738,7 +738,7 @@ function draw(){
   // HUD
   if(state!=='title'&&state!=='insert'&&state!=='chart'&&state!=='edit'&&state!=='clear'&&state!=='outro'){txt('SCORE',6,9,6,'#ff5a4e','left');if(state==='play'&&runMods.some(k=>k!=='blind'))txt(multStr(multOf(runMods))+' MODS',6,27,5.5,'#8a80c0','left');txt(String(score),6,18,7,'#f4f1ff','left');
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
-  txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(chartOn?'SYNCED':Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
+  txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt((state==='play'&&hasMod('double')?'×2 ':'')+(chartOn?'SYNCED':Math.round(bpm)+' BPM'),234,18,6,'#3fe0d0','right')}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
   if(state==='play'&&cap){txt('4 PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<4;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(97+i*12,268,8,6)}}
   // beat gauge
@@ -746,9 +746,9 @@ function draw(){
   if(state==='play'&&!guides)txt(runBlind?'BLIND ×1.5':'BLIND',120,gy+3,6,'#ffffff38');
   else if(state==='play'||state==='title'){if(chartOn&&ac){const now=ac.currentTime,b0=Math.ceil(mbeat);for(let k=0;k<14;k++){const d=(timeOfBeat(b0+k)-now)/1.7;if(d>1)break;if(d<0)continue;const o=d*64;
       cx.globalAlpha=1-d*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}}
-    else for(let k=0;k<4;k++){const d=Math.ceil(mbeat)+k-mbeat;if(d>3)continue;const o=d/3*64;
+    else for(let k=0;k<4;k++){const d=Math.ceil(vbeat)+k-vbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=1-d/3*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}
-    if(song.sub===2)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
+    if(song.sub===2&&vbeat===mbeat)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=.8-d/3*.6;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-.5,gy-1,1,3);cx.fillRect(Math.round(120+o)-.5,gy-1,1,3)}
     cx.globalAlpha=1;cx.fillStyle=`rgba(255,210,63,${.25+.75*pulse})`;cx.fillRect(117,gy-4,6,9)}
   if(state==='play'&&song.file){const f=Math.min(1,(ac.currentTime-songT0)/song.len);cx.fillStyle='#ffffff14';cx.fillRect(0,0,W,2);cx.fillStyle=song.c2;cx.fillRect(0,0,W*f,2)}
@@ -797,7 +797,9 @@ function draw(){
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
   if(ac&&playing&&!paused){sched();mbeat=beatAt(ac.currentTime);beat=mbeat*(state==='play'&&hasMod('double')?2:1)}else if(!paused&&state!=='play')beat=mbeat=n/1000*song.bpm/60;
-  pulse=Math.max(0,1-(mbeat-Math.floor(mbeat))*2.5);
+  // what the guides and pulse follow: on half-beat songs, Double Time promotes the half-beats to full beats (like the Primate Pulse B-side)
+  vbeat=state==='play'&&hasMod('double')&&song.sub===2?beat:mbeat;
+  pulse=Math.max(0,1-(vbeat-Math.floor(vbeat))*2.5);
   pollPad();update(dt);draw();mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
