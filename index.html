@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Starbeat Squadron</title>
+<title>Cassette Crusader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@
 body{--glow:#2c1b72;margin:0;background:radial-gradient(ellipse at 30% 0,var(--glow) 0,var(--bg) 65%) fixed,var(--bg);transition:background-color .3s;color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
 .cab{--cabTop:#2a1c66;background:linear-gradient(var(--cabTop),var(--cab));transition:background .3s;border-radius:20px 20px 10px 10px;padding:14px;box-shadow:0 0 0 3px #0c0724,0 30px 60px -20px #000c,inset 0 2px 0 #ffffff22}
-.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:#1b0f3d;transition:background .3s;font-size:clamp(18px,4.4vw,28px);line-height:1.2;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) #ff5a4e99}
+.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:#1b0f3d;transition:background .3s;font-size:clamp(14px,3.4vw,22px);line-height:1.25;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) #ff5a4e99}
  /* the page behind the cabinet follows its colour */
 body[data-cab=crimson]{--bg:#1e0a12;--glow:#5a1424}
 body[data-cab=cobalt]{--bg:#0a1430;--glow:#1c3a7a}
@@ -116,7 +116,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 <body>
 <div class="wrap">
   <div class="cab">
-    <div class="marquee" id="mq">STARBEAT<small>SQUADRON</small></div>
+    <div class="marquee" id="mq">CASSETTE CRUSADER<small>CRUSADER</small></div>
     <div class="screen" id="scr"><canvas id="cv" aria-label="Game screen"></canvas><div class="fx"><span class="osd">PLAY &#9654;<br><br>SP</span></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <filter id="fx-gb" color-interpolation-filters="sRGB">
@@ -982,12 +982,12 @@ function drawDeck(btn,hl){const pressed=btn==='play';
     else if(n==='rew'){tri(c+1,m-4,c-5,m,c+1,m+4);tri(c+6,m-4,c,m,c+6,m+4)}else{tri(c-1,m-4,c+5,m,c-1,m+4);tri(c-6,m-4,c,m,c-6,m+4)}});
   rrect(14,118,212,132,8);cx.fillStyle='#2a2250';cx.fill();cx.strokeStyle='#4a3f86';cx.lineWidth=1;rrect(14.5,118.5,211,131,8);cx.stroke();
   cx.fillStyle='#ffffff12';cx.fillRect(22,121,196,1);
-  txt('STARBEAT',22,132,6,'#b9b0e6','left');txt('CASSETTE DECK',218,132,6,'#6a5fb0','right');
+  txt('CRUSADER',22,132,6,'#b9b0e6','left');txt('CASSETTE DECK',218,132,6,'#6a5fb0','right');
   rrect(42,137,156,100,5);cx.fillStyle='#120c2a';cx.fill();
   for(let i=0;i<6;i++){const lit=pressed&&i<2+Math.round(pulse*4);cx.fillStyle=lit?(i>4?'#ff5a4e':song.c2):'#3a3070';cx.fillRect(28+i*6,242,4,3);cx.fillRect(178+i*6,242,4,3)}}
 function drawInsert(fr){
   const t=(performance.now()-insT)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3,pressed=t>.95;
-  cx.globalAlpha=1-E(t/.3);txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e');cx.globalAlpha=1;
+  cx.globalAlpha=1-E(t/.3);txt('CASSETTE',120,62,18,'#ffd23f');txt('CRUSADER',120,80,9,'#ff5a4e');cx.globalAlpha=1;
   const dy=Math.round((1-E(t/.35))*210);
   cx.save();cx.translate(0,dy);drawDeck(pressed?'play':null);cx.restore();
   // cassette shrinks and drops into the slot
@@ -1148,7 +1148,7 @@ function drawOutro(fr){const t=(performance.now()-outT)/1000,E=x=>1-(1-Math.max(
   const spin=outFromPause?outReel-Math.PI/2*bpm/60*5*Math.max(0,Math.min(t,.6)-.25)*(1-Math.min(1,(t-.25)/.35)/2):0;
   cx.save();cx.translate(TLx-30*k,TLy-98*k);cx.scale(k,k);drawCassette(fr,spin);cx.restore();
   const door=1-E((t-.25)/.2);if(door>0){cx.save();cx.translate(0,dy);drawDoor(Math.round(100*door));cx.restore()}
-  cx.globalAlpha=E((t-.95)/.45);txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e');cx.globalAlpha=1;
+  cx.globalAlpha=E((t-.95)/.45);txt('CASSETTE',120,62,18,'#ffd23f');txt('CRUSADER',120,80,9,'#ff5a4e');cx.globalAlpha=1;
   if(t>.2&&t<.4){cx.globalAlpha=.6;txt('EJECT',120,104,7,song.c2);cx.globalAlpha=1}}
 function beamPath(B){const y0=B.y+11*B.s,t=6*B.s,b=hw(304);cx.beginPath();cx.moveTo(B.x-t,y0);cx.lineTo(B.x+t,y0);cx.lineTo(B.x+b,304);cx.lineTo(B.x-b,304);cx.closePath()}
 /* skull faces: laughing (entrance, when you lose a ship), stunned (after a break free),
@@ -1245,9 +1245,9 @@ function draw(){
     drawHyper();
     if(paused||resumeT)drawPauseDeck(fr)}
   if(state==='title'){if(playing){const p2=pulse*pulse;
-      cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
-      cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
-    else{txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e')}
+      cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('CASSETTE',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
+      cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('CRUSADER',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
+    else{txt('CASSETTE',120,62,18,'#ffd23f');txt('CRUSADER',120,80,9,'#ff5a4e')}
     if(isUnlocked(song))drawCassette(fr);else drawLockedSlot();
     const ax=3*pulse;cx.fillStyle=song.c1;
     cx.beginPath();cx.moveTo(18-ax,156);cx.lineTo(10-ax,150);cx.lineTo(18-ax,144);cx.fill();

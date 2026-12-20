@@ -1,4 +1,4 @@
-# Starbeat Squadron
+# Cassette Crusader
 
 A Galaga-style rhythm shooter that runs in your browser. **Your cannon only fires on the beat.** The swarm sways, dives and shoots in time with the music, and every wave you clear pushes the tempo up.
 
@@ -13,7 +13,7 @@ Every track gets its own cassette, tinted in that track's colours. The label sho
 
 
 ### Tape-deck start
-Press fire and the cassette drops into a STARBEAT deck, the door clunks shut, PLAY lights up and the reels roll into stage 1.
+Press fire and the cassette drops into a CRUSADER deck, the door clunks shut, PLAY lights up and the reels roll into stage 1.
 
 <p align="center"><img src="media/intro.gif" width="300" alt="Tape-deck start animation"></p>
 
