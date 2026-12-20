@@ -68,7 +68,6 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 @keyframes track{0%{top:-20%}100%{top:110%}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .filters button[aria-pressed=true]{background:var(--sun);color:#1b0f3d;border-color:var(--sun)}
-#mods button[aria-pressed=true]{background:var(--m);border-color:var(--m);color:#1b0f3d}
 @media(prefers-reduced-motion:reduce){.fx,.fx::after{animation:none!important}}
 </style></head>
 <body>
@@ -102,9 +101,6 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
     </div>
     <p>Every 8 on-beat shots raises your multiplier, up to ×8. Every third stage brings a skull boss: dodge its red-flashing tractor beam, or land 4 Perfects in a row to break free.</p>
     <div class="set">
-      <b>Modifiers</b> <span style="color:var(--dim);font-size:14px">(stack them for a bigger score; each combination keeps its own best)</span>
-      <div class="filters" id="mods"></div>
-      <p id="modsum" style="margin:2px 0 14px;font-size:14px"></p>
       <b>Screen filter</b> <span style="color:var(--dim);font-size:14px">(F to cycle)</span>
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
@@ -328,7 +324,7 @@ const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
 function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square',.05,.06,2400))}
 function modNav(d){if(!modMenu)return;const n=MM_ROWS().length;modMenu.sel=(modMenu.sel+d+n)%n;sfx(t=>tone(t,76,'square',.03,.04,3000))}
-function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));renderMods();if(document.getElementById('tracks').children.length)renderTracks()}
+function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
   const on=modOn(k);sfx(t=>{tone(t,on?79:67,'square',.06,.07,3500);if(on)tone(t+.06,84,'square',.05,.08,4000)})}
 function drawModMenu(){const X0=24,W0=192,Y0=62,dy=19,R=MM_ROWS(),H0=60+R.length*dy;
   cx.fillStyle='#05031af0';cx.fillRect(0,0,W,H);
@@ -744,13 +740,8 @@ setCas(cassette);cas.addEventListener('click',()=>setCas(!cassette));
 const ins=document.getElementById('ins');
 const setIns=v=>{insertAnim=v;st('sb_ins',v?'1':'0');ins.textContent='Start animation: '+(v?'on':'off');ins.setAttribute('aria-pressed',v)};
 setIns(insertAnim);ins.addEventListener('click',()=>setIns(!insertAnim));
-function renderMods(){const el=document.getElementById('mods');if(!el)return;
-  el.innerHTML=MOD_LIST.map(k=>`<button data-mod="${k}" aria-pressed="${selMods.includes(k)}" title="${MODS[k].desc}" style="--m:${MODS[k].col}">${MODS[k].name} <span style="opacity:.75">${multStr(MODS[k].mult)}</span></button>`).join('');
-  const list=menuMods(),m=multOf(list);document.getElementById('modsum').innerHTML=list.length?`Score ${multStr(m)} with ${list.map(k=>MODS[k].name).join(' + ')}.${state==='play'?' Changes apply from your next run.':''}`:'No modifiers on. Hover or long-press a button to see what it does.'}
-document.getElementById('mods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.mod;
-  selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));renderMods();if(document.getElementById('tracks').children.length)renderTracks()});
 const gdb=document.getElementById('gd');
-const setGd=v=>{guides=v;if(v&&state==='play'){runBlind=false;runMods=runMods.filter(k=>k!=='blind')}setTimeout(()=>{try{renderMods()}catch(e){}},0);if(typeof renderTracks==='function'&&document.getElementById('tracks').children.length)renderTracks();st('sb_guides',v?'1':'0');gdb.textContent='Beat guides: '+(v?'on':'off (blind ×1.5)');gdb.setAttribute('aria-pressed',v)};
+const setGd=v=>{guides=v;if(v&&state==='play'){runBlind=false;runMods=runMods.filter(k=>k!=='blind')}if(typeof renderTracks==='function'&&document.getElementById('tracks').children.length)renderTracks();st('sb_guides',v?'1':'0');gdb.textContent='Beat guides: '+(v?'on':'off (blind ×1.5)');gdb.setAttribute('aria-pressed',v)};
 setGd(guides);gdb.addEventListener('click',()=>setGd(!guides));
 const tpb=document.getElementById('tp');
 const setTp=v=>{titlePulse=v;st('sb_tp',v?'1':'0');tpb.textContent='Title pulse: '+(v?'on':'off');tpb.setAttribute('aria-pressed',v)};
@@ -764,7 +755,6 @@ function setFx(v){fx=v;st('sb_fx',v);scr.dataset.fx=v;fxBox.innerHTML=FX.map(([k
 fxBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFx(b.dataset.fx)});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.key.toLowerCase()!=='f'||e.repeat)return;const i=FX.findIndex(f=>f[0]===fx);setFx(FX[(i+1)%FX.length][0])});
 setFx(fx);
-renderMods();
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
