@@ -440,7 +440,7 @@ function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square
 function modNav(d){if(!modMenu)return;const n=MM_ROWS().length;modMenu.sel=(modMenu.sel+d+n)%n;sfx(t=>tone(t,76,'square',.03,.04,3000))}
 function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
   const on=modOn(k);sfx(t=>{tone(t,on?79:67,'square',.06,.07,3500);if(on)tone(t+.06,84,'square',.05,.08,4000)})}
-function drawModMenu(){const R=MM_ROWS(),dy=R.length>11?16:19,X0=24,W0=192,H0=60+R.length*dy,Y0=Math.round((H-H0)/2);
+function drawModMenu(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,X0=24,W0=192,H0=60+R.length*dy,Y0=Math.round((H-H0)/2);
   cx.fillStyle='#05031af0';cx.fillRect(0,0,W,H);
   cx.fillStyle='#0b0726';rrect(X0,Y0,W0,H0,6);cx.fill();cx.strokeStyle=song.c1;cx.lineWidth=1;rrect(X0+.5,Y0+.5,W0-1,H0-1,6);cx.stroke();
   txt('MODIFIERS',120,Y0+18,9,'#ffd23f');
@@ -554,8 +554,8 @@ function update(dt){
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
   quake*=Math.exp(-dt*4.5);
-  if(hasMod('advance')&&state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;
-    creep=Math.max(0,Math.min((beat-stageB-8)*1.6,py-52-lo))}else if(clearB<0)creep=0;
+  if((hasMod('advance')||hasMod('avalanche'))&&state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
+    creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
   if(zoomEv){const k=Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3);camZ=1+1.6*Math.max(0,k);if(beat>zoomEv.b1||hyper||dying)zoomEv=null}else camZ=1;
   if(dying){updDying();return}
   if(state==='over')updOver();
@@ -748,9 +748,10 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Blind',code:'BLND',col:'#8a80c0'},
   armor:{mult:1.3,tag:'ar',name:'Armored',code:'ARMR',col:'#c9c2e8',desc:'every bug takes one extra hit to destroy'},
   quake:{mult:1.15,tag:'eq',name:'Earthquake',code:'QUAK',col:'#ffb84f',desc:'the screen shakes hard on every beat, shot and explosion'},
   advance:{mult:1.25,tag:'ci',name:'Closing In',code:'CLOS',col:'#ff6b6b',desc:'the swarm creeps down toward you on every beat until you clear the stage'},
+  avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
   closeup:{mult:1.25,tag:'cu',name:'Close-Up',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
-const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','advance','quake','closeup','endless'];
+const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','advance','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
