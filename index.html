@@ -1271,7 +1271,7 @@ function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,
   try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s.stop(t+.55)}catch(e){}}
 function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-function endBoot(){if(state!=='boot')return;stopIntroSong();setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function endBoot(){if(state!=='boot')return;stopIntroSong();unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
   if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
@@ -1310,39 +1310,44 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
 let unl=null;
 function startUnlock(){if(['play','insert','clear','outro','boot'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<1200)return;unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+const unlName=()=>unl&&unl.deck?'CASSETTE DECK':song.name;
+const DK=.82,DKY=160; // the deck on the gift screen: scale and centre
 function unlOnce(k,f){if(!unl.ev[k]){unl.ev[k]=1;sfx(f)}}
 function updUnlock(dt){const t=(performance.now()-unl.t0)/1000;
   unlOnce('drop',x=>{tone(x,72,'triangle',.06,.5,3000);noise(x,2500,.5,.08)});
   if(t>.8){unlOnce('land',x=>{noise(x,250,.25,.5);tone(x,40,'square',.12,.2,600)});
-    if(!unl.ev.burst){unl.ev.burst=1;for(let i=0;i<40;i++){const a=Math.random()*6.283,v=40+Math.random()*90;unl.conf.push({x:120,y:155,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,c:[song.c1,song.c2,'#ffd23f','#f4f1ff'][i%4],r:0,life:1.4})}}}
+    if(!unl.ev.burst){unl.ev.burst=1;for(let i=0;i<40;i++){const a=Math.random()*6.283,v=40+Math.random()*90;unl.conf.push({x:120,y:unl.deck?DKY:155,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,c:[song.c1,song.c2,'#ffd23f','#f4f1ff'][i%4],r:0,life:1.4})}}}
   if(t>.9)unlOnce('fan',x=>{[60,64,67,72,67,72,76,79].forEach((m,i)=>tone(x+i*.09,m+12,'square',.05,.14,4500));[72,76,79,84].forEach(m=>tone(x+.75,m,'triangle',.06,1.2,3000));noise(x+.75,3000,.3,.4)});
   // pixel confetti keeps falling
   if(t>.9&&Math.random()<.5)unl.conf.push({x:Math.random()*W,y:-4,vx:(Math.random()-.5)*20,vy:30+Math.random()*40,c:[song.c1,song.c2,'#ffd23f','#3fe0d0','#f4f1ff'][Math.random()*5|0],r:Math.random()*6,life:9});
   unl.conf=unl.conf.filter(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=50*dt;c.r+=dt*6;c.life-=dt;return c.life>0&&c.y<H+6});
-  const n=Math.floor((t-1.2)*22);if(n>unl.typed&&n<=song.name.length){unl.typed=n;if(song.name[n-1]!==' ')sfx(x=>tone(x,86+(n%4),'square',.02,.03,6000))}}
+  const nm=unlName(),n=Math.floor((t-1.2)*22);if(n>unl.typed&&n<=nm.length){unl.typed=n;if(nm[n-1]!==' ')sfx(x=>tone(x,86+(n%4),'square',.02,.03,6000))}}
 function drawUnlock(fr){const t=(performance.now()-unl.t0)/1000,cl=x=>Math.max(0,Math.min(1,x)),E=x=>1-(1-cl(x))**3;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
   for(const st of stars){cx.globalAlpha=.25+st.s*.2;cx.fillStyle='#cfc8ff';cx.fillRect(st.x|0,st.y|0,1,1)}
   // turning light rays behind the tape
-  const ra=cl((t-.6)/.5)*.16;if(ra>0){cx.save();cx.translate(120,155);cx.rotate(t*.35);cx.fillStyle=song.c1;
+  const ra=cl((t-.6)/.5)*.16;if(ra>0){cx.save();cx.translate(120,unl.deck?DKY:155);cx.rotate(t*.35);cx.fillStyle=unl.deck?'#ffd23f':song.c1;
     for(let i=0;i<12;i++){cx.globalAlpha=ra*(i%2?.55:1);cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,190,i*Math.PI/6,i*Math.PI/6+Math.PI/12);cx.closePath();cx.fill()}cx.restore();cx.globalAlpha=1}
   // the cassette spins down from the top and lands with a bounce
   const d=E(t/.8),bounce=t>.8?Math.sin(Math.min(1,(t-.8)/.35)*Math.PI)*6*(1-cl((t-.8)/.35)):0,y=-80+(155+80)*d-bounce,ang=(1-d)*Math.PI*4,k=.55+.45*d;
-  cx.save();cx.translate(120,y);cx.rotate(ang);cx.scale(k,k);cx.translate(-120,-155);drawCassette(fr,t>.8?(t-.8)*6:0);cx.restore();
+  if(unl.deck){const yd=-90+(DKY+90)*d-bounce;cx.save();cx.translate(120,yd);cx.rotate(ang);cx.scale(k*DK,k*DK);cx.translate(-120,-178);drawDeck(null,null);drawDoor(100);cx.restore()}
+  else{cx.save();cx.translate(120,y);cx.rotate(ang);cx.scale(k,k);cx.translate(-120,-155);drawCassette(fr,t>.8?(t-.8)*6:0);cx.restore()}
   // shine sweeping across the tape
-  const sh=(t-1.1)/.7;if(sh>0&&sh<1){cx.save();cx.beginPath();rrect(30,98,180,114,7);cx.clip();cx.globalAlpha=.35;cx.fillStyle='#ffffff';const sx=30+sh*240-30;
-    cx.beginPath();cx.moveTo(sx,98);cx.lineTo(sx+14,98);cx.lineTo(sx-16,212);cx.lineTo(sx-30,212);cx.closePath();cx.fill();cx.restore();cx.globalAlpha=1}
+  const sh=(t-1.1)/.7;if(sh>0&&sh<1){const R=unl.deck?[120-106*DK,DKY-72*DK,212*DK,144*DK]:[30,98,180,114];cx.save();cx.beginPath();rrect(R[0],R[1],R[2],R[3],7);cx.clip();cx.globalAlpha=.35;cx.fillStyle='#ffffff';const sx=R[0]+sh*(R[2]+60)-30,y0=R[1],y1=R[1]+R[3];
+    cx.beginPath();cx.moveTo(sx,y0);cx.lineTo(sx+14,y0);cx.lineTo(sx-16,y1);cx.lineTo(sx-30,y1);cx.closePath();cx.fill();cx.restore();cx.globalAlpha=1}
   // landing flash
   if(t>.8&&t<1.05){cx.globalAlpha=(1.05-t)/.25*.6;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   for(const c of unl.conf){cx.save();cx.translate(Math.round(c.x),Math.round(c.y));cx.rotate(c.r);cx.fillStyle=c.c;cx.fillRect(-1,-1,2,2);cx.restore()}
   // banner slams in
-  if(t>.9){const u=cl((t-.9)/.25),z=1+1.2*(1-u);cx.globalAlpha=u;cx.save();cx.translate(120,48);cx.scale(z,z);txt('NEW TRACK',0,0,11,'#f4f1ff');cx.restore();
-    cx.save();cx.translate(120,72);cx.scale(z,z);cx.shadowColor=song.c1;cx.shadowBlur=8*sc;txt('UNLOCKED!',0,4,15,Math.floor(t*4)%2?'#ffd23f':'#fff3b0');cx.restore();cx.globalAlpha=1}
+  if(t>.9){const u=cl((t-.9)/.25),z=1+1.2*(1-u);cx.globalAlpha=u;cx.save();cx.translate(120,48);cx.scale(z,z);txt(unl.deck?'NEW GEAR':'NEW TRACK',0,0,11,'#f4f1ff');cx.restore();
+    cx.save();cx.translate(120,72);cx.scale(z,z);cx.shadowColor=unl.deck?'#ffd23f':song.c1;cx.shadowBlur=8*sc;txt('UNLOCKED!',0,4,15,Math.floor(t*4)%2?'#ffd23f':'#fff3b0');cx.restore();cx.globalAlpha=1}
   // the track's name types out, then its details
-  if(t>1.2){txt(song.name.toUpperCase().slice(0,unl.typed),120,238,9,song.c2);
+  if(t>1.2&&unl.deck){const nm=unlName();txt(nm.slice(0,unl.typed),120,238,9,'#ffd23f');
+    if(unl.typed>=nm.length){const q=t-1.2-nm.length/22;cx.globalAlpha=cl(q/.4);txt("YOU'LL NEED THIS.",120,256,6,'#f4f1ff');cx.globalAlpha=cl((q-.6)/.4);txt('ALL THE BEST PILOTS USE ONE.',120,268,6,'#b9b0e6');cx.globalAlpha=1}}
+  else if(t>1.2){txt(song.name.toUpperCase().slice(0,unl.typed),120,238,9,song.c2);
     if(unl.typed>=song.name.length){cx.globalAlpha=cl((t-1.2-song.name.length/22)/.3);txt(song.style.toUpperCase()+'  ·  '+(song.file?Math.round(song.bpm)+' BPM':song.bpm+' BPM'),120,254,6,'#b9b0e6');cx.globalAlpha=1}}
-  if(t>2.2&&Math.floor(t*2)%2===0)txt('FIRE TO CONTINUE',120,292,7,'#3fe0d0')}
+  if(t>(unl.deck?3.4:2.2)&&Math.floor(t*2)%2===0)txt('FIRE TO CONTINUE',120,292,7,'#3fe0d0')}
 
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fxFrame(f){

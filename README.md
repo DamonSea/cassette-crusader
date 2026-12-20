@@ -63,7 +63,7 @@ Stack modifiers for a bigger score: **No Greats** (×1.25, anything less than Pe
 ### And also
 - **10 tracks.** Five are generated live by the game: Neon Drive (synthwave), Mothership Strut (funk), Pixel Overture (chiptune), Liquid Velocity (drum & bass) and Solo Flight (disco rock, with an 8-bar guitar solo every 24 bars: the camera zooms in close like the Close-Up modifier and you fire on every note of the guitar solo (each lead note is a hit, shown on the beat guide). The swarm holds its fire and you can't be hit until the solo ends). The other five are recordings: Forever Time by Future Fighters, Primate Pulse by Space Monkeys, Swarm Song by The Empire, Escapism by Paranoid and First Contact by Pink Void (the intro's theme). On those, the tempo stays fixed and you win by surviving to the end of the song.
 - **PS5, Switch 2 Pro and standard controller support**, with rumble. The Switch 2 Pro Controller works wired in Chrome or Edge on a computer: the first time, click the small "Switch 2 Pro Controller found" button in the corner and pick the controller to wake it up; after that it wakes by itself.
-- **An intro.** Press **Play intro** in the side panel for a Damon Seas Productions boot screen and a short story cutscene. Fire, Esc or a click skips it.
+- **An intro.** Press **Play intro** in the side panel for a Damon Seas Productions boot screen and a short story cutscene, then you're handed your cassette deck ("You'll need this. All the best pilots use one."). Fire, Esc or a click skips the cutscene.
 - **A separate high score for each track**, plus your settings, saved in your browser.
 
 ## Controls
