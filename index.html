@@ -673,6 +673,12 @@ const multOf=list=>list.reduce((m,k)=>m*(MODS[k]?MODS[k].mult:1),1);
 const multStr=m=>'×'+(Math.round(m*100)/100).toFixed(2).replace(/0$/,'').replace(/\.0$/,'');
 const keyFor=(id,mods)=>id+mods.filter(k=>MODS[k]).sort().map(k=>'_'+MODS[k].tag).join('');
 const BL=()=>multOf(runMods),hiKey=()=>keyFor(song.id,runMods),menuKey=x=>keyFor(x.id,menuMods());
+/* one-time move: bests on the built-in tracks were set before they had an ending, so they belong to Endless now */
+(function moveBestsToEndless(){try{if(st('sb_mig_endless'))return;const tagMod={};for(const k in MODS)tagMod[MODS[k].tag]=k;let moved=0;
+  for(const id of SONGS.filter(x=>!x.file).map(x=>x.id))for(const key of Object.keys(HI)){
+    if(key!==id&&!key.startsWith(id+'_'))continue;const tags=key===id?[]:key.slice(id.length+1).split('_');if(tags.includes('en')||!tags.every(t=>tagMod[t]))continue;
+    const nk=keyFor(id,tags.map(t=>tagMod[t]).concat('endless'));HI[nk]=Math.max(HI[nk]||0,HI[key]);delete HI[key];moved++}
+  if(moved)st('sb_his',JSON.stringify(HI));st('sb_mig_endless','1')}catch(e){}})();
 function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0,titleFade=0;
 function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
