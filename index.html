@@ -291,8 +291,11 @@ function fpos(e){const H=homePos(e);if(e.st!=='in')return H;const k=Math.min(1,(
     default:{const q=(1-k)*(1-k);return[hx+q*(e.hx<120?-170:170),hy-q*120]}}}
 function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;
   const add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
-  if(level%3===0){const hp=30+10*(level/3-1);add('fly',3,[2,3,4,5,6,7]);
-    boss={kind:SKULLS[(level/3-1)%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0};sfx(t=>{tone(t,57,'sawtooth',.1,.5,1200);tone(t+.5,57,'sawtooth',.1,.5,1200)});return}
+  if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
+    // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
+    add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));
+    boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
+      s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t)};sfx(t=>{tone(t,57,'sawtooth',.1,.5,1200);tone(t+.5,57,'sawtooth',.1,.5,1200)});return}
   const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -334,8 +337,8 @@ function launch(b){const pool=en.filter(e=>e.st==='form');if(!pool.length)return
 
 let py=296,boss=null,cap=null;
 const beamOn=()=>!!boss&&(!!cap||(beat>=boss.beamFrom&&beat<boss.beamTo));
-const hw=y=>6+Math.max(0,(y-(boss.y+11))/(304-(boss.y+11)))*16;
-function bshot(a,sp){eb.push({x:boss.x,y:boss.y+10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
+const hw=y=>{const y0=boss.y+11*boss.s;return 6*boss.s+Math.max(0,(y-y0)/(304-y0))*16*boss.bw};
+function bshot(a,sp){eb.push({x:boss.x,y:boss.y+10*boss.s,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
 function bspread(n){const a0=Math.max(.5,Math.min(Math.PI-.5,Math.atan2(py-boss.y,px-boss.x)));for(let i=0;i<n;i++)bshot(a0+(i-(n-1)/2)*.22,80+level*4)}
 function bfan(n){for(let i=0;i<n;i++)bshot(Math.PI/2+(i-(n-1)/2)*.28,70+level*4)}
 function bossBeat(b){const B=boss,r=(b-stageB-4)%16,stun=b<B.stunTo,beaming=b>=B.warnAt&&b<B.beamTo;
@@ -346,12 +349,12 @@ function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phas
   B.x+=((phase?B.tx:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*90;
   B.flash=Math.max(0,B.flash-dt);
   if(beamOn()&&!cap&&dead<=0&&inv<=0&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
-  if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+30))*u;
+  if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+9*B.s+21))*u;
     if(u>=1){cap=null;B.beamTo=beat;pop('CAPTURED',px,py-14,'#ff5a4e');die();return}}
-  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17&&Math.abs(s.y-B.y)<10){s.dead=1;B.hp-=beat<B.stunTo?2:1;B.flash=.07;
+  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;B.hp-=beat<B.stunTo?2:1;B.flash=.07;
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
 function killBoss(){rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);
-  for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44,B.y+(Math.random()-.5)*18,[song.c1,song.c2,'#f4f1ff'][i%3],26);
+  for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null}
 function breakFree(){cap=null;boss.beamTo=beat;boss.stunTo=beat+4;inv=1;const pts=award(2000*mult());
@@ -400,7 +403,7 @@ function fire(){
     if(hasMod('fragile')&&dead<=0&&inv<=0&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die()}return}
   firedBeat=nb;combo++;best=Math.max(best,combo);
   if(err<=55)stats.p++;else stats.g++;
-  if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/4',px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=4)breakFree()}
+  if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
   if(err<=55){pop('PERFECT',px,py-12,'#ffd23f');
     shots.push({x:px-4,y:py-10,vx:0,p:1,c:'#ffd23f'},{x:px+4,y:py-10,vx:0,p:1,c:'#ffd23f'});
@@ -655,7 +658,7 @@ function drawOutro(fr){const t=(performance.now()-outT)/1000,E=x=>1-(1-Math.max(
   const door=1-E((t-.25)/.2);if(door>0){cx.save();cx.translate(0,dy);drawDoor(Math.round(100*door));cx.restore()}
   cx.globalAlpha=E((t-.95)/.45);txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e');cx.globalAlpha=1;
   if(t>.2&&t<.4){cx.globalAlpha=.6;txt('EJECT',120,104,7,song.c2);cx.globalAlpha=1}}
-function beamPath(B){const y0=B.y+11;cx.beginPath();cx.moveTo(B.x-6,y0);cx.lineTo(B.x+6,y0);cx.lineTo(B.x+22,304);cx.lineTo(B.x-22,304);cx.closePath()}
+function beamPath(B){const y0=B.y+11*B.s,t=6*B.s,b=hw(304);cx.beginPath();cx.moveTo(B.x-t,y0);cx.lineTo(B.x+t,y0);cx.lineTo(B.x+b,304);cx.lineTo(B.x-b,304);cx.closePath()}
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
@@ -668,8 +671,8 @@ function draw(){
     if(!cap&&beat>=B.warnAt&&beat<B.beamFrom&&Math.floor(beat*4)%2===0){cx.strokeStyle='#ff5a4e';cx.lineWidth=1;cx.setLineDash([3,3]);beamPath(B);cx.stroke();cx.setLineDash([])}
     if(beamOn()){cx.globalAlpha=.2+.12*pulse;cx.fillStyle=song.c2;beamPath(B);cx.fill();cx.globalAlpha=.4;
       for(let y=B.y+14+(1-(beat*2%1))*12;y<304;y+=12){const h=hw(y);cx.fillRect(B.x-h,y,h*2,2)}cx.globalAlpha=1}
-    const stun=beat<B.stunTo,open=beamOn()||pulse>.55;cx.drawImage(B.flash>0||(stun&&Math.floor(beat*8)%2)?B.kind.flash:B.kind.img[open?1:0],Math.round(B.x-17),Math.round(B.y-9));
-    if(stun)txt('STUNNED',B.x,B.y-13,6,'#ffd23f')}
+    const stun=beat<B.stunTo,open=beamOn()||pulse>.55;cx.save();cx.translate(Math.round(B.x),Math.round(B.y));cx.scale(B.s,B.s);cx.drawImage(B.flash>0||(stun&&Math.floor(beat*8)%2)?B.kind.flash:B.kind.img[open?1:0],-17,-9);cx.restore();
+    if(stun)txt('STUNNED',B.x,B.y-9*B.s-4,6,'#ffd23f')}
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
@@ -687,7 +690,7 @@ function draw(){
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
   txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
-  if(state==='play'&&cap){txt('4 PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<4;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(97+i*12,268,8,6)}}
+  if(state==='play'&&cap){const nd=boss?boss.need:4;txt(nd+' PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<nd;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(Math.round(120-(nd*12-4)/2)+i*12,268,8,6)}}
   // beat gauge
   const gy=313;cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1);
   if(state==='play'&&!guides)txt(runBlind?'BLIND ×1.5':'BLIND',120,gy+3,6,'#ffffff38');
