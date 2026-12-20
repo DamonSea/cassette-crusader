@@ -9,7 +9,7 @@ A Galaga-style rhythm shooter that runs in your browser. **Your cannon only fire
 ## Features
 
 ### Cassette-tape track select
-Every track gets its own cassette, tinted in that track's colours. The label shows the name, style, difficulty and your best score, and the reels spin on every beat of the preview. Flip through with ← → and the next tape slides in, while the STARBEAT title pulses to the music. You can switch to a classic box in the settings.
+Every track gets its own cassette, tinted in that track's colours. The label shows the name, style, difficulty and your best score, and the reels spin on every beat of the preview. Flip through with ← → and the next tape slides in, while the STARBEAT title pulses to the music.
 
 
 ### Tape-deck start

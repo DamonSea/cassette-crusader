@@ -105,7 +105,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="filters" id="filters"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="cas" aria-pressed="true">Track select: cassette</button> <button id="ins" aria-pressed="true">Start animation: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
+      <button id="vol">Sound: on</button> <button id="ins" aria-pressed="true">Start animation: on</button> <button id="tp" aria-pressed="true">Title pulse: on</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -416,7 +416,7 @@ let flipText=false;
 function txt(s,x,y,size,col,al){cx.font=size+'px "Press Start 2P",monospace';cx.textAlign=al||'center';cx.fillStyle=col;
   if(flipText){cx.save();cx.translate(x,y-size*.8);cx.scale(1,-1);cx.fillText(s,0,0);cx.restore()}else cx.fillText(s,x,y)}
 /* ---------- cassette track select ---------- */
-let guides=(st('sb_guides')||'1')==='1',titlePulse=(st('sb_tp')||'1')==='1',cassette=(st('sb_cass')||'1')==='1',slideT=-1e9,slideDir=1;
+let guides=(st('sb_guides')||'1')==='1',titlePulse=(st('sb_tp')||'1')==='1',slideT=-1e9,slideDir=1;
 function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')}
 function rrect(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function reel(x,y,a){cx.fillStyle='#f4ecd8';cx.beginPath();cx.arc(x,y,8,0,6.283);cx.fill();
@@ -598,7 +598,7 @@ function draw(){
   // HUD
   if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('SCORE',6,9,6,'#ff5a4e','left');if(state==='play'&&runMods.some(k=>k!=='blind'))txt(multStr(multOf(runMods))+' MODS',6,27,5.5,'#8a80c0','left');txt(String(score),6,18,7,'#f4f1ff','left');
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
-  txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt((state==='play'&&hasMod('double')?'×2 ':'')+Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
+  txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
   if(state==='play'&&cap){txt('4 PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<4;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(97+i*12,268,8,6)}}
   // beat gauge
@@ -626,13 +626,7 @@ function draw(){
       cx.save();cx.translate(120,55);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('STARBEAT',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,77);cx.scale(1+.07*p2,1+.07*p2);txt('SQUADRON',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
     else{txt('STARBEAT',120,62,18,'#ffd23f');txt('SQUADRON',120,80,9,'#ff5a4e')}
-    if(cassette)drawCassette(fr);else{
-    cx.fillStyle='#ffffff10';cx.fillRect(26,104,188,104);cx.strokeStyle=song.c1;cx.lineWidth=1;cx.strokeRect(26.5,104.5,187,103);
-    txt('SELECT TRACK',120,118,6,'#b9b0e6');
-    txt(song.name.toUpperCase(),120,140,9,song.c2);txt(song.style,120,156,6,'#f4f1ff');
-    txt(song.file?(song.err?'COULD NOT LOAD':song.buf?song.short:'LOADING...'):song.bpm+' BPM START',120,172,6,song.err?'#ff5a4e':'#3fe0d0');
-    for(let i=0;i<5;i++){cx.fillStyle=i<diff(song)?song.c1:'#ffffff22';cx.fillRect(96+i*10,180,7,7)}
-    txt((menuMods().length?'BEST '+multStr(multOf(menuMods()))+' ':'BEST ')+hiOf(menuKey(song)),120,201,6,'#b9b0e6')}
+    drawCassette(fr);
     const ax=3*pulse;cx.fillStyle=song.c1;
     cx.beginPath();cx.moveTo(18-ax,156);cx.lineTo(10-ax,150);cx.lineTo(18-ax,144);cx.fill();
     cx.beginPath();cx.moveTo(222+ax,156);cx.lineTo(230+ax,150);cx.lineTo(222+ax,144);cx.fill();
@@ -734,9 +728,6 @@ off.value=offset;offv.textContent=offset+' ms';
 off.addEventListener('input',()=>{offset=+off.value;offv.textContent=offset+' ms';st('sb_off',offset)});
 document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;pick(sel+(+b.dataset.d),true)});
 pick(sel,false);
-const cas=document.getElementById('cas');
-const setCas=v=>{cassette=v;st('sb_cass',v?'1':'0');cas.textContent='Track select: '+(v?'cassette':'classic');cas.setAttribute('aria-pressed',v)};
-setCas(cassette);cas.addEventListener('click',()=>setCas(!cassette));
 const ins=document.getElementById('ins');
 const setIns=v=>{insertAnim=v;st('sb_ins',v?'1':'0');ins.textContent='Start animation: '+(v?'on':'off');ins.setAttribute('aria-pressed',v)};
 setIns(insertAnim);ins.addEventListener('click',()=>setIns(!insertAnim));
