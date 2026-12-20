@@ -992,7 +992,7 @@ function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.02;
 let rewPos=0;
 function deckRewind(){const c=uiCtx();if(!c)return;const t=c.currentTime+.03,D=1.6;
   // built-in tracks: the time-rewind sound effect (your uploaded songs still play themselves backwards)
-  {const rb=deckBuf.rewind;if(!song.file&&rb&&rb!=='loading'){const s=c.createBufferSource(),g=c.createGain();s.buffer=rb;g.gain.value=.85;s.connect(g);g.connect(c.destination);s.start(t);return}}
+  {const rb=deckBuf.rewind;if(!song.file&&rb&&rb!=='loading'){const s=c.createBufferSource(),g=c.createGain();s.buffer=rb;g.gain.value=.45;s.connect(g);g.connect(c.destination);s.start(t);return}}
   const out=c.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.6,t+.06);out.gain.setValueAtTime(.6,t+D-.4);out.gain.linearRampToValueAtTime(0,t+D);
   const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=300;hp.connect(out);out.connect(c.destination);
   const buf=song.file&&song.buf,pos=buf?Math.max(0,Math.min(buf.duration,rewPos)):0,L=Math.min(pos,6);
