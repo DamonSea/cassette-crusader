@@ -1465,9 +1465,8 @@ function drawCart(cy,k){const q=performance.now()/1000;cx.save();cx.translate(12
   cx.fillStyle='#0b0726';rrect(-32,-31,64,44,3);cx.fill();cx.strokeStyle='#ffd23f';cx.lineWidth=1;rrect(-31.5,-30.5,63,43,3);cx.stroke();
   cx.fillStyle='#ffffff';for(let i=0;i<9;i++)cx.fillRect(Math.round(-28+((i*23)%56)),Math.round(-26+((i*17)%34)),1,1);
   txt('CASSETTE',0,-21,5,'#ffd23f');txt('CRUSADER',0,-14,4,'#ff5a4e');
-  if(SKULLS[3]&&SKULLS[3].img){cx.drawImage(SKULLS[3].img[Math.floor(q*2)%2],-13,-9,26,14)}
-  cx.drawImage(SP.ship,-5,4);
-  cx.fillStyle='#ffd23f';cx.fillRect(-1,-1+((q*40)%10)|0,1,2);
+  if(SKULLS[3]&&SKULLS[3].img){cx.drawImage(SKULLS[3].img[Math.floor(q*2)%2],-12,-10,24,13)}
+  cx.drawImage(SP.ship,-3.5,3.5,7,7);
   // grip ridges
   cx.fillStyle='#3a3850';for(let i=0;i<4;i++)cx.fillRect(-26,18+i*4,52,2);
   txt('DAMON SEAS',0,34,4,'#8a88a8');
