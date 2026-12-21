@@ -1420,7 +1420,7 @@ function draw(){
       else txt(l[0]+' '+Math.round(l[1]*e)+l[4],120,yy+dy,l[3],l[2]);cx.globalAlpha=1});
     if(newHi&&L.done&&t>=L.done+.1){const u=Math.min(1,(t-L.done-.1)/.25),k=1+.5*(1-u);cx.save();cx.translate(120,ly-3);cx.scale(k,k);
       txt('NEW HIGH SCORE',0,3,7,Math.floor(t*6)%2?'#ffd23f':'#fff3b0');cx.restore()}
-    if(overDone()){if(frac<.6)txt('FIRE: RETRY',120,262,8,'#3fe0d0');txt('< > TRACK   ^ v MODS',120,280,6,'#b9b0e6')}}
+    if(overDone()){if(frac<.6)txt('FIRE: RETRY',120,262,8,'#3fe0d0')}}
   if(dying)drawDying();
   if(modMenu&&inMenu())drawModMenu();
 }
