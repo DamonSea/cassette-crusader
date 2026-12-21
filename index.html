@@ -1496,8 +1496,9 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
 function newGame(){stopMenuMusic(.2);unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');
   sel=Math.max(0,SONGS.findIndex(x=>x.id==='neon'));song=SONGS[sel];renderTracks();startBoot()}
+const MENU_X=[66,174],MENU_Y=232; // New Game and Continue sit side by side
 function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.confirm.sel=0;menuSelect()}else if(x>124&&x<=176){mm.confirm.sel=1;menuSelect()}}return}
-  const O=menuOpts();O.forEach((o,i)=>{const yy=222+i*20;if(y>=yy-12&&y<=yy+5&&x>=50&&x<=190){if(!o.on){lockedBuzz();return}mm.sel=i;menuSelect()}})}
+  const O=menuOpts();O.forEach((o,i)=>{const xx=MENU_X[i];if(y>=MENU_Y-14&&y<=MENU_Y+6&&x>=xx-48&&x<=xx+48){if(!o.on){lockedBuzz();return}mm.sel=i;menuSelect()}})}
 function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()/1000;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
   for(const s of stars){cx.fillStyle=s.s>1.5?'#f4f1ff':'#6a5fb0';cx.fillRect(s.x|0,s.y|0,s.s>1.5?2:1,s.s>1.5?2:1)}
@@ -1508,8 +1509,8 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   drawCart(112,1.85);
   // options
   const O=menuOpts(),blink=Math.floor(q*3)%2;
-  O.forEach((o,i)=>{const y=222+i*20,on=i===mm.sel&&!mm.confirm;txt(o.label,120,y,9,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
-    if(on&&blink){txt('>',64,y,9,'#ffd23f');txt('<',176,y,9,'#ffd23f')}});
+  O.forEach((o,i)=>{const x=MENU_X[i],y=MENU_Y,on=i===mm.sel&&!mm.confirm;txt(o.label,x,y,8,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
+    if(on&&blink){txt('>',x-41,y,8,'#ffd23f');txt('<',x+41,y,8,'#ffd23f')}});
   // are you sure?
   if(mm.confirm){cx.globalAlpha=.85*fade;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=fade;
     cx.fillStyle='#1a1146';rrect(20,128,200,96,8);cx.fill();cx.strokeStyle='#ff5a4e';cx.lineWidth=1;rrect(20.5,128.5,199,95,8);cx.stroke();
@@ -1645,7 +1646,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   // menu navigation: d-pad presses or a fresh stick flick
   const flick=ax>.6?1:ax<-.6?-1:0;
   if(state==='power'){if(g.buttons.some((_,i)=>down(i)))endPower();padPrev=g.buttons.map((_,i)=>b(i));return}
-  if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,fy=ay>.6?1:ay<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
+  if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,ax=g.axes&&g.axes.length?g.axes[0]:0,fy=ay>.6||ax>.6?1:ay<-.6||ax<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&down(PB.circle)){toMainMenu();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(modMenu&&inMenu()){if(down(PB.up))modNav(-1);if(down(PB.down))modNav(1);if(down(PB.circle)||down(PB.triangle)||down(PB.left)||down(PB.right))closeModMenu()}
   else if(state!=='play'||paused){if(down(PB.left))padNav(-1);if(down(PB.right))padNav(1);if(inMenu()&&!paused&&(down(PB.l1)||down(PB.r1)))switchShelf();if(flick&&flick!==padStick)padNav(flick);if(inMenu()&&!paused&&(down(PB.up)||down(PB.down)||down(PB.triangle)))openModMenu()}
