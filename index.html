@@ -477,7 +477,8 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
-      s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};bossLaugh();emote('laugh',2.6);return}
+      s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
+    if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};ghostIntroStart()}else{bossLaugh();emote('laugh',2.6)}return}
   const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
   if(hasMod('infest'))P=thicken(P,.5);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
@@ -493,8 +494,8 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
-function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){modMenu=null;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
+function start(){modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: ARCADE (tracks the game makes) and BANDS (recorded songs). Left/right browse the current shelf;
@@ -506,7 +507,7 @@ try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.pars
 const isUnlocked=x=>!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
 const songById=id=>SONGS.find(x=>x.id===id);
 function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
-  if(RANKS.indexOf(r)<RANKS.indexOf('A'))return;
+  const s0=songById(id);if(s0&&s0.file&&RANKS.indexOf(r)<RANKS.indexOf('A'))return; // Arcade tracks: any Song Clear (the final skull) unlocks the next
   for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendUnlock=k}}
 function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
 let lockShake=-1e9;
@@ -521,9 +522,9 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   // padlock
   const lx=X+Wd/2,ly=Y+26;cx.strokeStyle='#8a80c0';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly-3,5,Math.PI,0);cx.stroke();cx.fillStyle='#8a80c0';cx.fillRect(lx-7,ly-3,14,11);cx.fillStyle='#0b0726';cx.fillRect(lx-1,ly,2,4);
   txt('LOCKED',lx,Y+52,8,'#b9b0e6');
-  const msg=('GET AN A OR BETTER ON '+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
+  const msg=((song.file?'GET AN A OR BETTER ON ':'BEAT THE FINAL SKULL ON ')+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
   for(const w of msg){if((ln+' '+w).trim().length>24){lines.push(ln.trim());ln=w}else ln+=' '+w}lines.push(ln.trim());
-  lines.forEach((l,i)=>txt(l,lx,Y+70+i*11,6,i===0||l.includes((need?need.name:'').toUpperCase())?'#ffd23f':'#8a80c0'));
+  lines.forEach((l,i)=>txt(l,lx,Y+70+i*11,6,l.includes((need?need.name:'').toUpperCase())?'#ffd23f':'#b9b0e6'));
   cx.restore()}
 const SHELVES=['ARCADE','BANDS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
 let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
@@ -539,7 +540,7 @@ function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=pe
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>Get an A or better on ${songById(UNLOCK_REQ[x.id]).name} to unlock this track</span><em></em>`}</div>`+
+  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${x.file?'Get an A or better on':'Beat the final skull on'} ${songById(UNLOCK_REQ[x.id]).name} to unlock this track</span><em></em>`}</div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
@@ -624,10 +625,67 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
       if(e.hp>0)burst(e.x,e.y,'#ffffff',5);
       else{const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}}}
     for(const b of eb)if(Math.abs(b.x-x)<5&&b.y<py-4){b.y=999;burst(b.x,b.y,'#ffffff',2)}
-    if(boss&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
+    if(boss&&!boss.dying&&beat>=(boss.introTo||0)&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
       burst(x,B.y+8*B.s,'#ffffff',4);sfx(t=>tone(t,50,'square',.05,.04));if(B.hp<=0){killBoss();return}}}}
 /* the Ghost Skull's beam is a frost beam: it freezes you in a block of ice instead of killing you.
    Mash fire to crack out (presses don't shoot or count as misses); the skull keeps firing while you're stuck */
+/* ---------- the Ghost Skull's entrance and death ---------- */
+const GHOST_INTRO=8;let shakeAmt=0,dropCas=null,finalPend=0,bossBoom=null;
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function ghostIntroStart(){if(!ac)return;const t=ac.currentTime;
+  if(tapeLP){tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(tapeLP.frequency.value,t);tapeLP.frequency.setTargetAtTime(700,t,.35)}
+  sfx(x=>{tone(x,28,'sawtooth',.13,3.2,260);tone(x,35,'sawtooth',.08,3.2,320);noise(x,600,.06,3)});rumble(.3,.2,1500)}
+function ghostIntroUpd(B){const u=beat-stageB,E=B.ev;
+  if(u>=1.2&&!E.siren){E.siren=1;sfx(x=>{for(let i=0;i<4;i++){tone(x+i*.42,76,'square',.05,.18,2400);tone(x+i*.42+.2,71,'square',.05,.18,2400)}})}
+  if(u>=5&&!E.land){E.land=1;shakeAmt=6;rumble(1,.8,600);burst(B.x,B.y+8*B.s,'#a8f0ff',30);burst(B.x,B.y,'#ffffff',16);bossLaugh();emote('laugh',3);
+    sfx(x=>{noise(x,120,.5,.8);tone(x,30,'square',.2,.5,300)})}
+  if(u>=5.6&&!E.card){E.card=1;sfx(x=>{tone(x,40,'sawtooth',.1,.9,900);tone(x,47,'sawtooth',.08,.9,900);noise(x,3000,.12,.3)})}
+  if(u>=GHOST_INTRO-1&&!E.open){E.open=1;if(tapeLP&&ac){const t=ac.currentTime;tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(tapeLP.frequency.value,t);tapeLP.frequency.setTargetAtTime(20000,t,.25)}}}
+function drawGhostIntro(){const B=boss,u=beat-stageB,lb=Math.round(24*ease(u/1)*(1-ease(u-(GHOST_INTRO-1))));
+  // falling snow
+  cx.fillStyle='#e8fcff';for(let i=0;i<40;i++){const sx=(i*53.3+Math.sin(i*7.1+u*.6)*10)%W,sy=((i*37.7)+u*30*(.6+(i%5)*.15))%H;cx.globalAlpha=.25+.5*((i*13)%7)/7*(1-ease(u-(GHOST_INTRO-1)));cx.fillRect(Math.round(sx),Math.round(sy),1,1)}
+  cx.globalAlpha=1;
+  // WARNING bands
+  const wa=ease((u-.8)/.4)*(1-ease((u-3.6)/.5));if(wa>0){cx.globalAlpha=wa;[128,206].forEach((y,k)=>{cx.fillStyle='#0b0726';cx.fillRect(0,y-9,W,18);
+      for(let x=-20+((u*40*(k?-1:1))%20+20)%20;x<W;x+=20){cx.fillStyle='#ff5a4e';cx.beginPath();cx.moveTo(x,y-9);cx.lineTo(x+8,y-9);cx.lineTo(x+2,y-6);cx.lineTo(x-6,y-6);cx.fill();cx.beginPath();cx.moveTo(x,y+6);cx.lineTo(x+8,y+6);cx.lineTo(x+2,y+9);cx.lineTo(x-6,y+9);cx.fill()}
+      const off=((u*30*(k?1:-1))%90+90)%90;for(let x=-90+off;x<W+90;x+=90)txt('WARNING',x,y+3,7,Math.floor(u*4)%2?'#ff5a4e':'#ffd23f')});cx.globalAlpha=1}
+  // title card
+  const ca=ease((u-5.6)/.25)*(1-ease(u-(GHOST_INTRO-.6)));if(ca>0){const k=1+1.2*(1-ease((u-5.6)/.3));cx.globalAlpha=ca;
+    txt(isFinal()?'FINAL BOSS':'BOSS',120,150,7,'#ff5a4e');cx.save();cx.translate(120,172);cx.scale(k,k);cx.shadowColor='#4fc1ff';cx.shadowBlur=10*sc;txt(B.kind.name,0,0,14,'#a8f0ff');cx.restore();cx.globalAlpha=1}
+  if(u>=GHOST_INTRO-.6&&Math.floor(u*4)%2===0)txt('GO!',120,206,8,'#f4f1ff');
+  // letterbox
+  if(lb>0){cx.fillStyle='#000';cx.fillRect(0,0,W,lb);cx.fillRect(0,H-lb,W,lb)}}
+// death: a chain of small explosions across him, then one big blast. On the final stage he drops the next track's cassette
+function ghostDeathStart(B){B.dying={t0:performance.now(),next:0};B.flash=0;thaw(false);cap=null;eb=[];
+  const m=mult();en.forEach(e=>{award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];rumble(.6,.6,2400);
+  sfx(x=>{tone(x,40,'sawtooth',.14,.6,700);noise(x,400,.3,.5)})}
+function ghostDeathUpd(B,dt){const d=(performance.now()-B.dying.t0)/1000;shakeAmt=Math.max(shakeAmt,1+d*1.6);
+  if(d>=B.dying.next&&d<2.4){B.dying.next=d+Math.max(.04,.11-d*.03);const x=B.x+(Math.random()-.5)*30*B.s,y=B.y+(Math.random()-.5)*16*B.s;
+    burst(x,y,['#a8f0ff','#ffffff','#ff9f3f','#ffd23f'][Math.floor(Math.random()*4)],7);sfx(t=>noise(t,800+d*700,.14+d*.03,.08))}
+  if(d>=2.4){const x=B.x,y=B.y;shakeAmt=9;rumble(1,1,900);bossBoom={t0:performance.now(),x,y};
+    for(let i=0;i<10;i++)burst(x+(Math.random()-.5)*50*B.s,y+(Math.random()-.5)*24*B.s,['#a8f0ff','#ffffff','#4fc1ff','#ffd23f'][i%4],30);
+    sfx(t=>{noise(t,90,.7,1.6);tone(t,28,'sawtooth',.25,1.4,400);noise(t+.05,2500,.3,.9);[60,55,48].forEach((m,i)=>tone(t+.1+i*.12,m,'square',.08,.4,1200))});
+    const m=mult(),pts=award(25000*m);pop('FINAL BOSS DOWN +'+pts,120,120,'#a8f0ff');
+    boss=null;
+    if(isFinal()){const nx=Object.keys(UNLOCK_REQ).find(k=>UNLOCK_REQ[k]===song.id);
+      if(nx)dropCas={x,y,vx:0,vy:-70,rot:0,id:nx,t0:performance.now(),caught:0};else finalPend=performance.now()+1200}}}
+function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;beginClear();return}
+  if(!dropCas)return;const D=dropCas;
+  if(D.caught){if(performance.now()-D.caught>1100){dropCas=null;beginClear()}return}
+  const tx=px;D.vx+=((tx-D.x)*2.2-D.vx)*Math.min(1,dt*2.5);D.x+=D.vx*dt;D.vy=Math.min(110,D.vy+130*dt);D.y+=D.vy*dt;D.rot+=dt*(5-Math.min(4,(performance.now()-D.t0)/600));
+  if(D.y>=py-12&&Math.abs(D.x-px)<16){D.caught=performance.now();const n=songById(D.id);pop(n.name.toUpperCase()+'!',px,py-26,n.c2);
+    burst(px,py-8,n.c1,24);burst(px,py-8,'#ffffff',12);rumble(.6,.4,300);
+    sfx(t=>[72,76,79,84,88].forEach((m,i)=>tone(t+i*.07,m,'square',.06,.14,6000)))}}
+function drawDrop(fr){const D=dropCas;if(!D)return;const n=songById(D.id),keep=song;
+  const k=D.caught?Math.max(0,1-(performance.now()-D.caught)/300):1;if(k<=0)return;
+  // glow
+  cx.globalAlpha=.35*k;cx.fillStyle=n.c1;cx.beginPath();cx.arc(D.x,D.y,16+2*pulse,0,6.283);cx.fill();cx.globalAlpha=k;
+  song=n;cx.save();cx.translate(Math.round(D.x),Math.round(D.y));cx.rotate(D.rot);cx.scale(.2*k,.2*k);cx.translate(-120,-155);drawCassette(fr,2);cx.restore();song=keep;
+  // sparkle trail
+  cx.fillStyle='#ffffff';for(let i=0;i<4;i++){cx.globalAlpha=Math.random()*k;cx.fillRect(Math.round(D.x+(Math.random()-.5)*26),Math.round(D.y-8-Math.random()*16),1,1)}cx.globalAlpha=1}
+function drawBossBoom(){if(!bossBoom)return;const t=(performance.now()-bossBoom.t0)/1000;if(t>1.4){bossBoom=null;return}
+  for(let i=0;i<3;i++){const u=(t-i*.12)/.9;if(u<=0||u>=1)continue;cx.globalAlpha=(1-u)*.9;cx.strokeStyle=i?'#a8f0ff':'#ffffff';cx.lineWidth=2;cx.beginPath();cx.arc(bossBoom.x,bossBoom.y,8+u*110,0,6.283);cx.stroke()}
+  if(t<.25){cx.globalAlpha=(1-t/.25)*.85;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H)}cx.globalAlpha=1}
 let frozen=null;const isFrost=B=>!!B&&B.kind.name==='GHOST SKULL',ICE_NEED=12;
 function freeze(x){frozen={n:0,t0:performance.now(),sh:0,cr:Array.from({length:7},()=>({a:Math.random()*6.283,l:5+Math.random()*6,k:(Math.random()-.5)*1.4}))};
   burst(x,py,'#a8f0ff',16);burst(x,py,'#ffffff',8);pop('FROZEN!',px,py-22,'#a8f0ff');rumble(.6,.3,300);
@@ -700,19 +758,24 @@ const hw=y=>{const y0=boss.y+11*boss.s;return 6*boss.s+Math.max(0,(y-y0)/(304-y0
 function bshot(a,sp){eb.push({boss:1,x:boss.x,y:boss.y+10*boss.s,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
 function bspread(n){const a0=Math.max(.5,Math.min(Math.PI-.5,Math.atan2(py-boss.y,px-boss.x)));for(let i=0;i<n;i++)bshot(a0+(i-(n-1)/2)*.22,80+level*4)}
 function bfan(n){for(let i=0;i<n;i++)bshot(Math.PI/2+(i-(n-1)/2)*.28,70+level*4)}
-function bossBeat(b){const B=boss,r=(b-stageB-4)%16,stun=b<B.stunTo,beaming=b>=B.warnAt&&b<B.beamTo;
+function bossBeat(b){const B=boss;if(B.dying)return;const base=B.introTo||stageB+4,r=(b-base)%16,c=Math.floor((b-base)/16),stun=b<B.stunTo,beaming=b>=B.warnAt&&b<B.beamTo,FR=isFrost(B);
   if(B.sweep&&(stun||cap))B.sweep=null;
-  if(B.tier>=1&&r===0&&b>=stageB+20&&!cap&&!stun&&!beaming){const left=px>120;B.sweep={b0:b,from:b+2,to:b+6,x0:left?14:226,x1:left?226:14};
+  // other skulls sweep at the top of each 16-beat cycle (from the second cycle on); the Ghost Skull sweeps every cycle, and every other
+  // cycle it sweeps again instead of using its tractor beam
+  const sweepTime=FR?(r===0||(r===8&&c%2===0)):(r===0&&b>=stageB+20);
+  if(B.tier>=1&&sweepTime&&!cap&&!stun&&!beaming&&!frozen){const left=px>120;B.sweep={b0:b,from:b+2,to:b+6,x0:left?14:226,x1:left?226:14};
     sfx(t=>{tone(t,40,'sawtooth',.08,.9,600);tone(t,52,'sawtooth',.05,.9,900);tone(t+.5,64,'square',.04,.4,1800)});return}
   if(B.sweep){if(b>=B.sweep.from&&b<B.sweep.to)sfx(t=>{tone(t,46,'sawtooth',.11,.22,2200);noise(t,2500,.15,.2)});return}
-  if(r===8&&!cap&&!stun){B.tx=Math.max(30,Math.min(210,px));B.warnAt=b;B.beamFrom=b+2;B.beamTo=b+8;
+  if(r===8&&!cap&&!stun&&!(FR&&c%2===0)){B.tx=Math.max(30,Math.min(210,px));B.warnAt=b;B.beamFrom=b+2;B.beamTo=b+8;
     sfx(t=>{tone(t,64,'square',.07,.12);tone(t+.18,64,'square',.07,.12)})}
   else if(!stun&&!beaming&&!cap){if(r%8===4)bfan(7);else if(r%2===0)bspread(3)}}
 function sweepNow(){const B=boss;if(!B||!B.sweep)return null;const S=B.sweep;if(beat>=S.to+.3){B.sweep=null;return null}
   const mx=B.x,my=B.y+7*B.s,u=Math.max(0,Math.min(1,(beat-S.from)/(S.to-S.from))),e=u<.5?2*u*u:1-2*(1-u)*(1-u),bx=S.x0+(S.x1-S.x0)*e,
     live=beat>=S.from&&beat<S.to&&((beat-S.from)%1)<.5;return{mx,my,bx,live,charge:beat<S.from?(beat-S.b0)/2:1,at:y=>mx+(bx-mx)*(y-my)/(H+10-my)}}
-function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phase=!!cap||(beat>=B.warnAt&&beat<B.beamTo);
-  B.x+=((phase?B.tx:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*90;
+function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);return}
+  const intro=B.introTo&&beat<B.introTo,k=B.introTo?ease((beat-stageB-1.5)/3.5):Math.min(1,Math.max(0,(beat-stageB)/4)),phase=!!cap||(beat>=B.warnAt&&beat<B.beamTo);
+  if(B.introTo)ghostIntroUpd(B);
+  B.x+=((phase?B.tx:intro?120:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*(B.introTo?130:90);
   B.flash=Math.max(0,B.flash-dt);
   {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap&&!frozen){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){if(isFrost(B)){freeze(lx);}else{burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}}
   if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
@@ -723,9 +786,10 @@ function updBoss(dt){const B=boss,k=Math.min(1,Math.max(0,(beat-stageB)/4)),phas
       B.prisoner=true;lives--;deaths++;combo=0;eb=[];dead=2.2;inv=3;rumble(.6,.3,200);
       pop('FIGHTER CAPTURED',120,200,'#ff5a4e');sfx(t=>{tone(t,62,'sawtooth',.1,.5,900);tone(t+.25,55,'sawtooth',.1,.6,700)});
       if(lives<=0){deathCause='captured';deathBoss=B.kind.name;B.prisoner=false;finalDeath(true)}else{emote('laugh',2.4);bossLaugh()}return}}
-  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
+  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;if(intro){burst(s.x,s.y-2,'#a8f0ff',2);continue}B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
-function killBoss(){thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
+function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
+  thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null;
@@ -741,7 +805,7 @@ function onBeat(b){
   if(hasMod('quake'))quake=Math.min(18,quake+(b%4===0?10:5));
   if(hasMod('closeup')&&!zoomEv&&!hyper&&b>=nextZoom&&clearB<0){zoomEv={b0:b,b1:b+(Math.random()<.5?4:6)};nextZoom=zoomEv.b1+6+Math.floor(Math.random()*10);
     sfx(t=>{tone(t,64,'sawtooth',.06,.12,2500);noise(t,3000,.06,.25)})}
-  if(b<stageB+4||clearB>=0)return;
+  if(b<(boss&&boss.introTo?boss.introTo:stageB+4)||clearB>=0)return;
   if(soloAt(b))return; // the swarm holds fire while the solo plays
   if(boss)bossBeat(b);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(level/2),4);i++)launch(b);
@@ -882,7 +946,9 @@ function update(dt){
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
    const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
+  shakeAmt*=Math.exp(-dt*5);
   if(dying){updDying();return}
+  if(state==='play')updDrop(dt);
   if(cap&&state==='play'&&soloAt(mbeat)){cap=null;if(boss)boss.beamTo=beat}
   if(state==='over')updOver();
   if(state==='clear'){updClear(dt);return}
@@ -920,7 +986,7 @@ function update(dt){
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!leadUntil&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
+  if(state==='play'&&!leadUntil&&!dropCas&&!finalPend&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
     if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:wasChal?beat+5:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(!wasChal&&deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
@@ -1167,6 +1233,7 @@ function drawSkull(B,stun){const now=performance.now(),q=now/1000,em=B.emo&&now-
   if(laugh){oy+=Math.round(Math.sin(q*18)*1.5);rot=Math.sin(q*9)*.07;open=Math.floor(q*12)%2===0}
   if(stun){rot=Math.sin(q*5)*.15;open=true}
   if(angry){ox+=Math.round((Math.random()-.5)*2);oy+=Math.round((Math.random()-.5)*1.5)}
+  if(B.dying){const d=(now-B.dying.t0)/1000;ox+=Math.round((Math.random()-.5)*(2+d*3));oy+=Math.round((Math.random()-.5)*(1+d*2));open=true;if(d>1&&Math.floor(d*16)%2)B.flash=.01}
   if(eat>=0&&eat<.78){open=eat<.6;const k=eat>=.6?1-(eat-.6)/.18:0;sx+=.2*k;sy+=.2*k}
   // steam behind it when it's mad
   if(angry)for(let j=0;j<4;j++){const f=(q*1.4+j/4)%1,sd=j%2?1:-1;cx.globalAlpha=(1-f)*.55;cx.fillStyle='#d8d4ee';const r=Math.round(1+f*2.5);
@@ -1184,6 +1251,7 @@ function drawSkull(B,stun){const now=performance.now(),q=now/1000,em=B.emo&&now-
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
   if(dying){const t=(performance.now()-dying.t0)/1000,a=dying.eat?(t>.6?Math.max(0,1-(t-.6)/.4)*4:0):Math.max(0,1-t)*5;if(a>0)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*a)*sc,Math.round((Math.random()-.5)*a)*sc)}
+  if(!dying&&state==='play'&&shakeAmt>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shakeAmt)*sc,Math.round((Math.random()-.5)*shakeAmt)*sc);
   if(state==='unlock'){drawUnlock(Math.floor(performance.now()/300)&1);return}
   if(state==='boot'){drawBoot(Math.floor(performance.now()/300)&1);for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;return}
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
@@ -1200,7 +1268,7 @@ function draw(){
     if(!cap&&beat>=B.warnAt&&beat<B.beamFrom&&Math.floor(beat*4)%2===0){cx.strokeStyle='#ff5a4e';cx.lineWidth=1;cx.setLineDash([3,3]);beamPath(B);cx.stroke();cx.setLineDash([])}
     if(beamOn()){cx.globalAlpha=.2+.12*pulse;cx.fillStyle=song.c2;beamPath(B);cx.fill();cx.globalAlpha=.4;
       for(let y=B.y+14+(1-(beat*2%1))*12;y<304;y+=12){const h=hw(y);cx.fillRect(B.x-h,y,h*2,2)}cx.globalAlpha=1}
-    const stun=beat<B.stunTo;drawSkull(B,stun);
+    const stun=beat<B.stunTo&&!B.dying;drawSkull(B,stun);
     if(B.prisoner){const yy=Math.round(B.y+9*B.s+8+Math.sin(beat*Math.PI/2)*1.5);cx.strokeStyle='#ff5a4e';cx.globalAlpha=.5;cx.beginPath();cx.moveTo(B.x,B.y+9*B.s);cx.lineTo(B.x,yy-6);cx.stroke();cx.globalAlpha=1;
       cx.drawImage(SP.shipRed,Math.round(B.x-5.5),yy-6)}
     if(stun)txt('STUNNED',B.x,B.y-10*B.s-12,6,'#ffd23f')}
@@ -1216,7 +1284,7 @@ function draw(){
     if(guides){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
     if(!(inv>0&&Math.floor(inv*12)%2)){const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
-  drawLaser();drawSweep();drawIce();drawChal();
+  drawLaser();drawSweep();drawIce();drawChal();drawDrop(fr);drawBossBoom();
   const X=camXf(),zx=x=>X?X.ax+(x-X.fx)*X.z:x,zy=y=>X?X.ay+(y-X.fy)*X.z:y;
   if(mir||cam){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;const yy=zy(p.y);txt(p.s,zx(p.x),mir?336-yy+6:yy,6,p.c)}cx.globalAlpha=1;
@@ -1250,7 +1318,9 @@ function draw(){
   drawSoloHud();
   // overlays
   if(state==='play'){
-    if(leadUntil){const r=leadUntil-mbeat;txt('STAGE '+level,120,170,10,'#ffd23f');txt('SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT',120,186,7,'#3fe0d0');
+    if(boss&&boss.introTo&&beat<boss.introTo)drawGhostIntro();
+    else if(boss&&boss.dying){}
+    else if(leadUntil){const r=leadUntil-mbeat;txt('STAGE '+level,120,170,10,'#ffd23f');txt('SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT',120,186,7,'#3fe0d0');
       if(r>3){if(Math.floor(mbeat)%2===0)txt('GET READY',120,206,8,'#f4f1ff')}else txt(String(Math.max(1,Math.ceil(r))),120,206,8,'#f4f1ff')}
     else if(stageB===leadSpawnB){if(beat<stageB+1)txt('GO!',120,206,8,'#f4f1ff')}
     else if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt(isFinal()?'FINAL BOSS':'WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else if(chal){if(Math.floor(beat*2)%2===0){txt('CHALLENGING',120,146,12,'#3fe0d0');txt('STAGE',120,164,12,'#3fe0d0')}txt('THEY WON\'T SHOOT BACK',120,224,5,'#b9b0e6');txt('HIT ALL '+chal.total+' FOR A PERFECT',120,234,5,'#b9b0e6')}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
