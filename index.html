@@ -442,17 +442,17 @@ let creep=0,runT0=0;
 /* ---------- Tutorial (a modifier, Neon Drive only): one mechanic at a time, each goal ticks off, the HUD appears piece by piece ---------- */
 let tut=null;
 const TUT=[
-  {id:'move',title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
-  {id:'beat',reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
-  {id:'fire',title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
-  {id:'skip',title:'SKIPPING IS FREE',text:['OFF THE BEAT JAMS YOUR CANNON','AND RESETS YOUR COMBO'],items:[['TRY FIRING OFF THE BEAT',()=>tut.miss>0]]},
-  {id:'perfect',title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
-  {id:'lives',reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,298]},
-  {id:'score',reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[20,26]},
-  {id:'bugs',title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
-  {id:'combo',reveal:'combo',title:'BUILD YOUR COMBO',text:['32 HITS IN A ROW FIRES THE LASER','A MISS STARTS IT OVER'],items:[['FIRE THE LASER',()=>tut.laser]],point:[226,290],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
-  {id:'dive',title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
-  {id:'done',title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
+  {id:'move',at:[22,226],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
+  {id:'beat',at:[22,250],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
+  {id:'fire',at:[22,226],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
+  {id:'skip',at:[22,218],title:'SKIPPING IS FREE',text:['OFF THE BEAT JAMS YOUR CANNON','AND RESETS YOUR COMBO'],items:[['TRY FIRING OFF THE BEAT',()=>tut.miss>0]]},
+  {id:'perfect',at:[22,218],title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
+  {id:'lives',at:[6,248],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
+  {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
+  {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
+  {id:'combo',at:[8,196],reveal:'combo',title:'BUILD YOUR COMBO',text:['32 HITS IN A ROW FIRES THE LASER','A MISS STARTS IT OVER'],items:[['FIRE THE LASER',()=>tut.laser]],point:[226,290],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
+  {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
+  {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
 function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{}});if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='skip')tut.miss=0;
   if(S.reveal)tut.shown[S.reveal]=performance.now();if(S.spawn)S.spawn();if(i)sfx(t=>{tone(t,79,'square',.04,.06,5000);tone(t+.07,86,'square',.04,.09,5000)})}
@@ -467,9 +467,12 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   if(tut.done&&performance.now()-tut.done>(S.items?1100:0)){if(tut.i<TUT.length-1)tutEnter(tut.i+1);else tutFinish()}}
 function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');score=0;toMenu(true)}
 function drawTut(){if(!tut||state!=='play')return;const S=TUT[tut.i],T=S.text||[],I=S.items||[],now=performance.now(),a=Math.min(1,(now-(tut.enterT||0))/300);
-  const h=22+T.length*10+I.length*13+(I.length?4:0),y0=96,X=22,Wd=196;
+  // the panel glides to sit next to whatever the lesson is about
+  const [tx,ty]=S.at||[22,96],dtm=Math.min(.05,(now-(tut.drawT||now))/1000);tut.drawT=now;if(tut.bx==null){tut.bx=tx;tut.by=ty}
+  const kk=1-Math.exp(-dtm*7);tut.bx+=(tx-tut.bx)*kk;tut.by+=(ty-tut.by)*kk;
+  const h=22+T.length*10+I.length*13+(I.length?4:0),y0=Math.round(tut.by),X=Math.round(tut.bx),Wd=196;
   cx.globalAlpha=.88;cx.fillStyle='#0b0726';rrect(X,y0,Wd,h,6);cx.fill();cx.globalAlpha=1;cx.strokeStyle='#3fe0d0';cx.lineWidth=1;rrect(X+.5,y0+.5,Wd-1,h-1,6);cx.stroke();
-  txt(S.title,120,y0+15,7,S.id==='done'?'#ffd23f':'#3fe0d0');T.forEach((l,i)=>txt(l,120,y0+27+i*10,5,'#f4f1ff'));
+  txt(S.title,X+Wd/2,y0+15,7,S.id==='done'?'#ffd23f':'#3fe0d0');T.forEach((l,i)=>txt(l,X+Wd/2,y0+27+i*10,5,'#f4f1ff'));
   I.forEach(([l,f,c],j)=>{const y=y0+24+T.length*10+j*13,on=f();cx.strokeStyle=on?'#ffd23f':'#ffffff66';cx.strokeRect(X+16.5,y+.5,8,8);if(on){cx.fillStyle='#ffd23f';cx.fillRect(X+18,y+2,5,5)}
     txt(l,X+30,y+8,5,on?'#ffd23f':'#b9b0e6','left');if(c)txt(c(),X+Wd-14,y+8,5,on?'#ffd23f':'#b9b0e6','right')});
   if(S.point){const [x,y]=S.point,bob=Math.sin(now/150)*2,dn=y>160;cx.fillStyle='#ffd23f';cx.beginPath();if(dn){cx.moveTo(x-4,y-14+bob);cx.lineTo(x+4,y-14+bob);cx.lineTo(x,y-8+bob)}else{cx.moveTo(x-4,y+14+bob);cx.lineTo(x+4,y+14+bob);cx.lineTo(x,y+8+bob)}cx.fill()}}
