@@ -937,7 +937,8 @@ function endGame(){hyper=null;warp=1;{const L=(DEATH_LINES[deathCause]||DEATH_LI
 let newHi=false,won=false;
 
 function update(dt){
-  for(const s of stars){s.y+=s.s*dt*(14+pulse*30)*warp;if(s.y>H){s.y=0;s.x=Math.random()*W}}
+  const calm=['power','menu','boot','unlock'].includes(state); // title screen, intro and the deck handover: stars just drift, no beat
+  for(const s of stars){s.y+=s.s*dt*(calm?20:14+pulse*30)*warp;if(s.y>H){s.y=0;s.x=Math.random()*W}}
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   pops=pops.filter(p=>(p.t+=dt)<.7);pops.forEach(p=>p.y-=dt*22);
   if(state==='insert'&&performance.now()-insT>=INS_LEN*1000){start();return}
