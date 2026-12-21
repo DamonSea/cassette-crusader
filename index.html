@@ -14,7 +14,7 @@
 body{--glow:#2c1b72;margin:0;background:radial-gradient(ellipse at 30% 0,var(--glow) 0,var(--bg) 65%) fixed,var(--bg);transition:background-color .3s;color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
 .cab{--cabTop:#2a1c66;background:linear-gradient(var(--cabTop),var(--cab));transition:background .3s;border-radius:20px 20px 10px 10px;padding:14px;box-shadow:0 0 0 3px #0c0724,0 30px 60px -20px #000c,inset 0 2px 0 #ffffff22}
-.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:#1b0f3d;transition:background .3s;font-size:clamp(14px,3.4vw,22px);line-height:1.25;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) #ff5a4e99}
+.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:var(--mi,#1b0f3d);text-shadow:0 0 calc(var(--p,0)*6px) #ffffff66;font-size:clamp(14px,3.4vw,22px);line-height:1.25;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) var(--mg,#ff5a4e99)}
  /* the page behind the cabinet follows its colour */
 body[data-cab=crimson]{--bg:#1e0a12;--glow:#5a1424}
 body[data-cab=cobalt]{--bg:#0a1430;--glow:#1c3a7a}
@@ -1422,6 +1422,29 @@ function playIntroSong(){const I=introSong;if(state!=='boot'||!I.buf||I.src)retu
   s.start(t,off);s.stop(t+left+.05);I.src=s;I.g=g;s.onended=()=>{if(I.src===s)I.src=null}}
 function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,t=ac.currentTime;I.src=null;
   try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s.stop(t+.55)}catch(e){}}
+/* ---------- the marquee follows the moment: dark until the cabinet powers on, warm and breathing on the title screen,
+   Earth-blue turning empire-red through the intro, gold for the deck handover, then the track's colours with the beat,
+   red alarm for skull fights, ice for the frost beam, a disco cycle for the solo, white-hot in hyperdrive ---------- */
+let mqLast='';
+function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)),S=(c1,c2,p,ink,g)=>({c1,c2,p,ink:ink||'#1b0f3d',g:g||c1});
+  if(state==='power'){const t=(performance.now()-powerT0)/1000,on=t>3.3?cl((t-3.3)/.4):(t>.6&&Math.random()<.05?.3:0);
+    return S(mix('#2a2840','#ffd23f',on),mix('#2a2840','#ff5a4e',on),on*.4,on>.5?'#1b0f3d':'#4a4862','#ffd23f')}
+  if(state==='menu'){const w=.5+.5*Math.sin(q*.8);return S(mix('#ffd23f','#ff9f3f',w),mix('#ff5a4e','#ff4fd8',1-w),.3+.2*Math.sin(q*2.2),'#1b0f3d','#ffd23f')}
+  if(state==='boot'){const t=(performance.now()-bootT)/1000;
+    if(t<BOOT_LEN)return S('#1c3a7a','#4fc1ff',.25+.2*Math.sin(q*3),'#f4f1ff','#4fc1ff');
+    const u=cl((t-BOOT_LEN)/(INTRO_END-BOOT_LEN-.8));return S(mix('#1c3a7a','#4a0a1a',u),mix('#4fd0c0','#ff3a5a',u),.2+.25*u*(.5+.5*Math.sin(q*4)),'#f4f1ff',mix('#4fd0c0','#ff3a5a',u))}
+  if(state==='unlock'){const f=Math.floor(q*4)%2;return S(f?'#ffd23f':'#fff3b0',f?'#fff3b0':'#ffd23f',f?.8:.35,'#1b0f3d','#ffd23f')}
+  if(paused)return S(mix(song.c1,'#2a2840',.6),mix(song.c2,'#2a2840',.6),0,'#14062e',song.c1);
+  if(state==='over')return S('#4a4862','#7a1530',.1+.1*Math.sin(q*1.5),'#f4f1ff','#7a1530');
+  if(state==='play'||state==='clear'){
+    if(frozen)return S('#a8f0ff','#4fc1ff',.3+.3*Math.sin(q*6),'#0b2a4a','#a8f0ff');
+    if(boss&&!boss.dying)return S(mix('#4a0a1a','#ff2a3a',pulse),mix('#ff2a3a','#4a0a1a',pulse),pulse,'#ffe0e0','#ff2a3a');
+    if(song.solo&&soloAt(mbeat)){const h=(q*140)%360;return S('hsl('+h+',90%,65%)','hsl('+((h+140)%360)+',90%,65%)',pulse,'#14062e','#ff4fd8')}
+    if(warp>1.5)return S('#ffffff','#4fc1ff',.8,'#0b2a4a','#a8f0ff')}
+  return S(song.c1,song.c2,pulse,'#1b0f3d',song.c1)}
+function marquee(){const m=mqTheme(),g=m.g[0]==='#'&&m.g.length===7?m.g+'99':m.g,key=m.c1+m.c2+m.ink+g;
+  if(key!==mqLast){mqLast=key;mq.style.setProperty('--c1',m.c1);mq.style.setProperty('--c2',m.c2);mq.style.setProperty('--mi',m.ink);mq.style.setProperty('--mg',g)}
+  mq.style.setProperty('--p',m.p.toFixed(2))}
 /* ---------- arcade power-on: CRT warms up, a system check types out, colour bars, then the title screen ---------- */
 let powerT0=performance.now(),powerEv={};const POWER_LEN=4.1;
 const POST=['CRUSADER ARCADE SYSTEM V1.0','WORK RAM ......... OK','VIDEO RAM ........ OK','SOUND ROM ........ OK','CASSETTE DECK .... OK'];
@@ -1643,7 +1666,7 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   if(soloAt(mbeat)){const ln=soloNotes(mbeat-2,mbeat+1e-6).pop();pulse=ln===undefined?0:Math.max(0,1-(mbeat-ln)*2.5)}
   { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?surfPick(Math.floor(mbeat)):fx;
     if(scr.dataset.fx!==want)scr.dataset.fx=want;fxFrame(want) }
-  pollPad();update(dying?dt*.3:dt);draw();fxTrail(scr.dataset.fx);mq.style.setProperty('--p',pulse.toFixed(2));requestAnimationFrame(loop)}
+  pollPad();update(dying?dt*.3:dt);draw();fxTrail(scr.dataset.fx);marquee();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 /* ---------- input ---------- */
