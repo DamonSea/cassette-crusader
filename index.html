@@ -200,7 +200,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="swatches" id="cabsw" role="group" aria-label="Cabinet colour"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="intro">Play intro</button>
+      <button id="vol">Sound: on</button> <button id="intro">Play intro</button> <button id="tipsAgain">Show tips again</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -439,6 +439,19 @@ function stagePlan(L){const ni=(L-1)-Math.floor(L/3);
   const shape=ni<SHAPE_SEQ.length?SHAPE_SEQ[ni]:SHAPE_SEQ[1+((ni*7+3)%(SHAPE_SEQ.length-1))],ent=ni===0?'swoop':ENTRANCES[ni%ENTRANCES.length];return{shape,ent}}
 const eOut=t=>1-(1-t)**3,eBack=t=>{const c=1.6;return 1+(c+1)*(t-1)**3+c*(t-1)**2};
 let creep=0,runT0=0;
+/* ---------- first-run tips on Neon Drive: short banners that show up the moment they matter, once each ---------- */
+const TIPS={start:['FIRE ON THE BEAT','WHEN THE GAUGE MARKERS MEET'],miss:['OFF THE BEAT JAMS YOUR CANNON','SKIPPING A BEAT IS FREE'],
+  perfect:['PERFECT SHOTS PIERCE THROUGH BUGS','GREATS FIRE A SINGLE SHOT'],laser:['32 HITS IN A ROW FIRES THE LASER','KEEP THE COMBO UP TO POWER IT UP'],
+  dive:['DIVING BUGS ARE WORTH DOUBLE'],caught:['CAUGHT IN THE TRACTOR BEAM','HIT PERFECTS TO BREAK FREE'],skull:['A SKULL! IT TAKES A BEATING','DODGE ITS BEAM AND KEEP FIRING']};
+let tipSeen=[];try{tipSeen=JSON.parse(st('sb_tips')||'[]')||[]}catch(e){}
+let tipRun=false,tipQ=[],tipCur=null;const TIP_LEN=4.2;
+function tip(k){if(!tipRun||state!=='play'||tipSeen.includes(k))return;tipSeen.push(k);st('sb_tips',JSON.stringify(tipSeen));tipQ.push(k)}
+function updTips(dt){if(state!=='play'){tipCur=null;return}if(paused)return;if(tipRun&&!tipSeen.includes('start')){tip('start');tipQ.unshift(tipQ.pop())}
+  if(tipCur){tipCur.t+=dt;if(tipCur.t>TIP_LEN)tipCur=null}
+  if(!tipCur&&tipQ.length){tipCur={k:tipQ.shift(),t:0};sfx(t=>{tone(t,84,'square',.03,.05,5000);tone(t+.06,91,'square',.03,.07,5000)})}}
+function drawTip(){if(!tipCur||state!=='play')return;const L=TIPS[tipCur.k],t=tipCur.t,a=Math.min(1,t/.25,(TIP_LEN-t)/.4),y0=224,h=L.length>1?28:19;
+  cx.globalAlpha=.86*a;cx.fillStyle='#0b0726';rrect(10,y0,220,h,5);cx.fill();cx.globalAlpha=a;cx.strokeStyle='#ffd23f';cx.lineWidth=1;rrect(10.5,y0+.5,219,h-1,5);cx.stroke();
+  txt('TIP',18,y0+11,5,'#ffd23f','left');L.forEach((l,i)=>txt(l,128,y0+11+i*10,5,'#f4f1ff'));cx.globalAlpha=1}
 // scale every alpha the HUD sets by k (k=1 switches it off), so the whole HUD can fade in without touching its drawing code
 const GA_D=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'globalAlpha');
 function hudFade(k){if(k>=1){delete cx.globalAlpha;cx.globalAlpha=1;return}Object.defineProperty(cx,'globalAlpha',{configurable:true,get(){return GA_D.get.call(this)/k},set(v){GA_D.set.call(this,v*k)}});cx.globalAlpha=1}
@@ -489,7 +502,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
-    boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
+    tip('skull');boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
     if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};ghostIntroStart()}else{bossLaugh();emote('laugh',2.6)}return}
   const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
@@ -508,7 +521,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){runT0=performance.now();kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){runT0=performance.now();tipRun=song.id==='neon';tipQ=[];tipCur=null;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and SECRET TRACKS (recorded songs). Left/right browse the current shelf;
@@ -607,7 +620,7 @@ const LASER_AT=32;let laser=null;
 // laser levels: 32 combo = LASER (track colours, a bar), 64 = SUPER (blue, two bars), 96+ = HYPER (gold, three bars)
 const LASER_LV=[null,{name:'LASER!',bars:1,w:1},{name:'SUPER LASER!',bars:2,w:1.4,c1:'#4fa8ff',c2:'#2a4cff',tx:'#7fc4ff'},{name:'HYPER LASER!',bars:3,w:1.8,c1:'#ffd23f',c2:'#ff8a2a',tx:'#ffd23f'}];
 const laserLv=c=>Math.min(3,Math.max(1,Math.floor(c/LASER_AT)));
-function fireLaser(){const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;laser={t:0,len,lv,hit:new Map(),bt:0};
+function fireLaser(){tip('laser');const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;laser={t:0,len,lv,hit:new Map(),bt:0};
   pop(L.name,px,py-26,L.tx||'#ffffff');if(lv>1){pop('LVL '+lv,px,py-36,L.tx);flashT=performance.now()}rumble(.5+.2*lv,.4+.2*lv,Math.min(4000,len*1000));
   sfx(t=>{const up=(lv-1)*5;tone(t,72+up,'sawtooth',.09,.25,5000);if(lv>1)tone(t+.12,79+up,'sawtooth',.08,.3,6000);if(lv>2)tone(t+.24,84+up,'square',.06,.35,7000);
     tone(t,48+up,'sawtooth',.08,len,1400);tone(t,60+up,'square',.03,len,2400);noise(t,4000,.12,.35+.1*lv)})}
@@ -770,7 +783,7 @@ function updDual(dt){
   if(freed){const k=Math.min(1,(performance.now()-freed.t0)/1000);freed.x+=(px+DUAL_DX-freed.x)*Math.min(1,dt*5);freed.y+=(py-freed.y)*Math.min(1,dt*3.5);
     if(k>=1&&dead<=0){freed=null;dual=true;pop('DUAL FIGHTER!',120,214,'#ffd23f');sfx(t=>{tone(t,84,'square',.07,.12,5000);tone(t+.1,91,'square',.07,.18,5000)})}}}
 function launch(b,forced){const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
-  e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
+  e.st='dive';tip('dive');e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
 
 let py=296,boss=null,cap=null;
 const beamOn=()=>!!boss&&(!!cap||(beat>=boss.beamFrom&&beat<boss.beamTo));
@@ -798,7 +811,7 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
   B.x+=((phase?B.tx:intro?120:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*(B.introTo?130:90);
   B.flash=Math.max(0,B.flash-dt);
   {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap&&!frozen){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){if(isFrost(B)){freeze(lx);}else{burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}}
-  if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
+  if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};tip('caught');pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
   if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+9*B.s+21))*u;
     if(u>=1){cap=null;B.beamTo=beat;
       if(dual||B.prisoner){pop('CAPTURED',px,py-14,'#ff5a4e');die(dual?1:undefined,'captured');return}
@@ -876,10 +889,10 @@ function fire(){
   if(leadUntil)return; // still in the song's intro: nothing to shoot on yet
   if(frozen){crackIce();return}
   const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000;
-  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
+  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;tip('miss');if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
     if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
   firedBeat=tb;combo++;best=Math.max(best,combo);
-  if(err<=55)stats.p++;else stats.g++;
+  if(err<=55){stats.p++;tip('perfect')}else stats.g++;
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
   const nS=shots.length;
@@ -971,7 +984,7 @@ function update(dt){
   if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
-  quake*=Math.exp(-dt*4.5);
+  quake*=Math.exp(-dt*4.5);updTips(dt);
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
   if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
@@ -1360,7 +1373,7 @@ function draw(){
     if(performance.now()%900<620)txt('LAST SHIP',6,gy+3,5,'#ff5a4e','left')}
   if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('×'+mult(),234,gy+3,7,mult()>1?'#ffd23f':'#b9b0e6','right');drawComboTube(gy)}
   drawSoloHud();
-  hudFade(1);
+  hudFade(1);drawTip();
   // overlays
   if(state==='play'){
     if(boss&&boss.introTo&&beat<boss.introTo)drawGhostIntro();
@@ -1850,6 +1863,7 @@ function setCab(k){if(!CABS.some(c=>c[0]===k))k='purple';st('sb_cab',k);if(k==='
 cabSw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCab(b.dataset.cab)});
 setCab(st('sb_cab')||'purple');
 document.getElementById('intro').addEventListener('click',startBoot);
+document.getElementById('tipsAgain').addEventListener('click',e=>{tipSeen=[];st('sb_tips','[]');e.target.textContent='Tips on for Neon Drive'});
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
