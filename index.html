@@ -190,7 +190,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
       <div class="swatches" id="cabsw" role="group" aria-label="Cabinet colour"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
-      <button id="vol">Sound: on</button> <button id="intro">Play intro</button> <button id="unlockbtn">Preview unlock</button> <button id="devunl">Dev: unlock all: off</button>
+      <button id="vol">Sound: on</button> <button id="intro">Play intro</button>
       <p>If your shots keep grading late (common with Bluetooth headphones), slide the offset right.</p>
     </div>
   </div>
@@ -501,13 +501,13 @@ function start(){modMenu=null;leadSpawnB=-1;frozen=null;chal=null;laser=null;qua
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
 const UNLOCK_REQ={funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
-let unlocked=[],bestRank={},devUnlockAll=false,pendUnlock=null;
-try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}devUnlockAll=st('sb_devunl')==='1';
-const isUnlocked=x=>devUnlockAll||!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
+let unlocked=[],bestRank={},pendUnlock=null;
+try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
+const isUnlocked=x=>!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
 const songById=id=>SONGS.find(x=>x.id===id);
 function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
   if(RANKS.indexOf(r)<RANKS.indexOf('A'))return;
-  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));if(!devUnlockAll)pendUnlock=k}}
+  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendUnlock=k}}
 function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
 let lockShake=-1e9;
 // the empty slot shown in place of a locked tape
@@ -1560,9 +1560,6 @@ function setCab(k){if(!CABS.some(c=>c[0]===k))k='purple';st('sb_cab',k);if(k==='
 cabSw.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCab(b.dataset.cab)});
 setCab(st('sb_cab')||'purple');
 document.getElementById('intro').addEventListener('click',startBoot);
-document.getElementById('unlockbtn').addEventListener('click',startUnlock);
-{const b=document.getElementById('devunl'),sync=()=>{b.textContent='Dev: unlock all: '+(devUnlockAll?'on':'off');b.setAttribute('aria-pressed',devUnlockAll)};sync();
-  b.addEventListener('click',()=>{devUnlockAll=!devUnlockAll;st('sb_devunl',devUnlockAll?'1':'0');sync();if(state==='title'||state==='over')pick(sel,true);else renderTracks()})}
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
