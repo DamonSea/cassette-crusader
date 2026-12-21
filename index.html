@@ -567,7 +567,7 @@ function start(){runT0=performance.now();tipRun=song.id==='neon';tipQ=[];tipCur=
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
 const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
-let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false;
+let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false,ngFlow=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
 // saves from before Swarm Song needed Neon Drive keep it if they'd already played
 if(!unlocked.includes('swarm')&&(unlocked.length||Object.keys(bestRank).length)){unlocked.push('swarm');st('sb_unl',JSON.stringify(unlocked))}
@@ -1287,7 +1287,7 @@ function updClear(dt){const t=(performance.now()-clr.t0)/1000;
   if(t>5.0&&!clr.slam){clr.slam=true;sfx(x=>{noise(x,800,.3,.25);tone(x,48,'sawtooth',.15,.4,900);if(clr.newHi)[84,88,91,96].forEach((m,i)=>tone(x+.15+i*.08,m,'square',.04,.1,5000))})}
   if(t>14)clearContinue()}
 function clearContinue(){const t=(performance.now()-clr.t0)/1000;if(t<1.2)return;
-  if(t<5.0){clr.t0=performance.now()-5.05e3;clr.shown=clrLines().length;clr.slam=true;return}beginOutro()}
+  if(t<5.0){clr.t0=performance.now()-5.05e3;clr.shown=clrLines().length;clr.slam=true;return}if(ngFlow){ngGift();return}beginOutro()}
 let outFromPause=false,outReel=0;
 function beginOutro(fromPause,reel){warp=1;outFromPause=!!fromPause;outReel=reel||0;outT=performance.now()-(fromPause?250:0);setState('outro')}
 function updOutro(){const t=(performance.now()-outT)/1000;if(t>=1.45)finishOutro()}
@@ -1639,7 +1639,7 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
-function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');giftNeon=true;pendQ=[];
+function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');giftNeon=true;ngFlow=true;pendQ=[];
   sel=Math.max(0,SONGS.findIndex(x=>x.id==='neon'));song=SONGS[sel];renderTracks();startBoot()}
 const MENU_X=[66,174],MENU_Y=232; // New Game and Continue sit side by side
 function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.confirm.sel=0;menuSelect()}else if(x>124&&x<=176){mm.confirm.sel=1;menuSelect()}}return}
@@ -1665,7 +1665,12 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   cx.globalAlpha=1}
 function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();stopMenuMusic(.2);decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-function endBoot(){if(state!=='boot')return;stopIntroSong();unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
+function endBoot(){if(state!=='boot')return;stopIntroSong();
+  if(ngFlow){const k=SONGS.findIndex(x=>x.id==='neon');pick(k,false);if(!selMods.includes('tutorial')){selMods=selMods.concat('tutorial');st('sb_mods',JSON.stringify(selMods))}renderTracks();start();return} // a new game drops straight into the tutorial
+  unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
+// after the new game's tutorial (cleared or quit), the cassette deck is handed over, then Neon Drive
+function ngGift(){ngFlow=false;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));stopFile(true);playing=false;hyper=null;warp=1;paused=false;
+  clr=null;boss=null;cap=null;en=[];eb=[];shots=[];parts=[];pops=[];px=120;py=296;unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
   if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
@@ -1709,7 +1714,7 @@ let unl=null;
 function startUnlock(){if(['play','insert','clear','outro','boot'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;
-  if(unl.deck&&giftNeon){giftNeon=false;tutNext=true;pendQ.unshift('neon')}
+  if(unl.deck&&giftNeon){giftNeon=false;pendQ.unshift('neon')}
   while(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
   unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();
   // a new game goes straight from the Neon Drive unlock into the tutorial
@@ -1833,7 +1838,7 @@ function togglePause(){if(state!=='play'||!ac||dying)return;
   if(!paused){paused=true;pauseSel=0;resumeT=0;rewT=0;pauseT=reelLast=performance.now();reelA=beat*Math.PI/2;tapeStop();uiCtx();
     setTimeout(()=>{if(paused&&!pauseBusy())deckClunk('stop')},PAUSE_STOP*1000);return}
   if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume().then(()=>{if(!paused)tapeStart()});if(ac.state==='running')tapeStart()}
-function toMenu(eject){const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
+function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();ngGift();return}const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
   playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
