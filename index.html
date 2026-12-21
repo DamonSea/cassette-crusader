@@ -565,7 +565,7 @@ function start(){runT0=performance.now();tipRun=song.id==='neon';tipQ=[];tipCur=
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
 const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
-let unlocked=[],bestRank={},pendQ=[],giftNeon=false;
+let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
 // saves from before Swarm Song needed Neon Drive keep it if they'd already played
 if(!unlocked.includes('swarm')&&(unlocked.length||Object.keys(bestRank).length)){unlocked.push('swarm');st('sb_unl',JSON.stringify(unlocked))}
@@ -1706,9 +1706,11 @@ let unl=null;
 function startUnlock(){if(['play','insert','clear','outro','boot'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;
-  if(unl.deck&&giftNeon){giftNeon=false;pendQ.unshift('neon')}
+  if(unl.deck&&giftNeon){giftNeon=false;tutNext=true;pendQ.unshift('neon')}
   while(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
-  unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+  unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();
+  // a new game goes straight from the Neon Drive unlock into the tutorial
+  if(tutNext){tutNext=false;const k=SONGS.findIndex(x=>x.id==='neon');if(k>=0&&sel!==k)pick(k,false);if(!selMods.includes('tutorial')){selMods=selMods.concat('tutorial');st('sb_mods',JSON.stringify(selMods))}beginInsert()}}
 const unlName=()=>unl&&unl.deck?'CASSETTE DECK':song.name;
 const DK=.82,DKY=160; // the deck on the gift screen: scale and centre
 function unlOnce(k,f){if(!unl.ev[k]){unl.ev[k]=1;sfx(f)}}
