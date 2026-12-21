@@ -1504,15 +1504,13 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   const fade=Math.min(1,t/.6);cx.globalAlpha=fade;
   // logo
   const b=1+.03*Math.sin(q*2.2);cx.save();cx.translate(120,78);cx.scale(b,b);cx.shadowColor='#ff5a4e';cx.shadowBlur=10*sc;txt('CASSETTE',0,0,20,'#ffd23f');cx.restore();
-  txt('CRUSADER',120,102,12,'#ff5a4e');txt('BEAT THE BUGS.',120,120,6,'#b9b0e6');
+  txt('CRUSADER',120,102,12,'#ff5a4e');
   // a tape turning slowly
   drawCart();
   // options
   const O=menuOpts(),blink=Math.floor(q*3)%2;
   O.forEach((o,i)=>{const y=222+i*20,on=i===mm.sel&&!mm.confirm;txt(o.label,120,y,9,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
     if(on&&blink){txt('>',64,y,9,'#ffd23f');txt('<',176,y,9,'#ffd23f')}});
-  txt('^ v CHOOSE   FIRE SELECT',120,282,6,'#8a80c0');
-  txt('DAMON SEAS PRODUCTIONS 2026',120,306,5,'#5a4f9a');
   // are you sure?
   if(mm.confirm){cx.globalAlpha=.85*fade;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=fade;
     cx.fillStyle='#1a1146';rrect(20,128,200,96,8);cx.fill();cx.strokeStyle='#ff5a4e';cx.lineWidth=1;rrect(20.5,128.5,199,95,8);cx.stroke();
