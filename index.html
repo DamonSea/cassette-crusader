@@ -442,12 +442,12 @@ let creep=0,runT0=0;
 /* ---------- Tutorial (a modifier, Neon Drive only): one mechanic at a time, each goal ticks off, the HUD appears piece by piece ---------- */
 let tut=null;
 const TUT=[
-  {id:'move',at:[22,226],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
-  {id:'beat',at:[22,250],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
-  {id:'fire',at:[22,226],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
-  {id:'skip',at:[22,218],title:'SKIPPING IS FREE',text:['OFF THE BEAT JAMS YOUR CANNON','AND RESETS YOUR COMBO'],items:[['TRY FIRING OFF THE BEAT',()=>tut.miss>0]]},
-  {id:'perfect',at:[22,218],title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
-  {id:'lives',at:[6,248],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
+  {id:'move',at:[22,196],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
+  {id:'beat',at:[22,206],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
+  {id:'fire',at:[22,198],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
+  {id:'skip',at:[22,188],title:'SKIPPING IS FREE',text:['OFF THE BEAT JAMS YOUR CANNON','AND RESETS YOUR COMBO'],items:[['TRY FIRING OFF THE BEAT',()=>tut.miss>0]]},
+  {id:'perfect',at:[22,188],title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
+  {id:'lives',at:[6,214],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
   {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
   {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
   {id:'combo',at:[8,196],reveal:'combo',title:'BUILD YOUR COMBO',text:['32 HITS IN A ROW FIRES THE LASER','A MISS STARTS IT OVER'],items:[['FIRE THE LASER',()=>tut.laser]],point:[226,290],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
