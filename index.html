@@ -1584,7 +1584,8 @@ function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.conf
   const O=menuOpts();O.forEach((o,i)=>{const xx=MENU_X[i];if(y>=MENU_Y-14&&y<=MENU_Y+6&&x>=xx-48&&x<=xx+48){if(!o.on){lockedBuzz();return}mm.sel=i;menuSelect()}})}
 function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()/1000;
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
-  for(const s of stars){cx.fillStyle=s.s>1.5?'#f4f1ff':'#6a5fb0';cx.fillRect(s.x|0,s.y|0,s.s>1.5?2:1,s.s>1.5?2:1)}
+  // same stars as the marquee: soft round white ones up front, faint violet ones further back
+  for(const s of stars){const near=s.s>1.5;cx.globalAlpha=near?.9:.7;cx.fillStyle=near?'#ffffff':'#8a80c0';cx.beginPath();cx.arc(s.x,s.y,near?.75:.45,0,6.283);cx.fill()}cx.globalAlpha=1;
   const fade=Math.min(1,t/.6);cx.globalAlpha=fade;
   // the cartridge is the logo: big, centred, with a soft glow behind it
   {const g=.55+.2*Math.sin(q*2.2),rg=cx.createRadialGradient(120,112,10,120,112,110);rg.addColorStop(0,'rgba(255,210,63,'+(.32*g)+')');rg.addColorStop(.55,'rgba(255,90,78,'+(.12*g)+')');rg.addColorStop(1,'rgba(5,3,26,0)');
