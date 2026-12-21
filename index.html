@@ -445,12 +445,12 @@ const TUT=[
   {id:'move',at:[22,196],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
   {id:'beat',at:[22,206],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
   {id:'fire',at:[22,198],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
-  {id:'meter',at:[8,168],reveal:'combo',title:'THIS IS YOUR COMBO METER',text:['SKIPPING A BEAT KEEPS YOUR COMBO','A BADLY TIMED SHOT RESETS IT'],items:[['SKIP A BEAT',()=>tut.skip],['FIRE OFF THE BEAT',()=>tut.miss>0]],point:[226,290]},
+  {id:'meter',at:[8,168],reveal:'combo',title:'THIS IS YOUR COMBO METER',text:['SKIPPING A BEAT KEEPS YOUR COMBO','A BADLY TIMED SHOT RESETS IT'],items:[['SKIP A BEAT',()=>tut.skip],['FIRE OFF THE BEAT',()=>tut.miss>0]],point:[222,269,'r']},
   {id:'perfect',at:[22,188],title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
   {id:'lives',at:[6,214],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
   {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
   {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
-  {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','KEEP YOUR COMBO GOING'],items:[['FIRE THE LASER',()=>tut.laser]],point:[226,290],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
+  {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','KEEP YOUR COMBO GOING'],items:[['FIRE THE LASER',()=>tut.laser]],point:[222,269,'r'],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
   {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
   {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
@@ -475,7 +475,9 @@ function drawTut(){if(!tut||state!=='play')return;const S=TUT[tut.i],T=S.text||[
   txt(S.title,X+Wd/2,y0+15,7,S.id==='done'?'#ffd23f':'#3fe0d0');T.forEach((l,i)=>txt(l,X+Wd/2,y0+27+i*10,5,'#f4f1ff'));
   I.forEach(([l,f,c],j)=>{const y=y0+24+T.length*10+j*13,on=f();cx.strokeStyle=on?'#ffd23f':'#ffffff66';cx.strokeRect(X+16.5,y+.5,8,8);if(on){cx.fillStyle='#ffd23f';cx.fillRect(X+18,y+2,5,5)}
     txt(l,X+30,y+8,5,on?'#ffd23f':'#b9b0e6','left');if(c)txt(c(),X+Wd-14,y+8,5,on?'#ffd23f':'#b9b0e6','right')});
-  if(S.point){const [x,y]=S.point,bob=Math.sin(now/150)*2,dn=y>160;cx.fillStyle='#ffd23f';cx.beginPath();if(dn){cx.moveTo(x-4,y-14+bob);cx.lineTo(x+4,y-14+bob);cx.lineTo(x,y-8+bob)}else{cx.moveTo(x-4,y+14+bob);cx.lineTo(x+4,y+14+bob);cx.lineTo(x,y+8+bob)}cx.fill()}}
+  if(S.point){const [x,y,dir]=S.point,bob=Math.sin(now/150)*2,dn=y>160;cx.fillStyle='#ffd23f';cx.beginPath();
+    if(dir==='r'){cx.moveTo(x+bob,y);cx.lineTo(x-7+bob,y-5);cx.lineTo(x-7+bob,y+5)} // points sideways at the combo tube
+    else if(dn){cx.moveTo(x-4,y-14+bob);cx.lineTo(x+4,y-14+bob);cx.lineTo(x,y-8+bob)}else{cx.moveTo(x-4,y+14+bob);cx.lineTo(x+4,y+14+bob);cx.lineTo(x,y+8+bob)}cx.fill()}}
 /* ---------- first-run tips on Neon Drive: short banners that show up the moment they matter, once each ---------- */
 const TIPS={start:['FIRE ON THE BEAT','WHEN THE GAUGE MARKERS MEET'],miss:['OFF THE BEAT JAMS YOUR CANNON','SKIPPING A BEAT IS FREE'],
   perfect:['PERFECT SHOTS PIERCE THROUGH BUGS','GREATS FIRE A SINGLE SHOT'],laser:['32 HITS IN A ROW FIRES THE LASER','KEEP THE COMBO UP TO POWER IT UP'],
