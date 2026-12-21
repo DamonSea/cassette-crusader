@@ -494,7 +494,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){modMenu=null;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){modMenu=null;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: ARCADE (tracks the game makes) and BANDS (recorded songs). Left/right browse the current shelf;
@@ -590,7 +590,7 @@ function fireLaser(){const lv=laserLv(combo),L=LASER_LV[lv],len=L.bars*4*60/bpm;
   pop(L.name,px,py-26,L.tx||'#ffffff');if(lv>1){pop('LVL '+lv,px,py-36,L.tx);flashT=performance.now()}rumble(.5+.2*lv,.4+.2*lv,Math.min(4000,len*1000));
   sfx(t=>{const up=(lv-1)*5;tone(t,72+up,'sawtooth',.09,.25,5000);if(lv>1)tone(t+.12,79+up,'sawtooth',.08,.3,6000);if(lv>2)tone(t+.24,84+up,'square',.06,.35,7000);
     tone(t,48+up,'sawtooth',.08,len,1400);tone(t,60+up,'square',.03,len,2400);noise(t,4000,.12,.35+.1*lv)})}
-let flashT=-1e9;
+let flashT=-1e9,stageBar=0;
 // Solo Flight: bars 16-23 of every 24 are the solo. During it you fire on the 8ths and the camera pushes in
 // the solo's chart: which 16th steps of each solo bar you fire on (never closer than an 8th apart)
 /* the solo, phrase by phrase: [16th step, note, bend up into it (semitones), vibrato]. These are exactly the notes you fire on */
@@ -1235,6 +1235,13 @@ function draw(){
       cx.globalAlpha=.8-d/3*.6;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-.5,gy-1,1,3);cx.fillRect(Math.round(120+o)-.5,gy-1,1,3)}
     cx.globalAlpha=1;cx.fillStyle=`rgba(255,210,63,${.25+.75*pulse})`;cx.fillRect(117,gy-4,6,9)}
   if(state==='play'&&song.file){const f=Math.min(1,(ac.currentTime-songT0)/song.len);cx.fillStyle='#ffffff14';cx.fillRect(0,0,W,2);cx.fillStyle=song.c2;cx.fillRect(0,0,W*f,2)}
+  // Arcade tracks: stage progress toward the final skull (hidden in Endless, where there's no end)
+  if(state==='play'&&!song.file&&!hasMod('endless')){const N=FINAL_STAGE,tgt=Math.min(N,level-1+(clearB>=0?1:0))/N;stageBar+=(tgt-stageBar)*.12;
+    cx.fillStyle='#ffffff14';cx.fillRect(0,0,W,2);cx.fillStyle=song.c2;cx.fillRect(0,0,Math.round(W*stageBar),2);
+    for(let k=1;k<N;k++){cx.fillStyle='#05031a';cx.fillRect(Math.round(W*k/N),0,1,2)}
+    for(let k=3;k<=N;k+=3){const x=Math.round(W*(k-.5)/N),beaten=level>k||(level===k&&clearB>=0),c=k===N?'#a8f0ff':'#ff5a4e',now=level===k&&!beaten;
+      cx.globalAlpha=beaten?1:now?.6+.4*pulse:.45;cx.fillStyle=c;cx.fillRect(x-2,2,5,3);cx.fillRect(x-1,5,1,1);cx.fillRect(x+1,5,1,1);cx.fillStyle='#05031a';cx.fillRect(x-1,3,1,1);cx.fillRect(x+1,3,1,1)}
+    cx.globalAlpha=1}
   if(state!=='insert'&&state!=='clear'&&state!=='outro')for(let i=0;i<lives-(dead>0?0:1)&&i<5;i++)cx.drawImage(SP.ship,6+i*12,gy-6);
   if(state==='play'&&lives===1&&!dual&&!dying&&!paused){const a=.2+.3*pulse;cx.globalAlpha=a;cx.fillStyle='#ff2a3a';const e=4;
       cx.fillRect(0,0,W,e);cx.fillRect(0,H-e,W,e);cx.fillRect(0,0,e,H);cx.fillRect(W-e,0,e,H);cx.globalAlpha=a*.5;cx.fillRect(e,e,W-2*e,2);cx.fillRect(e,H-e-2,W-2*e,2);cx.fillRect(e,e,2,H-2*e);cx.fillRect(W-e-2,e,2,H-2*e);cx.globalAlpha=1;
