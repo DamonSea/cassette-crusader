@@ -495,7 +495,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: ARCADE (tracks the game makes) and BANDS (recorded songs). Left/right browse the current shelf;
@@ -838,6 +838,7 @@ function drawModMenu(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,X0=
 
 function fire(){
   if(dying)return;
+  if(state==='menu'){menuSelect();return}
   if(state==='unlock'){endUnlock();return}
   if(state==='boot'){endBoot();return}
   if(modMenu){if(inMenu())toggleMod(MM_ROWS()[modMenu.sel]);else modMenu=null;return}
@@ -939,6 +940,7 @@ function update(dt){
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   pops=pops.filter(p=>(p.t+=dt)<.7);pops.forEach(p=>p.y-=dt*22);
   if(state==='insert'&&performance.now()-insT>=INS_LEN*1000){start();return}
+  if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
   quake*=Math.exp(-dt*4.5);
@@ -1253,6 +1255,7 @@ function draw(){
   if(dying){const t=(performance.now()-dying.t0)/1000,a=dying.eat?(t>.6?Math.max(0,1-(t-.6)/.4)*4:0):Math.max(0,1-t)*5;if(a>0)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*a)*sc,Math.round((Math.random()-.5)*a)*sc)}
   if(!dying&&state==='play'&&shakeAmt>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shakeAmt)*sc,Math.round((Math.random()-.5)*shakeAmt)*sc);
   if(state==='unlock'){drawUnlock(Math.floor(performance.now()/300)&1);return}
+  if(state==='menu'){drawMenu(Math.floor(performance.now()/300)&1);return}
   if(state==='boot'){drawBoot(Math.floor(performance.now()/300)&1);for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;return}
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
   if(state==='play'&&vbeat%4<1){cx.globalAlpha=.08*pulse;cx.fillStyle=song.c1;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
@@ -1412,6 +1415,47 @@ function playIntroSong(){const I=introSong;if(state!=='boot'||!I.buf||I.src)retu
   s.start(t,off);s.stop(t+left+.05);I.src=s;I.g=g;s.onended=()=>{if(I.src===s)I.src=null}}
 function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,t=ac.currentTime;I.src=null;
   try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s.stop(t+.55)}catch(e){}}
+/* ---------- main menu: NEW GAME / CONTINUE ---------- */
+// a save exists once you've started a run or begun a new game (older players with scores or unlocks count too)
+const hasSave=()=>st('sb_save')==='1'||!!st('sb_his')&&st('sb_his')!=='{}'||!!st('sb_unl')&&st('sb_unl')!=='[]';
+let mm={sel:0,confirm:null,t0:performance.now()};
+function menuOpts(){return[{id:'new',label:'NEW GAME',on:true},{id:'cont',label:'CONTINUE',on:hasSave()}]}
+function toMainMenu(){modMenu=null;if(ac){stopFile(true);playing=false}mm={sel:hasSave()?1:0,confirm:null,t0:performance.now()};setState('menu')}
+function menuBlip(){sfx(t=>tone(t,70,'square',.04,.04,2600))}
+function menuNav(d){if(mm.confirm){mm.confirm.sel=1-mm.confirm.sel;menuBlip();return}const O=menuOpts();let i=mm.sel;for(let k=0;k<O.length;k++){i=(i+d+O.length)%O.length;if(O[i].on)break}if(i!==mm.sel){mm.sel=i;menuBlip()}}
+function menuBack(){if(mm.confirm){mm.confirm=null;menuBlip()}}
+function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
+  if(mm.confirm){if(mm.confirm.sel===0){mm.confirm=null;newGame()}else{mm.confirm=null;menuBlip()}return}
+  const o=menuOpts()[mm.sel];if(!o.on){lockedBuzz();return}
+  sfx(t=>{tone(t,76,'square',.05,.06,4000);tone(t+.06,83,'square',.05,.1,4000)});
+  if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
+  if(hasSave())mm.confirm={sel:1};else newGame()}
+// NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
+function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');
+  sel=Math.max(0,SONGS.findIndex(x=>x.id==='neon'));song=SONGS[sel];renderTracks();startBoot()}
+function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.confirm.sel=0;menuSelect()}else if(x>124&&x<=176){mm.confirm.sel=1;menuSelect()}}return}
+  const O=menuOpts();O.forEach((o,i)=>{const yy=222+i*20;if(y>=yy-12&&y<=yy+5&&x>=50&&x<=190){if(!o.on){lockedBuzz();return}mm.sel=i;menuSelect()}})}
+function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()/1000;
+  cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
+  for(const s of stars){cx.fillStyle=s.s>1.5?'#f4f1ff':'#6a5fb0';cx.fillRect(s.x|0,s.y|0,s.s>1.5?2:1,s.s>1.5?2:1)}
+  const fade=Math.min(1,t/.6);cx.globalAlpha=fade;
+  // logo
+  const b=1+.03*Math.sin(q*2.2);cx.save();cx.translate(120,78);cx.scale(b,b);cx.shadowColor='#ff5a4e';cx.shadowBlur=10*sc;txt('CASSETTE',0,0,20,'#ffd23f');cx.restore();
+  txt('CRUSADER',120,102,12,'#ff5a4e');txt('BEAT THE BUGS.',120,120,6,'#b9b0e6');
+  // a tape turning slowly
+  cx.save();cx.translate(120,163);cx.rotate(Math.sin(q*.9)*.08);cx.scale(.4,.4);cx.translate(-120,-155);drawCassette(fr,1);cx.restore();
+  // options
+  const O=menuOpts(),blink=Math.floor(q*3)%2;
+  O.forEach((o,i)=>{const y=222+i*20,on=i===mm.sel&&!mm.confirm;txt(o.label,120,y,9,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
+    if(on&&blink){txt('>',64,y,9,'#ffd23f');txt('<',176,y,9,'#ffd23f')}});
+  txt('^ v CHOOSE   FIRE SELECT',120,282,6,'#8a80c0');
+  txt('DAMON SEAS PRODUCTIONS 2026',120,306,5,'#5a4f9a');
+  // are you sure?
+  if(mm.confirm){cx.globalAlpha=.85*fade;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=fade;
+    cx.fillStyle='#1a1146';rrect(20,128,200,96,8);cx.fill();cx.strokeStyle='#ff5a4e';cx.lineWidth=1;rrect(20.5,128.5,199,95,8);cx.stroke();
+    txt('START A NEW GAME?',120,150,8,'#ffd23f');txt('UNLOCKED TRACKS AND GRADES',120,166,5,'#f4f1ff');txt('WILL BE RESET. HIGH SCORES',120,176,5,'#f4f1ff');txt('AND SETTINGS ARE KEPT.',120,186,5,'#f4f1ff');
+    [['YES',90],['NO',150]].forEach(([l,x],i)=>{const on=mm.confirm.sel===i;txt(l,x,208,8,on?(i?'#3fe0d0':'#ff5a4e'):'#8a80c0');if(on&&blink){txt('>',x-24,208,8,'#ffd23f')}})}
+  cx.globalAlpha=1}
 function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endBoot(){if(state!=='boot')return;stopIntroSong();unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
@@ -1540,6 +1584,8 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   padDir=state==='play'&&!paused?(dpad||stick):0;
   // menu navigation: d-pad presses or a fresh stick flick
   const flick=ax>.6?1:ax<-.6?-1:0;
+  if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,fy=ay>.6?1:ay<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
+  if(state==='title'&&!modMenu&&down(PB.circle)){toMainMenu();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(modMenu&&inMenu()){if(down(PB.up))modNav(-1);if(down(PB.down))modNav(1);if(down(PB.circle)||down(PB.triangle)||down(PB.left)||down(PB.right))closeModMenu()}
   else if(state!=='play'||paused){if(down(PB.left))padNav(-1);if(down(PB.right))padNav(1);if(inMenu()&&!paused&&(down(PB.l1)||down(PB.r1)))switchShelf();if(flick&&flick!==padStick)padNav(flick);if(inMenu()&&!paused&&(down(PB.up)||down(PB.down)||down(PB.triangle)))openModMenu()}
   padStick=flick;
@@ -1576,6 +1622,9 @@ function toMenu(eject){const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
+  if(state==='menu'){if(['arrowup','w','arrowleft','a'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(-1)}else if(['arrowdown','s','arrowright','d'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(1)}
+    else if(k==='escape'||k==='backspace'){e.preventDefault();menuBack()}else if([' ','j','enter'].includes(k)){e.preventDefault();if(!e.repeat)menuSelect()}return}
+  if(state==='title'&&!modMenu&&(k==='escape'||k==='backspace')){e.preventDefault();toMainMenu();return}
   const menu=state==='title'||(state==='over'&&performance.now()-overAt>900);
   if(modMenu&&menu){e.preventDefault();
     if(k==='arrowup'||k==='w')modNav(-1);else if(k==='arrowdown'||k==='s')modNav(1);
@@ -1601,6 +1650,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 ['pointerup','pointercancel','pointerleave'].forEach(t=>bf.addEventListener(t,()=>bf.classList.remove('on')));
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
+  if(state==='menu'){const r=cv.getBoundingClientRect();menuHit((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,i=Math.floor((y-94)/19);
     if(x>=24&&x<=216&&i>=0&&i<MM_ROWS().length){modMenu.sel=i;toggleMod(MM_ROWS()[i])}else if(x<24||x>216||y<62||y>62+60+MM_ROWS().length*19)closeModMenu();return}
   if(state==='title'){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>=24&&y<=42&&x>=44&&x<=196){switchShelf(x<120?0:1);return}}
@@ -1612,6 +1662,7 @@ off.value=offset;offv.textContent=offset+' ms';
 off.addEventListener('input',()=>{offset=+off.value;offv.textContent=offset+' ms';st('sb_off',offset)});
 document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;if(b.dataset.shelf!==undefined){switchShelf(+b.dataset.shelf);return}navTrack(+b.dataset.d)});
 pick(sel,false);
+state='menu';mm.sel=hasSave()?1:0;
 
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
