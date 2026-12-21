@@ -365,7 +365,7 @@ if(hi>(HI.neon||0))HI.neon=hi;
 const hiOf=id=>HI[id]||0;
 function sched(){if(song.file)return;while(nextT<ac.currentTime+.12){
   if(step%16===0&&pendBpm){bpm=pendBpm;pendBpm=0;segs.push({b:step/4,t:nextT,bpm})}
-  song.play(step,nextT,60/bpm/4,level);nextT+=60/bpm/4;step++}}
+  if(!(tut&&(!tut.music||step<tut.musicStep)))song.play(step,nextT,60/bpm/4,level);nextT+=60/bpm/4;step++}}
 let onLoaded=null,fileSrc=null,fileGain=null,want=null,songT0=0;
 function loadFile(x){if(!x.file||x.req)return;x.req=1;
   try{fetch(x.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{x.bytes=b;decodeFile(x)}).catch(()=>x.err=true)}catch(e){x.err=true}}
@@ -442,6 +442,7 @@ let creep=0,runT0=0;
 /* ---------- Tutorial (a modifier, Neon Drive only): one mechanic at a time, each goal ticks off, the HUD appears piece by piece ---------- */
 let tut=null;
 const TUT=[
+  {id:'you',at:[22,206],title:'THIS IS YOU',text:['YOUR SHIP, PILOT'],beats:7,point:[120,280]},
   {id:'move',at:[22,196],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
   {id:'beat',at:[22,206],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
   {id:'fire',at:[22,198],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
@@ -454,19 +455,23 @@ const TUT=[
   {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
   {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
-function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{}});if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter'){tut.miss=0;tut.skip=false}
+function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{},enterT:performance.now()});
+  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter'){tut.miss=0;tut.skip=false}
   if(S.reveal)tut.shown[S.reveal]=performance.now();if(S.spawn)S.spawn();if(i)sfx(t=>{tone(t,79,'square',.04,.06,5000);tone(t+.07,86,'square',.04,.09,5000)})}
-function tutStart(){tut={shown:{},l:0,r:0,hits:0,miss:0,perf:0,laser:false};runT0=-1e9;tutEnter(0)}
+function tutStart(){tut={shown:{},l:0,r:0,hits:0,miss:0,perf:0,laser:false,music:false};runT0=-1e9;py=372;tutEnter(0)}
+// the needle drops: a crackle and a thump, then the song comes in on the next beat
+function needleDrop(t){if(!ac||muted)return;t=Math.max(ac.currentTime,t);noise(t,1800,.05,.05);noise(t+.02,5000,.03,.25);tone(t,40,'sine',.12,.12,300)}
 const tutA=k=>!tut?1:tut.shown[k]?Math.min(1,(performance.now()-tut.shown[k])/600):0;
 function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
+  if(S.id==='you'){const u=Math.min(1,(performance.now()-tut.enterT)/1300);py=372-(372-296)*(1-(1-u)**3)}
   const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.lt=(tut.lt||0)+dt;if(mv>0)tut.rt=(tut.rt||0)+dt;if(tut.lt>.35)tut.l=1;if(tut.rt>.35)tut.r=1}
   if(S.refill&&!en.length&&!tut.laser)S.spawn();
   (S.items||[]).forEach(([l,f],j)=>{if(f()&&!tut.ticks[j]){tut.ticks[j]=1;sfx(t=>{tone(t,84,'square',.05,.06,5000);tone(t+.06,91,'square',.05,.1,5000)})}});
-  const ok=S.items?S.items.every(([l,f])=>f()):beat-tut.b0>=S.beats;
+  const ok=S.items?S.items.every(([l,f])=>f()):S.id==='you'?performance.now()-tut.enterT>3600:beat-tut.b0>=S.beats;
   if(ok&&!tut.done)tut.done=performance.now();
   if(tut.done&&performance.now()-tut.done>(S.items?1100:0)){if(tut.i<TUT.length-1)tutEnter(tut.i+1);else tutFinish()}}
 function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');renderTracks();beginClear()} // finish like any cleared song
-function drawTut(){if(!tut||state!=='play')return;const S=TUT[tut.i],T=S.text||[],I=S.items||[],now=performance.now(),a=Math.min(1,(now-(tut.enterT||0))/300);
+function drawTut(){if(!tut||state!=='play')return;if(TUT[tut.i].id==='you'&&performance.now()-tut.enterT<1100)return;const S=TUT[tut.i],T=S.text||[],I=S.items||[],now=performance.now(),a=Math.min(1,(now-(tut.enterT||0))/300);
   // the panel glides to sit next to whatever the lesson is about
   const [tx,ty]=S.at||[22,96],dtm=Math.min(.05,(now-(tut.drawT||now))/1000);tut.drawT=now;if(tut.bx==null){tut.bx=tx;tut.by=ty}
   const kk=1-Math.exp(-dtm*7);tut.bx+=(tx-tut.bx)*kk;tut.by+=(ty-tut.by)*kk;
@@ -1016,7 +1021,7 @@ function endGame(){hyper=null;warp=1;{const L=(DEATH_LINES[deathCause]||DEATH_LI
 let newHi=false,won=false;
 
 function update(dt){
-  const calm=['power','menu','boot','unlock'].includes(state); // title screen, intro and the deck handover: stars just drift, no beat
+  const calm=['power','menu','boot','unlock'].includes(state)||(tut&&!tut.music); // title screen, intro and the deck handover: stars just drift, no beat
   for(const s of stars){s.y+=s.s*dt*(calm?20:14+pulse*30)*warp;if(s.y>H){s.y=0;s.x=Math.random()*W}}
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   pops=pops.filter(p=>(p.t+=dt)<.7);pops.forEach(p=>p.y-=dt*22);
@@ -1043,7 +1048,7 @@ function update(dt){
   const bi=Math.floor(beat);while(lastBeat<bi){lastBeat++;onBeat(lastBeat)}
   updDual(dt);updHyper(dt);jam=Math.max(0,jam-dt);inv=Math.max(0,inv-dt);if(dead>0){dead-=dt;if(dead<=0){px=120;py=296}}
   if(frozen){frozen.sh=Math.max(0,frozen.sh-dt*8);if(dead>0||(state==='play'&&soloAt(mbeat)))thaw(false)}
-  if(dead<=0&&!cap&&!frozen)px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
+  if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
   for(const e of en){
