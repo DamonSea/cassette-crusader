@@ -838,6 +838,7 @@ function drawModMenu(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,X0=
 
 function fire(){
   if(dying)return;
+  if(state==='power'){endPower();return}
   if(state==='menu'){menuSelect();return}
   if(state==='unlock'){endUnlock();return}
   if(state==='boot'){endBoot();return}
@@ -940,6 +941,8 @@ function update(dt){
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
   pops=pops.filter(p=>(p.t+=dt)<.7);pops.forEach(p=>p.y-=dt*22);
   if(state==='insert'&&performance.now()-insT>=INS_LEN*1000){start();return}
+  menuMusicTick();
+  if(state==='power'){updPower();return}
   if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
@@ -1255,6 +1258,7 @@ function draw(){
   if(dying){const t=(performance.now()-dying.t0)/1000,a=dying.eat?(t>.6?Math.max(0,1-(t-.6)/.4)*4:0):Math.max(0,1-t)*5;if(a>0)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*a)*sc,Math.round((Math.random()-.5)*a)*sc)}
   if(!dying&&state==='play'&&shakeAmt>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shakeAmt)*sc,Math.round((Math.random()-.5)*shakeAmt)*sc);
   if(state==='unlock'){drawUnlock(Math.floor(performance.now()/300)&1);return}
+  if(state==='power'){drawPower();return}
   if(state==='menu'){drawMenu(Math.floor(performance.now()/300)&1);return}
   if(state==='boot'){drawBoot(Math.floor(performance.now()/300)&1);for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;return}
   cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
@@ -1415,12 +1419,70 @@ function playIntroSong(){const I=introSong;if(state!=='boot'||!I.buf||I.src)retu
   s.start(t,off);s.stop(t+left+.05);I.src=s;I.g=g;s.onended=()=>{if(I.src===s)I.src=null}}
 function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,t=ac.currentTime;I.src=null;
   try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s.stop(t+.55)}catch(e){}}
+/* ---------- arcade power-on: CRT warms up, a system check types out, colour bars, then the title screen ---------- */
+let powerT0=performance.now(),powerEv={};const POWER_LEN=4.1;
+const POST=['CRUSADER ARCADE SYSTEM V1.0','WORK RAM ......... OK','VIDEO RAM ........ OK','SOUND ROM ........ OK','CASSETTE DECK .... OK'];
+function powerBeep(f,d){if(ac&&ac.state==='running')sfx(t=>tone(t,f,'square',.035,d||.06,3000))}
+function updPower(){const t=(performance.now()-powerT0)/1000,E=powerEv;
+  if(t>.15&&!E.hum){E.hum=1;if(ac&&ac.state==='running')sfx(x=>{tone(x,36,'sine',.06,.5);noise(x,6000,.05,.25)})}
+  POST.forEach((l,i)=>{const at=.8+i*.34;if(t>at+.22&&!E['p'+i]){E['p'+i]=1;powerBeep(i?84:72)}});
+  if(t>2.75&&!E.bars){E.bars=1;powerBeep(96,.25)}
+  if(t>=POWER_LEN)endPower()}
+function endPower(){if(state!=='power')return;mm={sel:hasSave()?1:0,confirm:null,t0:performance.now()};setState('menu')}
+function drawPower(){const t=(performance.now()-powerT0)/1000;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  // CRT warm-up: a bright line that snaps open
+  if(t<.62){if(t>.15){const u=Math.min(1,(t-.15)/.3),h=Math.max(1,Math.round(H*u*u));cx.fillStyle='#ffffff';cx.globalAlpha=t<.45?1:1-(t-.45)/.17;cx.fillRect(0,Math.round(H/2-h/2),W,h);
+      cx.globalAlpha=.35*(1-u);cx.fillRect(0,H/2-6,W,12);cx.globalAlpha=1}return}
+  const flick=.85+.15*Math.random();
+  // the system check
+  if(t<2.75){cx.globalAlpha=flick;POST.forEach((l,i)=>{const at=.8+i*.34;if(t<at)return;const n=Math.min(l.length,Math.floor((t-at)*90));txt(l.slice(0,n),20,70+i*16,6,i?'#9dffb0':'#ffd23f','left')});
+    if(t>2.55&&Math.floor(t*4)%2)txt('ALL SYSTEMS GO',120,184,7,'#ffffff');cx.globalAlpha=1}
+  // colour bars and a test grid
+  else if(t<3.3){const C=['#ffffff','#ffd23f','#3fe0d0','#58d68d','#ff5ec8','#ff5a4e','#4fa8ff'];C.forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(Math.round(i*W/7),0,Math.ceil(W/7),Math.round(H*.7))});
+    cx.fillStyle='#05031a';cx.fillRect(0,Math.round(H*.7),W,H);cx.globalAlpha=.35;cx.fillStyle='#000';for(let x=0;x<W;x+=20)cx.fillRect(x,0,1,H);for(let y=0;y<H;y+=20)cx.fillRect(0,y,W,1);cx.globalAlpha=1;
+    txt('TEST PATTERN',120,H*.85,6,'#f4f1ff')}
+  // copyright, then fade to the title screen
+  else{const a=Math.min(1,(t-3.3)/.2)*(1-Math.max(0,(t-3.75)/.35));cx.globalAlpha=a;txt('CASSETTE CRUSADER',120,150,8,'#ffd23f');txt('(C) 2026 DAMON SEAS PRODUCTIONS',120,170,5,'#b9b0e6');cx.globalAlpha=1}
+  // scanlines and a rolling bar
+  cx.globalAlpha=.18;cx.fillStyle='#000';for(let y=0;y<H;y+=2)cx.fillRect(0,y,W,1);cx.globalAlpha=.05;cx.fillStyle='#ffffff';cx.fillRect(0,Math.round((t*60)%(H+30))-30,W,14);cx.globalAlpha=1;
+  if(t<3.3&&t>.62)txt('PRESS ANY BUTTON TO SKIP',120,306,5,'#3a5a44')}
+
+/* ---------- title music: the Super Earth theme (First Contact), looping bars 4 to 12 ---------- */
+let menuMus=null;
+function menuMusicTick(){if(menuMus||muted||!ac||ac.state!=='running'||(state!=='menu'&&state!=='power'))return;const I=introSong;if(!I.buf){if(I.bytes)decodeIntro();return}
+  const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime,bar=4*60/109.09;s.buffer=I.buf;s.loop=true;s.loopStart=.012+4*bar;s.loopEnd=.012+12*bar;
+  s.connect(g);g.connect(master);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.8,t+1.2);s.start(t);menuMus={s,g}}
+function stopMenuMusic(f){if(!menuMus)return;const{s,g}=menuMus,t=ac.currentTime;menuMus=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+(f||.5));s.stop(t+(f||.5)+.05)}catch(e){}}
+// browsers keep sound off until the first click or key press: wake the audio then so the title music can start
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!ac)initAudio();if(ac.state==='suspended')ac.resume();uiCtx()},{capture:true}));
+
+/* ---------- the Cassette Crusader cartridge on the title screen ---------- */
+function drawCart(){const q=performance.now()/1000;cx.save();cx.translate(120,164);cx.rotate(Math.sin(q*.9)*.06);
+  // shell
+  cx.fillStyle='#2a2840';rrect(-41,-37,82,77,6);cx.fill();cx.fillStyle='#4a4862';rrect(-40,-38,80,76,6);cx.fill();
+  cx.fillStyle='#5c5a78';cx.fillRect(-36,-38,72,4);cx.fillStyle='#3a3850';cx.fillRect(-40,-8,3,14);cx.fillRect(37,-8,3,14);
+  // label
+  cx.fillStyle='#0b0726';rrect(-32,-31,64,44,3);cx.fill();cx.strokeStyle='#ffd23f';cx.lineWidth=1;rrect(-31.5,-30.5,63,43,3);cx.stroke();
+  cx.fillStyle='#ffffff';for(let i=0;i<9;i++)cx.fillRect(Math.round(-28+((i*23)%56)),Math.round(-26+((i*17)%34)),1,1);
+  txt('CASSETTE',0,-21,5,'#ffd23f');txt('CRUSADER',0,-14,4,'#ff5a4e');
+  if(SKULLS[3]&&SKULLS[3].img){cx.drawImage(SKULLS[3].img[Math.floor(q*2)%2],-13,-9,26,14)}
+  cx.drawImage(SP.ship,-5,4);
+  cx.fillStyle='#ffd23f';cx.fillRect(-1,-1+((q*40)%10)|0,1,2);
+  // grip ridges
+  cx.fillStyle='#3a3850';for(let i=0;i<4;i++)cx.fillRect(-26,18+i*4,52,2);
+  txt('DAMON SEAS',0,34,4,'#8a88a8');
+  // contacts
+  cx.fillStyle='#1a1830';cx.fillRect(-30,38,60,5);cx.fillStyle='#d8b24a';for(let x=-28;x<28;x+=4)cx.fillRect(x,39,2,4);
+  // shine
+  const sh=((q*.35)%1.6)-.3;if(sh>0&&sh<1){cx.save();cx.beginPath();rrect(-40,-38,80,76,6);cx.clip();cx.globalAlpha=.16;cx.fillStyle='#ffffff';const x=-60+sh*120;cx.beginPath();cx.moveTo(x,-38);cx.lineTo(x+12,-38);cx.lineTo(x-8,38);cx.lineTo(x-20,38);cx.closePath();cx.fill();cx.restore()}
+  cx.restore()}
+
 /* ---------- main menu: NEW GAME / CONTINUE ---------- */
 // a save exists once you've started a run or begun a new game (older players with scores or unlocks count too)
 const hasSave=()=>st('sb_save')==='1'||!!st('sb_his')&&st('sb_his')!=='{}'||!!st('sb_unl')&&st('sb_unl')!=='[]';
 let mm={sel:0,confirm:null,t0:performance.now()};
 function menuOpts(){return[{id:'new',label:'NEW GAME',on:true},{id:'cont',label:'CONTINUE',on:hasSave()}]}
-function toMainMenu(){modMenu=null;if(ac){stopFile(true);playing=false}mm={sel:hasSave()?1:0,confirm:null,t0:performance.now()};setState('menu')}
+function toMainMenu(){modMenu=null;if(ac){stopFile(true);playing=false}stopIntroSong();mm={sel:hasSave()?1:0,confirm:null,t0:performance.now()};setState('menu')}
 function menuBlip(){sfx(t=>tone(t,70,'square',.04,.04,2600))}
 function menuNav(d){if(mm.confirm){mm.confirm.sel=1-mm.confirm.sel;menuBlip();return}const O=menuOpts();let i=mm.sel;for(let k=0;k<O.length;k++){i=(i+d+O.length)%O.length;if(O[i].on)break}if(i!==mm.sel){mm.sel=i;menuBlip()}}
 function menuBack(){if(mm.confirm){mm.confirm=null;menuBlip()}}
@@ -1428,10 +1490,11 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   if(mm.confirm){if(mm.confirm.sel===0){mm.confirm=null;newGame()}else{mm.confirm=null;menuBlip()}return}
   const o=menuOpts()[mm.sel];if(!o.on){lockedBuzz();return}
   sfx(t=>{tone(t,76,'square',.05,.06,4000);tone(t+.06,83,'square',.05,.1,4000)});
+  stopMenuMusic(o.id==='cont'?.4:.25);
   if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
-function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');
+function newGame(){stopMenuMusic(.2);unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');
   sel=Math.max(0,SONGS.findIndex(x=>x.id==='neon'));song=SONGS[sel];renderTracks();startBoot()}
 function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.confirm.sel=0;menuSelect()}else if(x>124&&x<=176){mm.confirm.sel=1;menuSelect()}}return}
   const O=menuOpts();O.forEach((o,i)=>{const yy=222+i*20;if(y>=yy-12&&y<=yy+5&&x>=50&&x<=190){if(!o.on){lockedBuzz();return}mm.sel=i;menuSelect()}})}
@@ -1443,7 +1506,7 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   const b=1+.03*Math.sin(q*2.2);cx.save();cx.translate(120,78);cx.scale(b,b);cx.shadowColor='#ff5a4e';cx.shadowBlur=10*sc;txt('CASSETTE',0,0,20,'#ffd23f');cx.restore();
   txt('CRUSADER',120,102,12,'#ff5a4e');txt('BEAT THE BUGS.',120,120,6,'#b9b0e6');
   // a tape turning slowly
-  cx.save();cx.translate(120,163);cx.rotate(Math.sin(q*.9)*.08);cx.scale(.4,.4);cx.translate(-120,-155);drawCassette(fr,1);cx.restore();
+  drawCart();
   // options
   const O=menuOpts(),blink=Math.floor(q*3)%2;
   O.forEach((o,i)=>{const y=222+i*20,on=i===mm.sel&&!mm.confirm;txt(o.label,120,y,9,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
@@ -1456,7 +1519,7 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
     txt('START A NEW GAME?',120,150,8,'#ffd23f');txt('UNLOCKED TRACKS AND GRADES',120,166,5,'#f4f1ff');txt('WILL BE RESET. HIGH SCORES',120,176,5,'#f4f1ff');txt('AND SETTINGS ARE KEPT.',120,186,5,'#f4f1ff');
     [['YES',90],['NO',150]].forEach(([l,x],i)=>{const on=mm.confirm.sel===i;txt(l,x,208,8,on?(i?'#3fe0d0':'#ff5a4e'):'#8a80c0');if(on&&blink){txt('>',x-24,208,8,'#ffd23f')}})}
   cx.globalAlpha=1}
-function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
+function startBoot(){if(['play','insert','clear','outro'].includes(state))return;stopMenuMusic(.2);if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endBoot(){if(state!=='boot')return;stopIntroSong();unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
@@ -1584,6 +1647,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   padDir=state==='play'&&!paused?(dpad||stick):0;
   // menu navigation: d-pad presses or a fresh stick flick
   const flick=ax>.6?1:ax<-.6?-1:0;
+  if(state==='power'){if(g.buttons.some((_,i)=>down(i)))endPower();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,fy=ay>.6?1:ay<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&down(PB.circle)){toMainMenu();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(modMenu&&inMenu()){if(down(PB.up))modNav(-1);if(down(PB.down))modNav(1);if(down(PB.circle)||down(PB.triangle)||down(PB.left)||down(PB.right))closeModMenu()}
@@ -1622,6 +1686,7 @@ function toMenu(eject){const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
+  if(state==='power'){e.preventDefault();endPower();return}
   if(state==='menu'){if(['arrowup','w','arrowleft','a'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(-1)}else if(['arrowdown','s','arrowright','d'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(1)}
     else if(k==='escape'||k==='backspace'){e.preventDefault();menuBack()}else if([' ','j','enter'].includes(k)){e.preventDefault();if(!e.repeat)menuSelect()}return}
   if(state==='title'&&!modMenu&&(k==='escape'||k==='backspace')){e.preventDefault();toMainMenu();return}
@@ -1650,6 +1715,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 ['pointerup','pointercancel','pointerleave'].forEach(t=>bf.addEventListener(t,()=>bf.classList.remove('on')));
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
+  if(state==='power'){endPower();return}
   if(state==='menu'){const r=cv.getBoundingClientRect();menuHit((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,i=Math.floor((y-94)/19);
     if(x>=24&&x<=216&&i>=0&&i<MM_ROWS().length){modMenu.sel=i;toggleMod(MM_ROWS()[i])}else if(x<24||x>216||y<62||y>62+60+MM_ROWS().length*19)closeModMenu();return}
@@ -1662,7 +1728,7 @@ off.value=offset;offv.textContent=offset+' ms';
 off.addEventListener('input',()=>{offset=+off.value;offv.textContent=offset+' ms';st('sb_off',offset)});
 document.getElementById('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||state==='play')return;if(b.dataset.shelf!==undefined){switchShelf(+b.dataset.shelf);return}navTrack(+b.dataset.d)});
 pick(sel,false);
-state='menu';mm.sel=hasSave()?1:0;
+state='power';powerT0=performance.now();mm.sel=hasSave()?1:0;try{initAudio()}catch(e){}
 
 // Blind (beat guides off) is picked from the in-game modifier menu
 const setGd=v=>{guides=v;st('sb_guides',v?'1':'0');if(document.getElementById('tracks').children.length)renderTracks()};
