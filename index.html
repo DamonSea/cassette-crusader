@@ -389,7 +389,7 @@ const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:M
 const mult=()=>1+Math.min(7,Math.floor(combo/8));
 const pop=(s,x,y,c)=>pops.push({s,x,y,c,t:0});
 let quake=0,zoomEv=null,nextZoom=0,camZ=1,camK=0,cam0={z:1,fx:120,fy:160,ax:120,ay:160};
-// the camera: screen = (world - f) * z + a. Close-Up locks onto the ship; the solo is a gentler push-in that keeps the swarm in view
+// the camera: screen = (world - f) * z + a. Spotlight locks onto the ship; the solo is a gentler push-in that keeps the swarm in view
 function camXf(){if(camZ<=1.001)return null;
   if(camMode==='close'){const k=camK;return{z:camZ,fx:px,fy:py,ax:120+(px-120)*(1-k),ay:py+(250-py)*k}}
   const k=camK,z=camZ+.02*pulse*k,half=120/z,cxw=120+(Math.max(half,Math.min(240-half,px))-120)*k;return{z,fx:cxw,fy:(318-320/z)*k,ax:120,ay:0}}
@@ -1166,14 +1166,14 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a
   quake:{mult:1.15,tag:'eq',name:'Earthquake',code:'QUAK',col:'#ffb84f',desc:'the screen shakes hard on every beat, shot and explosion'},
   advance:{mult:1.25,tag:'ci',name:'Closing In',code:'CLOS',col:'#ff6b6b',desc:'the swarm creeps down toward you on every beat until you clear the stage'},
   avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
-  closeup:{mult:1.25,tag:'cu',name:'Close-Up',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
+  closeup:{mult:1.25,tag:'cu',name:'Spotlight',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
 // one-line explanations shown under the mods menu for whichever row is highlighted
 const MOD_SHORT={blind:'Beat guides off.',nogreat:'Perfect or bust.',onelife:'Start with a single ship.',
   fragile:'Every miss costs you a ship.',silent:'Bugs only visible on beat.',mirror:'Flipped upside down.',
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'More bugs on screen.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
-  avalanche:'The swarm rushes down at you. Clear it fast.',closeup:'The camera zooms in on your ship every so often.',endless:'Campaign tracks keep going past the final skull. For high scores.'};
+  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',endless:'The fun will never end.'};
 const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
