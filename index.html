@@ -1372,7 +1372,10 @@ function draw(){
     // back to the title screen (also Esc / Backspace / circle)
     {cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(5.5,7.5,47,13,3);cx.stroke();txt('< TITLE',29,17,6,'#b9b0e6')}
     // mods (also up / down): shows the multiplier, lit in the track colour once any are on
-    {const m=multOf(selMods),on=selMods.length>0,l='MODS '+multStr(m);if(on){cx.fillStyle=song.c1;rrect(183,7,52,14,3);cx.fill()}else{cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(183.5,7.5,51,13,3);cx.stroke()}
+    {const m=multOf(selMods),on=selMods.length>0,l='MODS '+multStr(m),h=(performance.now()/1000*90)%360,rg=cx.createLinearGradient(183,7,235,21);
+     for(let i=0;i<=4;i++)rg.addColorStop(i/4,'hsl('+((h+i*90)%360)+',90%,68%)'); // a slow rainbow running round the border, to draw the eye
+     if(on){cx.fillStyle=song.c1;rrect(183,7,52,14,3);cx.fill()}
+     cx.save();cx.shadowColor='hsl('+h+',90%,65%)';cx.shadowBlur=4*sc;cx.globalAlpha=on?.9:.75;cx.strokeStyle=rg;cx.lineWidth=1;rrect(183.5,7.5,51,13,3);cx.stroke();cx.restore()
      txt(l,209,17,5,on?'#1b0f3d':'#b9b0e6')}
     // shelf tabs
     SHELVES.forEach((n,k)=>{const m=k?160:80,on=k===shelfOf(song),w=76,x=m-w/2,y=73;
