@@ -1085,17 +1085,17 @@ function drawDeck(btn,hl){const pressed=btn==='play';
   for(let i=0;i<6;i++){const lit=pressed&&i<2+Math.round(pulse*4);cx.fillStyle=lit?(i>4?'#ff5a4e':song.c2):'#3a3070';cx.fillRect(28+i*6,242,4,3);cx.fillRect(178+i*6,242,4,3)}}
 function drawInsert(fr){
   const t=(performance.now()-insT)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3,pressed=t>.95;
-  cx.globalAlpha=1-E(t/.3);txt('CASSETTE',120,62,18,'#ffd23f');txt('CRUSADER',120,80,9,'#ff5a4e');cx.globalAlpha=1;
-  const dy=Math.round((1-E(t/.35))*210);
+  cx.globalAlpha=1-E(t/.3);txt('CASSETTE',120,44,18,'#ffd23f');txt('CRUSADER',120,62,9,'#ff5a4e');cx.globalAlpha=1;
+  // once PLAY is down, the whole deck (cassette inside) drops away and the run starts: no fade to black
+  const off=Math.round(E((t-1.15)/.35)*250),dy=Math.round((1-E(t/.35))*210)+off;
   cx.save();cx.translate(0,dy);drawDeck(pressed?'play':null);cx.restore();
   // cassette shrinks and drops into the slot
   const m=E((t-.18)/.5),k=1-.2*m,TLx=30+18*m,TLy=98+(141-98)*m;
-  cx.save();cx.translate(TLx-30*k,TLy-98*k);cx.scale(k,k);drawCassette(fr,pressed?(t-.95)*14:0);cx.restore();
+  cx.save();cx.translate(TLx-30*k,TLy-98*k+off);cx.scale(k,k);drawCassette(fr,pressed?(t-.95)*14:0);cx.restore();
   // smoked door swings shut
   const d=E((t-.72)/.16);if(d>0){const h=Math.round(100*d);cx.save();cx.translate(0,dy);
     drawDoor(h);cx.restore()}
-  if(pressed){cx.fillStyle=song.c2;tri(88,264,88,276,98,270);txt('PLAY',128,276,9,song.c2)}
-  if(t>1.2){cx.globalAlpha=Math.min(1,(t-1.2)/.3);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}}
+  if(pressed){cx.globalAlpha=1-E((t-1.1)/.25);cx.fillStyle=song.c2;tri(88,264,88,276,98,270);txt('PLAY',128,276,9,song.c2);cx.globalAlpha=1}}
 function drawDoor(h){const A=cx.globalAlpha;cx.globalAlpha=A*.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
   // glare streaks, clipped to the glass so they never spill over the deck
   cx.save();cx.beginPath();cx.rect(42,137,156,h);cx.clip();
@@ -1256,7 +1256,7 @@ function drawOutro(fr){const t=(performance.now()-outT)/1000,E=x=>1-(1-Math.max(
   const spin=outFromPause?outReel-Math.PI/2*bpm/60*5*Math.max(0,Math.min(t,.6)-.25)*(1-Math.min(1,(t-.25)/.35)/2):0;
   cx.save();cx.translate(TLx-30*k,TLy-98*k);cx.scale(k,k);drawCassette(fr,spin);cx.restore();
   const door=1-E((t-.25)/.2);if(door>0){cx.save();cx.translate(0,dy);drawDoor(Math.round(100*door));cx.restore()}
-  cx.globalAlpha=E((t-.95)/.45);txt('CASSETTE',120,62,18,'#ffd23f');txt('CRUSADER',120,80,9,'#ff5a4e');cx.globalAlpha=1;
+  cx.globalAlpha=E((t-.95)/.45);txt('CASSETTE',120,44,18,'#ffd23f');txt('CRUSADER',120,62,9,'#ff5a4e');cx.globalAlpha=1;
   if(t>.2&&t<.4){cx.globalAlpha=.6;txt('EJECT',120,104,7,song.c2);cx.globalAlpha=1}}
 function beamPath(B){const y0=B.y+11*B.s,t=6*B.s,b=hw(304);cx.beginPath();cx.moveTo(B.x-t,y0);cx.lineTo(B.x+t,y0);cx.lineTo(B.x+b,304);cx.lineTo(B.x-b,304);cx.closePath()}
 /* skull faces: laughing (entrance, when you lose a ship), stunned (after a break free),
