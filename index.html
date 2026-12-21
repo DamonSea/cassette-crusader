@@ -501,14 +501,16 @@ function start(){st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoo
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and SECRET TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
-const UNLOCK_REQ={funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
-let unlocked=[],bestRank={},pendUnlock=null;
+const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
+let unlocked=[],bestRank={},pendQ=[],giftNeon=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
+// saves from before Swarm Song needed Neon Drive keep it if they'd already played
+if(!unlocked.includes('swarm')&&(unlocked.length||Object.keys(bestRank).length)){unlocked.push('swarm');st('sb_unl',JSON.stringify(unlocked))}
 const isUnlocked=x=>!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
 const songById=id=>SONGS.find(x=>x.id===id);
 function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
   const s0=songById(id);if(s0&&s0.file&&RANKS.indexOf(r)<RANKS.indexOf('A'))return; // Arcade tracks: any Song Clear (the final skull) unlocks the next
-  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendUnlock=k}}
+  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k)}}
 function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
 let lockShake=-1e9;
 // the empty slot shown in place of a locked tape
@@ -522,7 +524,7 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   // padlock
   const lx=X+Wd/2,ly=Y+26;cx.strokeStyle='#8a80c0';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly-3,5,Math.PI,0);cx.stroke();cx.fillStyle='#8a80c0';cx.fillRect(lx-7,ly-3,14,11);cx.fillStyle='#0b0726';cx.fillRect(lx-1,ly,2,4);
   txt('LOCKED',lx,Y+52,8,'#b9b0e6');
-  const msg=((song.file?'GET AN A OR BETTER ON ':'BEAT THE FINAL SKULL ON ')+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
+  const msg=((need&&need.file?'GET AN A OR BETTER ON ':'BEAT THE FINAL SKULL ON ')+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
   for(const w of msg){if((ln+' '+w).trim().length>24){lines.push(ln.trim());ln=w}else ln+=' '+w}lines.push(ln.trim());
   lines.forEach((l,i)=>txt(l,lx,Y+70+i*11,6,l.includes((need?need.name:'').toUpperCase())?'#ffd23f':'#b9b0e6'));
   cx.restore()}
@@ -1202,7 +1204,7 @@ let outFromPause=false,outReel=0;
 function beginOutro(fromPause,reel){warp=1;outFromPause=!!fromPause;outReel=reel||0;outT=performance.now()-(fromPause?250:0);setState('outro')}
 function updOutro(){const t=(performance.now()-outT)/1000;if(t>=1.45)finishOutro()}
 function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');fadeNext=true;
-  if(pendUnlock){const k=SONGS.findIndex(x=>x.id===pendUnlock);pendUnlock=null;if(k>=0){pick(k,false);fadeNext=false;startUnlock();return}}
+  if(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){pick(k,false);fadeNext=false;startUnlock();return}}
   pick(sel,true);fadeNext=false;renderTracks()}
 function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
   if(py>-20){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
@@ -1538,7 +1540,7 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
-function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');
+function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');giftNeon=true;pendQ=[];
   sel=Math.max(0,SONGS.findIndex(x=>x.id==='neon'));song=SONGS[sel];renderTracks();startBoot()}
 const MENU_X=[66,174],MENU_Y=232; // New Game and Continue sit side by side
 function menuHit(x,y){if(mm.confirm){if(y>=196&&y<=214){if(x>=64&&x<116){mm.confirm.sel=0;menuSelect()}else if(x>124&&x<=176){mm.confirm.sel=1;menuSelect()}}return}
@@ -1606,7 +1608,10 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
 let unl=null;
 function startUnlock(){if(['play','insert','clear','outro','boot'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
+function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;
+  if(unl.deck&&giftNeon){giftNeon=false;pendQ.unshift('neon')}
+  while(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
+  unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks()}
 const unlName=()=>unl&&unl.deck?'CASSETTE DECK':song.name;
 const DK=.82,DKY=160; // the deck on the gift screen: scale and centre
 function unlOnce(k,f){if(!unl.ev[k]){unl.ev[k]=1;sfx(f)}}
