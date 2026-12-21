@@ -1596,9 +1596,7 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
     const y=230-130*k;bigShip(120,y,3,u,fin*fade)}
   else { // Super Earth
     cx.drawImage(EARTH,120-42,112-42+Math.round(Math.sin(u*1.6)*2),84,84);
-    // the hero ship, then a hand-off to the in-game sprite as the story ends
-    const sy=Math.round(184-10*k),h=Math.max(0,Math.min(1,(u-(LINE_LEN-1.4))/.6));
-    if(h<1)bigShip(120,sy,1,u,fade*fin*(1-h));if(h>0){cx.globalAlpha=fade*fin*h;cx.drawImage(SP.ship,120-11,sy-12,22,22);cx.globalAlpha=fade*fin}}
+    bigShip(120,Math.round(184-10*k),1,u,fade*fin)}
   // the line types itself out under the picture
   const lines=wrapLines(INTRO[ci],24),n=Math.floor((u-.4)*24);let left=Math.max(0,n);
   lines.forEach((ln,i)=>{const show=ln.slice(0,Math.max(0,left));left-=ln.length+1;if(show)txt(show.toUpperCase(),120,214+i*14,7,ci===3?'#ffd23f':'#f4f1ff')});
