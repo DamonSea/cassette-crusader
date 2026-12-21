@@ -1454,11 +1454,6 @@ let menuMus=null;
 function menuMusicTick(){if(menuMus||muted||!ac||ac.state!=='running'||(state!=='menu'&&state!=='power'))return;const I=introSong;if(!I.buf){if(I.bytes)decodeIntro();return}
   const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime,bar=4*60/109.09;s.buffer=I.buf;s.loop=true;s.loopStart=.012+4*bar;s.loopEnd=.012+12*bar;
   s.connect(g);g.connect(master);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.8,t+1.2);s.start(t);menuMus={s,g}}
-// starting a new game from the title screen: the theme that's already playing carries on as the intro's music
-// (no restart), then fades out when the intro ends, the same way the intro song does
-function handMenuToIntro(){if(!menuMus)return false;const I=introSong,{s,g}=menuMus,t=ac.currentTime,end=t+INTRO_END;menuMus=null;I.src=s;I.g=g;
-  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(.9,t+.5);g.gain.setValueAtTime(.9,end-1.6);g.gain.linearRampToValueAtTime(0,end);s.stop(end+.05)}catch(e){}
-  s.onended=()=>{if(I.src===s)I.src=null};return true}
 function stopMenuMusic(f){if(!menuMus)return;const{s,g}=menuMus,t=ac.currentTime;menuMus=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+(f||.5));s.stop(t+(f||.5)+.05)}catch(e){}}
 // browsers keep sound off until the first click or key press: wake the audio then so the title music can start
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!ac)initAudio();if(ac.state==='suspended')ac.resume();uiCtx()},{capture:true}));
@@ -1515,7 +1510,7 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   if(mm.confirm){if(mm.confirm.sel===0){mm.confirm=null;newGame()}else{mm.confirm=null;menuBlip()}return}
   const o=menuOpts()[mm.sel];if(!o.on){lockedBuzz();return}
   sfx(t=>{tone(t,76,'square',.05,.06,4000);tone(t+.06,83,'square',.05,.1,4000)});
-  if(o.id==='cont')stopMenuMusic(.4); // NEW GAME keeps the music going through the question and into the intro
+  if(o.id==='cont')stopMenuMusic(.4); // NEW GAME keeps the music going through the question; the intro restarts it
   if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
@@ -1543,7 +1538,7 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
     [['YES',90],['NO',150]].forEach(([l,x],i)=>{const on=mm.confirm.sel===i;txt(l,x,208,8,on?(i?'#3fe0d0':'#ff5a4e'):'#8a80c0');if(on&&blink){txt('>',x-24,208,8,'#ffd23f')}})}
   cx.globalAlpha=1}
 function startBoot(){if(['play','insert','clear','outro'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
-  stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();if(!handMenuToIntro())decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+  stopFile(true);playing=false;modMenu=null;bootT=performance.now();bootEv={};bootChars=0;setState('boot');stopIntroSong();stopMenuMusic(.2);decodeIntro(playIntroSong);try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endBoot(){if(state!=='boot')return;stopIntroSong();unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
