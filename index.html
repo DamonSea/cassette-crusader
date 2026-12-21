@@ -1155,9 +1155,9 @@ let runBlind=false,deaths=0,stageDeaths=0,noHit=0,runMods=[];
 const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a80c0'},
   nogreat:{mult:1.25,tag:'ng',name:'Perfection',code:'PERF',col:'#ffd23f',desc:'anything less than Perfect is a Miss'},
   onelife:{mult:1.5,tag:'1l',name:'One Life',code:'1UP',col:'#ff5a4e',desc:'start with a single ship'},
-  fragile:{mult:1.3,tag:'fc',name:'Fragile Combo',code:'FRAG',col:'#ff9f3f',desc:'every miss costs a ship'},
-  silent:{mult:1.4,tag:'ss',name:'Silent Swarm',code:'SLNT',col:'#4fc1ff',desc:'enemies only show on each bar\'s sonar ping, or when they fire or get hit'},
-  mirror:{mult:1.2,tag:'mr',name:'Mirror',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
+  fragile:{mult:1.3,tag:'fc',name:'Fragile',code:'FRAG',col:'#ff9f3f',desc:'every miss costs a ship'},
+  silent:{mult:1.4,tag:'ss',name:'Cloak',code:'SLNT',col:'#4fc1ff',desc:'enemies only show on each bar\'s sonar ping, or when they fire or get hit'},
+  mirror:{mult:1.2,tag:'mr',name:'Flipped',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
   double:{mult:1.3,tag:'dt',name:'Double Time',code:'2X',col:'#ff6bd6',desc:'the swarm marches, dives and shoots at double time; your shots stay on the song\'s beat'},
   surf:{mult:1.2,tag:'cs',name:'Channel Surf',code:'SURF',col:'#ff9f8f',desc:'the screen filter flips to a new one on every beat'},
   infest:{mult:1.3,tag:'in',name:'Infestation',code:'INF',col:'#c6ff4f',desc:'half again as many enemies in every stage'},
@@ -1169,7 +1169,7 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
 // one-line explanations shown under the mods menu for whichever row is highlighted
 const MOD_SHORT={blind:'Beat guides off.',nogreat:'Perfect or bust.',onelife:'Start with a single ship.',
-  fragile:'Every miss costs you a ship.',silent:'Bugs only show on the sonar ping, or when they fire or get hit.',mirror:'Flipped upside down, the swarm attacks from below.',
+  fragile:'Every miss costs you a ship.',silent:'Bugs only visible on beat.',mirror:'Flipped upside down.',
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'Half again as many bugs every stage.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
   avalanche:'The swarm rushes down at you. Clear it fast.',closeup:'The camera zooms in on your ship every so often.',endless:'Campaign tracks keep going past the final skull. For high scores.'};
