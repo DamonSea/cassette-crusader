@@ -1303,7 +1303,7 @@ function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('t
 function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
   if(py>-20){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
   if(t>1.5){const k=E((t-1.5)/.35),bounce=Math.sin(Math.min(1,(t-1.5)/.5)*Math.PI)*(1-Math.min(1,(t-1.5)/.5))*10,y=Math.round(-20+(70-(-20))*k-bounce);
-    cx.save();cx.shadowColor=song.c1;cx.shadowBlur=10*sc;txt('SONG CLEAR',120,y,14,song.c2);cx.restore();txt(song.name.toUpperCase(),120,y+16,6,'#f4f1ff')}
+    cx.save();cx.shadowColor=song.c1;cx.shadowBlur=10*sc;if(hasMod('tutorial'))txt('TRAINING COMPLETE',120,y,11,song.c2);else txt('SONG CLEAR',120,y,14,song.c2);cx.restore();if(!hasMod('tutorial'))txt(song.name.toUpperCase(),120,y+16,6,'#f4f1ff')}
   if(t>2.3){const a=E((t-2.3)/.3);const bh=clrLines().length>8?142:clrLines().length>6?134:124;cx.globalAlpha=.85*a;cx.fillStyle='#0b0726';rrect(36,104+(1-a)*20,168,bh,6);cx.fill();cx.globalAlpha=a;cx.strokeStyle=song.c1;cx.lineWidth=1;rrect(36.5,104.5+(1-a)*20,167,bh-1,6);cx.stroke();cx.globalAlpha=1;
     const L=clrLines(),dy=L.length>8?10:L.length>6?11:13,y0=L.length>6?118:122;
     L.slice(0,clr.shown).forEach(([l,v,c],i)=>{const y=y0+i*dy;txt(l,48,y,6,'#b9b0e6','left');
