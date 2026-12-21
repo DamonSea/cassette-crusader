@@ -454,11 +454,21 @@ const TUT=[
   {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
   {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','KEEP YOUR COMBO GOING'],items:[['FIRE THE LASER',()=>tut.laser]],point:[222,269,'r'],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
   {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
+  {id:'skull',at:[22,100],title:'THIS IS A SKULL',text:['SKULLS TAKE A BEATING','AND FIRE A TRACTOR BEAM'],beats:8,spawn:()=>tutSkull()},
+  {id:'beam',at:[22,170],title:'THE TRACTOR BEAM',text:['STEP INTO THE BEAM'],items:[['GET CAUGHT',()=>tut.caught]]},
+  {id:'safe',at:[22,196],title:"YOU'RE SAFE IN HERE",text:["ENEMY FIRE CAN'T HURT YOU","WHILE YOU'RE IN THE BEAM"],beats:8},
+  {id:'break',at:[22,196],title:'BREAK FREE',text:['HIT PERFECTS TO ESCAPE THE BEAM'],items:[['BREAK FREE',()=>tut.freed,()=>(tut.freed?boss.need:cap?Math.min(cap.n,boss.need):0)+'/'+(boss?boss.need:4)]]},
+  {id:'prisoner',at:[22,190],title:'WATCH OUT',text:['IF THE BEAM PULLS YOU ALL THE WAY UP','THE SKULL TAKES YOUR SHIP PRISONER'],items:[['LET THE BEAM TAKE YOU',()=>!!(boss&&boss.prisoner)]]},
+  {id:'rescue',at:[22,196],title:'RESCUE YOUR SHIP',text:['DESTROY THE SKULL TO FREE IT'],items:[['RESCUE THE PRISONER',()=>dual||!!freed]]},
+  {id:'twin',at:[22,150],title:'TWIN FIGHTER!',text:['TWO SHIPS, EVERY SHOT DOUBLED','A HIT ONLY COSTS THE EXTRA SHIP'],items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',8,1)},
   {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
 function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{},enterT:performance.now()});
-  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter')tut.skip=false;if(S.id==='jam')tut.miss=0;
+  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter')tut.skip=false;if(S.id==='jam')tut.miss=0;if(S.id==='break')tut.freed=false;if(S.id==='rescue'&&boss){boss.hp=boss.max=16;boss.beamTo=Math.ceil(beat)}
   if(S.reveal)tut.shown[S.reveal]=performance.now();if(S.spawn)S.spawn();if(i)sfx(t=>{tone(t,79,'square',.04,.06,5000);tone(t+.07,86,'square',.04,.09,5000)})}
+// a gentle skull just for the lessons: no laser sweeps, only fires its beam when a lesson calls for it
+function tutSkull(){boss={kind:SKULLS[0],x:120,y:-40,hp:16,max:16,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,s:1,bw:1.2,need:4,tier:0,sweep:null};stageB=Math.ceil(beat);bossLaugh();emote('laugh',2.6)}
+function tutBeam(b){const B=boss;if(!B||cap||b<B.beamTo+2)return;B.tx=Math.max(30,Math.min(210,px));B.warnAt=b;B.beamFrom=b+2;B.beamTo=b+8;sfx(t=>{tone(t,64,'square',.07,.12);tone(t+.18,64,'square',.07,.12)})}
 function tutStart(){tut={shown:{},l:0,r:0,hits:0,miss:0,perf:0,laser:false,music:false};runT0=-1e9;py=372;tutEnter(0)}
 // the needle drops: a crackle and a thump, then the song comes in on the next beat
 function needleDrop(t){if(!ac||muted)return;t=Math.max(ac.currentTime,t);noise(t,1800,.05,.05);noise(t+.02,5000,.03,.25);tone(t,40,'sine',.12,.12,300)}
@@ -467,6 +477,9 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   if(S.id==='you'){const u=Math.min(1,(performance.now()-tut.enterT)/1300);py=372-(372-296)*(1-(1-u)**3)}
   const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.l=1;if(mv>0)tut.r=1} // ticks the moment you press
   if(S.refill&&!en.length&&!tut.laser)S.spawn();
+  if(cap)tut.caught=true;
+  // while learning about the beam it holds you three quarters of the way up instead of taking you
+  if(cap&&['beam','safe','break'].includes(S.id))cap.b0=Math.max(cap.b0,beat-6);
   (S.items||[]).forEach(([l,f],j)=>{if(f()&&!tut.ticks[j]){tut.ticks[j]=1;sfx(t=>{tone(t,84,'square',.05,.06,5000);tone(t+.06,91,'square',.05,.1,5000)})}});
   const ok=S.items?S.items.every(([l,f])=>f()):S.id==='you'?performance.now()-tut.enterT>3600:beat-tut.b0>=S.beats;
   if(ok&&!tut.done)tut.done=performance.now();
@@ -861,10 +874,10 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
     if(u>=1){cap=null;B.beamTo=beat;
       if(dual||B.prisoner){pop('CAPTURED',px,py-14,'#ff5a4e');die(dual?1:undefined,'captured');return}
       // your ship is taken prisoner under the skull's jaw; carry on with your next life
-      B.prisoner=true;lives--;deaths++;combo=0;eb=[];dead=2.2;inv=3;rumble(.6,.3,200);
+      B.prisoner=true;if(!tut){lives--;deaths++}combo=0;eb=[];dead=2.2;inv=3;rumble(.6,.3,200);
       pop('FIGHTER CAPTURED',120,200,'#ff5a4e');sfx(t=>{tone(t,62,'sawtooth',.1,.5,900);tone(t+.25,55,'sawtooth',.1,.6,700)});
       if(lives<=0){deathCause='captured';deathBoss=B.kind.name;B.prisoner=false;finalDeath(true)}else{emote('laugh',2.4);bossLaugh()}return}}
-  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;if(intro){burst(s.x,s.y-2,'#a8f0ff',2);continue}B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
+  for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;if(intro||(tut&&TUT[tut.i].id!=='rescue')){burst(s.x,s.y-2,'#a8f0ff',2);continue}B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
 function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
   thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
@@ -872,14 +885,15 @@ function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);retur
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null;
   if(isFinal())beginClear()}
-function breakFree(){cap=null;boss.beamTo=beat;boss.stunTo=beat+4;boss.angryTo=beat+8;inv=1;const pts=award(2000*mult());
+function breakFree(){if(tut)tut.freed=true;cap=null;boss.beamTo=beat;boss.stunTo=beat+4;boss.angryTo=beat+8;inv=1;const pts=award(2000*mult());
   pop('BREAK FREE +'+pts,120,210,'#ffd23f');burst(px,py,'#3fe0d0',24);sfx(t=>{tone(t,76,'square',.08,.15);tone(t+.08,83,'square',.08,.2)})}
 // songs with a quiet intro (lead: the music beat where the drums come in) hold the first wave until then
 let leadUntil=0,leadSpawnB=-1;
 function onBeat(b){
   if(state!=='play')return;
   if(leadUntil){if(mbeat>=leadUntil-.02){leadUntil=0;leadSpawnB=b;spawnWave(b)}else return}
-  if(tut){if(TUT[tut.i].id==='meter'&&combo>0&&firedBeat<b-1&&firedBeat>=tut.b0&&!tut.skip){tut.skip=true;pop('COMBO KEPT',px,py-26,'#3fe0d0')}
+  if(tut){const TI=TUT[tut.i].id;if((TI==='beam'||TI==='prisoner')&&b>=tut.b0+2)tutBeam(b);if(TI==='safe'&&boss&&b%2===0)bspread(3);
+    if(TUT[tut.i].id==='meter'&&combo>0&&firedBeat<b-1&&firedBeat>=tut.b0&&!tut.skip){tut.skip=true;pop('COMBO KEPT',px,py-26,'#3fe0d0')}
     if(TUT[tut.i].id==='dive'&&b>=stageB+4){if(b%4===0)launch(b);if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.35)eshoot(e)})}return}
   if(clearB>=0&&b>=clearB){clearB=-1;spawnWave(b)}
   if(hasMod('quake'))quake=Math.min(18,quake+(b%4===0?10:5));
@@ -941,6 +955,7 @@ function fire(){
     if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
   firedBeat=tb;combo++;best=Math.max(best,combo);
   if(tut)tut.hits++;if(err<=55){stats.p++;tip('perfect');if(tut)tut.perf++}else stats.g++;
+  if(cap&&tut&&TUT[tut.i].id==='safe'){pop('WAIT FOR IT',px,py-12,'#3fe0d0');return}
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
   const nS=shots.length;
@@ -1400,7 +1415,7 @@ function draw(){
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
   txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
-  if(state==='play'&&cap){const nd=boss?boss.need:4;txt(nd+' PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<nd;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(Math.round(120-(nd*12-4)/2)+i*12,268,8,6)}}
+  if(state==='play'&&cap&&!(tut&&TUT[tut.i].id==='safe')){const nd=boss?boss.need:4;txt(nd+' PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<nd;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(Math.round(120-(nd*12-4)/2)+i*12,268,8,6)}}
   // beat gauge
   HF(tutA('gauge'));const gy=313;cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1);
   if(state==='play'&&!guides)txt(runBlind?'FLYING BLIND ×1.5':'FLYING BLIND',120,gy+3,6,'#ffffff38');
