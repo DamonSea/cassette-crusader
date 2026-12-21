@@ -80,7 +80,7 @@ Stack modifiers for a bigger score: **Perfection** (×1.25, perfect or bust: any
 
 If your shots keep grading late (common with Bluetooth headphones), raise the timing offset in the settings panel.
 
-For a harder run, turn on **Blind** in the modifier menu. The ring around your ship and the markers in the bottom gauge disappear, so you play entirely by ear. Blind runs score **×1.5** and keep their own best for each track.
+For a harder run, turn on **Flying Blind** in the modifier menu. The ring around your ship and the markers in the bottom gauge disappear, so you play entirely by ear. Flying Blind runs score **×1.5** and keep their own best for each track.
 
 Clear any stage without losing a ship to earn a **NO-HIT** bonus of 2,500 × the stage number, on every track. Clear a whole recorded track without losing a ship to earn a **FLAWLESS +25,000** bonus. The blind multiplier boosts both.
 
