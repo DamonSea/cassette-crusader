@@ -832,7 +832,8 @@ function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square
 function modNav(d){if(!modMenu)return;const n=MM_ROWS().length;modMenu.sel=(modMenu.sel+d+n)%n;sfx(t=>tone(t,76,'square',.03,.04,3000))}
 function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
   const on=modOn(k);sfx(t=>{tone(t,on?79:67,'square',.06,.07,3500);if(on)tone(t+.06,84,'square',.05,.08,4000)})}
-function drawModMenu(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,X0=24,W0=192,H0=60+R.length*dy,Y0=Math.round((H-H0)/2);
+function mmLayout(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,DH=24,H0=60+R.length*dy+DH;return{R,dy,DH,H0,Y0:Math.round((H-H0)/2)}}
+function drawModMenu(){const{R,dy,DH,H0,Y0}=mmLayout(),X0=24,W0=192;
   cx.fillStyle='#05031af0';cx.fillRect(0,0,W,H);
   cx.fillStyle='#0b0726';rrect(X0,Y0,W0,H0,6);cx.fill();cx.strokeStyle=song.c1;cx.lineWidth=1;rrect(X0+.5,Y0+.5,W0-1,H0-1,6);cx.stroke();
   txt('MODIFIERS',120,Y0+18,9,'#ffd23f');
@@ -841,7 +842,10 @@ function drawModMenu(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,X0=
     cx.strokeStyle=on?M.col:'#ffffff55';cx.lineWidth=1;cx.strokeRect(X0+22.5,y+3.5,8,8);if(on){cx.fillStyle=M.col;cx.fillRect(X0+24,y+5,5,5)}
     txt(M.name.toUpperCase(),X0+37,y+11,6,on?'#f4f1ff':'#b9b0e6','left');
     txt(multStr(M.mult),X0+W0-12,y+11,6,on?M.col:'#8a80c0','right')});
-  const fy=Y0+36+R.length*dy,l=menuMods();cx.fillStyle='#ffffff22';cx.fillRect(X0+12,fy-4,W0-24,1);
+  // what the highlighted one does
+  {const d=MOD_SHORT[R[modMenu.sel]]||'',ws=d.toUpperCase().split(' '),ls=[];let ln='';for(const w of ws){if((ln+' '+w).trim().length>32){ls.push(ln.trim());ln=w}else ln+=' '+w}ls.push(ln.trim());
+   const dy0=Y0+36+R.length*dy;ls.slice(0,2).forEach((t,i)=>txt(t,120,dy0+5+i*9,5,'#f4f1ff'))}
+  const fy=Y0+36+R.length*dy+DH,l=menuMods();cx.fillStyle='#ffffff22';cx.fillRect(X0+12,fy-4,W0-24,1);
   txt(l.length?'SCORE '+multStr(multOf(l)):'NO MODIFIERS',120,fy+8,7,l.length?'#ffd23f':'#8a80c0');
   txt('^ v MOVE    FIRE TOGGLE    < > DONE',120,fy+21,5,'#b9b0e6')}
 
@@ -1163,6 +1167,12 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Blind',code:'BLND',col:'#8a80c0'},
   avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
   closeup:{mult:1.25,tag:'cu',name:'Close-Up',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
+// one-line explanations shown under the mods menu for whichever row is highlighted
+const MOD_SHORT={blind:'No beat guides on screen. Fire by ear.',nogreat:'Anything less than Perfect is a Miss.',onelife:'Start with a single ship.',
+  fragile:'Every miss costs you a ship.',silent:'Bugs only show on the sonar ping, or when they fire or get hit.',mirror:'Flipped upside down, the swarm attacks from below.',
+  double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'Half again as many bugs every stage.',
+  armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
+  avalanche:'The swarm rushes down at you. Clear it fast.',closeup:'The camera zooms in on your ship every so often.',endless:'Campaign tracks keep going past the final skull. For high scores.'};
 const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','advance','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
@@ -1779,8 +1789,8 @@ bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='power'){endPower();return}
   if(state==='menu'){const r=cv.getBoundingClientRect();menuHit((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);return}
-  if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,i=Math.floor((y-94)/19);
-    if(x>=24&&x<=216&&i>=0&&i<MM_ROWS().length){modMenu.sel=i;toggleMod(MM_ROWS()[i])}else if(x<24||x>216||y<62||y>62+60+MM_ROWS().length*19)closeModMenu();return}
+  if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,L=mmLayout(),i=Math.floor((y-(L.Y0+32))/L.dy);
+    if(x>=24&&x<=216&&i>=0&&i<L.R.length&&y>=L.Y0+32){modMenu.sel=i;toggleMod(L.R[i])}else if(x<24||x>216||y<L.Y0||y>L.Y0+L.H0)closeModMenu();return}
   if(state==='title'){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>=70&&y<=88&&x>=42&&x<=198){switchShelf(x<120?0:1);return}if(!modMenu&&x<=56&&y<=23){menuBlip();toMainMenu();return}if(!modMenu&&x>=180&&y<=23){openModMenu();return}}
   if(paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     const hit=bx=>{const q=pauseKey(bx);return x>=q.x0&&x<=q.x1&&y>=q.y0&&y<=q.y1};if(hit(52))pauseSel=1;else if(hit(92))pauseSel=0;else return}
