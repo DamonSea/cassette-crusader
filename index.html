@@ -961,7 +961,8 @@ function update(dt){
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
   quake*=Math.exp(-dt*4.5);
-  if((hasMod('advance')||hasMod('avalanche'))&&state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
+  // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
+  if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
    const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
@@ -1173,7 +1174,7 @@ const MOD_SHORT={blind:'Beat guides off.',nogreat:'Perfect or bust.',onelife:'St
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'More bugs on screen.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
   avalanche:'The swarm rushes down at you. Clear it fast.',closeup:'The camera zooms in on your ship every so often.',endless:'Campaign tracks keep going past the final skull. For high scores.'};
-const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','advance','avalanche','quake','closeup','endless'];
+const MOD_LIST=['nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -1187,6 +1188,9 @@ const BL=()=>multOf(runMods),hiKey=()=>keyFor(song.id,runMods),menuKey=x=>keyFor
     if(key!==id&&!key.startsWith(id+'_'))continue;const tags=key===id?[]:key.slice(id.length+1).split('_');if(tags.includes('en')||!tags.every(t=>tagMod[t]))continue;
     const nk=keyFor(id,tags.map(t=>tagMod[t]).concat('endless'));HI[nk]=Math.max(HI[nk]||0,HI[key]);delete HI[key];moved++}
   if(moved)st('sb_his',JSON.stringify(HI));st('sb_mig_endless','1')}catch(e){}})();
+// Closing In is now how the game plays: fold any Closing In bests into the plain ones
+(function foldClosingIn(){try{if(st('sb_mig_ci'))return;let n=0;for(const k of Object.keys(HI)){if(!/_ci(?=_|$)/.test(k))continue;const nk=k.replace(/_ci(?=_|$)/,'');HI[nk]=Math.max(HI[nk]||0,HI[k]);delete HI[k];n++}
+  if(n)st('sb_his',JSON.stringify(HI));st('sb_mig_ci','1')}catch(e){}})();
 function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0,titleFade=0;
 function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
