@@ -1389,7 +1389,7 @@ function draw(){
     // shelf tabs
     SHELVES.forEach((n,k)=>{const m=k?160:80,on=k===shelfOf(song),w=76,x=m-w/2,y=73;
       if(on){cx.fillStyle=song.c1;rrect(x,y,w,12,3);cx.fill();txt(n,m,y+8.5,5,'#1b0f3d')}else{cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(x+.5,y+.5,w-1,11,3);cx.stroke();txt(n,m,y+8.5,5,'#8a80c0')}});
-    if(frac<.6)txt('PRESS FIRE',120,276,9,'#3fe0d0');
+    if(frac<.6)txt('PRESS FIRE',120,268,14,'#3fe0d0');
 }
   if(state==='title'&&titleFade){const u=(performance.now()-titleFade)/600;if(u>=1)titleFade=0;else{cx.globalAlpha=1-u;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}}
   if(state==='insert')drawInsert(fr);
