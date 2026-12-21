@@ -464,7 +464,7 @@ function needleDrop(t){if(!ac||muted)return;t=Math.max(ac.currentTime,t);noise(t
 const tutA=k=>!tut?1:tut.shown[k]?Math.min(1,(performance.now()-tut.shown[k])/600):0;
 function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   if(S.id==='you'){const u=Math.min(1,(performance.now()-tut.enterT)/1300);py=372-(372-296)*(1-(1-u)**3)}
-  const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.lt=(tut.lt||0)+dt;if(mv>0)tut.rt=(tut.rt||0)+dt;if(tut.lt>.35)tut.l=1;if(tut.rt>.35)tut.r=1}
+  const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.l=1;if(mv>0)tut.r=1} // ticks the moment you press
   if(S.refill&&!en.length&&!tut.laser)S.spawn();
   (S.items||[]).forEach(([l,f],j)=>{if(f()&&!tut.ticks[j]){tut.ticks[j]=1;sfx(t=>{tone(t,84,'square',.05,.06,5000);tone(t+.06,91,'square',.05,.1,5000)})}});
   const ok=S.items?S.items.every(([l,f])=>f()):S.id==='you'?performance.now()-tut.enterT>3600:beat-tut.b0>=S.beats;
