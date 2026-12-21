@@ -14,7 +14,8 @@
 body{--glow:#2c1b72;margin:0;background:radial-gradient(ellipse at 30% 0,var(--glow) 0,var(--bg) 65%) fixed,var(--bg);transition:background-color .3s;color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
 .cab{--cabTop:#2a1c66;background:linear-gradient(var(--cabTop),var(--cab));transition:background .3s;border-radius:20px 20px 10px 10px;padding:14px;box-shadow:0 0 0 3px #0c0724,0 30px 60px -20px #000c,inset 0 2px 0 #ffffff22}
-.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:var(--mi,#1b0f3d);text-shadow:0 0 calc(var(--p,0)*6px) #ffffff66;font-size:clamp(14px,3.4vw,22px);line-height:1.25;margin-bottom:12px;box-shadow:0 0 calc(8px + var(--p,0)*34px) var(--mg,#ff5a4e99)}
+.marquee{font-family:"Press Start 2P",monospace;text-align:center;padding:16px 8px 14px;border-radius:10px;background:linear-gradient(90deg,var(--c1,var(--coral)),var(--c2,var(--sun)));color:var(--mi,#1b0f3d);text-shadow:0 0 calc(var(--p,0)*6px) #ffffff66;font-size:clamp(14px,3.4vw,22px);line-height:1.25;margin-bottom:12px;box-shadow:inset 0 0 0 2px var(--mb,transparent),0 0 calc(8px + var(--p,0)*34px) var(--mg,#ff5a4e99)}
+.marquee .w2{color:var(--mi2,inherit)}
  /* the page behind the cabinet follows its colour */
 body[data-cab=crimson]{--bg:#1e0a12;--glow:#5a1424}
 body[data-cab=cobalt]{--bg:#0a1430;--glow:#1c3a7a}
@@ -117,7 +118,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 <body>
 <div class="wrap">
   <div class="cab">
-    <div class="marquee" id="mq">CASSETTE CRUSADER</div>
+    <div class="marquee" id="mq"><span class="w1">CASSETTE</span> <span class="w2">CRUSADER</span></div>
     <div class="screen" id="scr"><canvas id="cv" aria-label="Game screen"></canvas><div class="fx"><span class="osd">PLAY &#9654;<br><br>SP</span></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <filter id="fx-gb" color-interpolation-filters="sRGB">
@@ -1456,10 +1457,11 @@ function stopIntroSong(){const I=introSong;if(!I.src)return;const s=I.src,g=I.g,
    Earth-blue turning empire-red through the intro, gold for the deck handover, then the track's colours with the beat,
    red alarm for skull fights, ice for the frost beam, a disco cycle for the solo, white-hot in hyperdrive ---------- */
 let mqLast='';
-function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)),S=(c1,c2,p,ink,g)=>({c1,c2,p,ink:ink||'#1b0f3d',g:g||c1});
+function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)),S=(c1,c2,p,ink,g,ink2,b)=>({c1,c2,p,ink:ink||'#1b0f3d',g:g||c1,ink2:ink2||'',b:b||'transparent'});
   if(state==='power'){const t=(performance.now()-powerT0)/1000,on=t>3.3?cl((t-3.3)/.4):(t>.6&&Math.random()<.05?.3:0);
-    return S(mix('#2a2840','#ffd23f',on),mix('#2a2840','#ff5a4e',on),on*.4,on>.5?'#1b0f3d':'#4a4862','#ffd23f')}
-  if(state==='menu'){const w=.5+.5*Math.sin(q*.8);return S(mix('#ffd23f','#ff9f3f',w),mix('#ff5a4e','#ff4fd8',1-w),.3+.2*Math.sin(q*2.2),'#1b0f3d','#ffd23f')}
+    return S(mix('#2a2840','#0b0726',on),mix('#2a2840','#1a1146',on),on*.4,mix('#4a4862','#ffd23f',on),'#ffd23f',mix('#4a4862','#ff5a4e',on),on>.5?'#ffd23f':'transparent')}
+  // the title screen: dressed like the cartridge label (navy, gold border, yellow CASSETTE, red CRUSADER), breathing gently
+  if(state==='menu')return S('#0b0726','#1a1146',.3+.2*Math.sin(q*2.2),'#ffd23f','#ffd23f','#ff5a4e','#ffd23f');
   if(state==='boot'){const t=(performance.now()-bootT)/1000;
     if(t<BOOT_LEN)return S('#1c3a7a','#4fc1ff',.25+.2*Math.sin(q*3),'#f4f1ff','#4fc1ff');
     const u=cl((t-BOOT_LEN)/(INTRO_END-BOOT_LEN-.8));return S(mix('#1c3a7a','#4a0a1a',u),mix('#4fd0c0','#ff3a5a',u),.2+.25*u*(.5+.5*Math.sin(q*4)),'#f4f1ff',mix('#4fd0c0','#ff3a5a',u))}
@@ -1472,8 +1474,8 @@ function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)
     if(song.solo&&soloAt(mbeat)){const h=(q*140)%360;return S('hsl('+h+',90%,65%)','hsl('+((h+140)%360)+',90%,65%)',pulse,'#14062e','#ff4fd8')}
     if(warp>1.5)return S('#ffffff','#4fc1ff',.8,'#0b2a4a','#a8f0ff')}
   return S(song.c1,song.c2,pulse,'#1b0f3d',song.c1)}
-function marquee(){const m=mqTheme(),g=m.g[0]==='#'&&m.g.length===7?m.g+'99':m.g,key=m.c1+m.c2+m.ink+g;
-  if(key!==mqLast){mqLast=key;mq.style.setProperty('--c1',m.c1);mq.style.setProperty('--c2',m.c2);mq.style.setProperty('--mi',m.ink);mq.style.setProperty('--mg',g)}
+function marquee(){const m=mqTheme(),g=m.g[0]==='#'&&m.g.length===7?m.g+'99':m.g,key=m.c1+m.c2+m.ink+g+m.ink2+m.b;
+  if(key!==mqLast){mqLast=key;mq.style.setProperty('--c1',m.c1);mq.style.setProperty('--c2',m.c2);mq.style.setProperty('--mi',m.ink);mq.style.setProperty('--mg',g);mq.style.setProperty('--mi2',m.ink2||m.ink);mq.style.setProperty('--mb',m.b)}
   mq.style.setProperty('--p',m.p.toFixed(2))}
 /* ---------- arcade power-on: CRT warms up, a system check types out, colour bars, then the title screen ---------- */
 let powerT0=performance.now(),powerEv={};const POWER_LEN=4.1;
