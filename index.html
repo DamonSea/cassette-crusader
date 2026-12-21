@@ -524,9 +524,12 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   // padlock
   const lx=X+Wd/2,ly=Y+26;cx.strokeStyle='#8a80c0';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly-3,5,Math.PI,0);cx.stroke();cx.fillStyle='#8a80c0';cx.fillRect(lx-7,ly-3,14,11);cx.fillStyle='#0b0726';cx.fillRect(lx-1,ly,2,4);
   txt('LOCKED',lx,Y+52,8,'#b9b0e6');
-  const msg=((need&&need.file?'GET AN A OR BETTER ON ':'BEAT THE FINAL SKULL ON ')+(need?need.name:'???')+' TO UNLOCK THIS TRACK').toUpperCase().split(' '),lines=[];let ln='';
-  for(const w of msg){if((ln+' '+w).trim().length>24){lines.push(ln.trim());ln=w}else ln+=' '+w}lines.push(ln.trim());
-  lines.forEach((l,i)=>txt(l,lx,Y+70+i*11,6,l.includes((need?need.name:'').toUpperCase())?'#ffd23f':'#b9b0e6'));
+  // short and to the point: BEAT <TRACK> TO UNLOCK, with the track name highlighted (one line if it fits, else two)
+  const pre=need&&need.file?'GET AN A ON ':'BEAT ',nm=(need?need.name:'???').toUpperCase(),suf=' TO UNLOCK',sz=6;
+  cx.font=sz+'px "Press Start 2P",monospace';const mw=t=>cx.measureText(t).width;
+  const row=(segs,y)=>{let x=lx-segs.reduce((a,[t])=>a+mw(t),0)/2;for(const[t,c]of segs){txt(t,x,y,sz,c,'left');x+=mw(t)}};
+  if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
+  else{row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([[suf.trim(),'#b9b0e6']],Y+88)}
   cx.restore()}
 const SHELVES=['CAMPAIGN','SECRET TRACKS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
 let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
