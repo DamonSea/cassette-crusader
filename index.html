@@ -1372,7 +1372,8 @@ function draw(){
       cx.save();cx.translate(120,37);cx.scale(1+.13*p2,1+.13*p2);cx.shadowColor=song.c1;cx.shadowBlur=14*p2*sc;txt('CASSETTE',0,7,18,mix('#ffd23f','#ffffff',.55*p2));cx.restore();
       cx.save();cx.translate(120,59);cx.scale(1+.07*p2,1+.07*p2);txt('CRUSADER',0,3,9,mix('#ff5a4e',song.c2,p2));cx.restore()}
     else{txt('CASSETTE',120,44,18,'#ffd23f');txt('CRUSADER',120,62,9,'#ff5a4e')}
-    if(isUnlocked(song))drawCassette(fr);else drawLockedSlot();
+    // the cassette thumps on the beat while its preview plays, like the logo
+    {const p2=playing?pulse*pulse:0,k=1+.045*p2;cx.save();cx.translate(120,155);cx.scale(k,k);cx.translate(-120,-155);if(isUnlocked(song))drawCassette(fr);else drawLockedSlot();cx.restore()}
     const ax=3*pulse;cx.fillStyle=song.c1;
     cx.beginPath();cx.moveTo(18-ax,156);cx.lineTo(10-ax,150);cx.lineTo(18-ax,144);cx.fill();
     cx.beginPath();cx.moveTo(222+ax,156);cx.lineTo(230+ax,150);cx.lineTo(222+ax,144);cx.fill();
