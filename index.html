@@ -446,7 +446,8 @@ const TUT=[
   {id:'move',at:[22,196],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
   {id:'beat',at:[22,206],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
   {id:'fire',at:[22,198],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
-  {id:'meter',at:[8,168],reveal:'combo',title:'THIS IS YOUR COMBO METER',text:['SKIPPING A BEAT KEEPS YOUR COMBO','A BADLY TIMED SHOT RESETS IT'],items:[['SKIP A BEAT',()=>tut.skip],['FIRE OFF THE BEAT',()=>tut.miss>0]],point:[222,269,'r']},
+  {id:'meter',at:[8,178],reveal:'combo',title:'THIS IS YOUR COMBO METER',text:['SKIPPING BEATS DOES NOT AFFECT','YOUR MULTIPLIER, SEE?'],items:[['SKIP A BEAT',()=>tut.skip]],point:[222,269,'r']},
+  {id:'jam',at:[8,188],title:'WATCH YOUR TIMING',text:['A POORLY TIMED SHOT DOES THOUGH'],items:[['FIRE OFF THE BEAT',()=>tut.miss>0]],point:[222,269,'r']},
   {id:'perfect',at:[22,188],title:'PERFECT OR GREAT',text:['PERFECTS FIRE TWIN SHOTS','GREATS FIRE JUST ONE'],items:[['LAND 3 PERFECTS',()=>tut.perf>=3,()=>Math.min(3,tut.perf)+'/3']]},
   {id:'lives',at:[6,214],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
   {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
@@ -456,7 +457,7 @@ const TUT=[
   {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
 function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{},enterT:performance.now()});
-  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter'){tut.miss=0;tut.skip=false}
+  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter')tut.skip=false;if(S.id==='jam')tut.miss=0;
   if(S.reveal)tut.shown[S.reveal]=performance.now();if(S.spawn)S.spawn();if(i)sfx(t=>{tone(t,79,'square',.04,.06,5000);tone(t+.07,86,'square',.04,.09,5000)})}
 function tutStart(){tut={shown:{},l:0,r:0,hits:0,miss:0,perf:0,laser:false,music:false};runT0=-1e9;py=372;tutEnter(0)}
 // the needle drops: a crackle and a thump, then the song comes in on the next beat
