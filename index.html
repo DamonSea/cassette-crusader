@@ -1350,7 +1350,7 @@ function draw(){
     for(let k=3;k<=N;k+=3){const x=Math.round(W*(k-.5)/N),beaten=level>k||(level===k&&clearB>=0),c=k===N?'#a8f0ff':'#ff5a4e',now=level===k&&!beaten;
       cx.globalAlpha=beaten?1:now?.6+.4*pulse:.45;cx.fillStyle=c;cx.fillRect(x-2,2,5,3);cx.fillRect(x-1,5,1,1);cx.fillRect(x+1,5,1,1);cx.fillStyle='#05031a';cx.fillRect(x-1,3,1,1);cx.fillRect(x+1,3,1,1)}
     cx.globalAlpha=1}
-  if(state!=='insert'&&state!=='clear'&&state!=='outro')for(let i=0;i<lives-(dead>0?0:1)&&i<5;i++)cx.drawImage(SP.ship,6+i*12,gy-6);
+  if(state!=='insert'&&state!=='clear'&&state!=='outro'&&state!=='title')for(let i=0;i<lives-(dead>0?0:1)&&i<5;i++)cx.drawImage(SP.ship,6+i*12,gy-6);
   if(state==='play'&&lives===1&&!dual&&!dying&&!paused){const a=.2+.3*pulse;cx.globalAlpha=a;cx.fillStyle='#ff2a3a';const e=4;
       cx.fillRect(0,0,W,e);cx.fillRect(0,H-e,W,e);cx.fillRect(0,0,e,H);cx.fillRect(W-e,0,e,H);cx.globalAlpha=a*.5;cx.fillRect(e,e,W-2*e,2);cx.fillRect(e,H-e-2,W-2*e,2);cx.fillRect(e,e,2,H-2*e);cx.fillRect(W-e-2,e,2,H-2*e);cx.globalAlpha=1;
     if(performance.now()%900<620)txt('LAST SHIP',6,gy+3,5,'#ff5a4e','left')}
