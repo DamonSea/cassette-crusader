@@ -44,7 +44,7 @@ Pausing brings up the deck: the stop key clunks in and the reels wind down. Resu
 <p align="center"><img src="media/pause.gif" width="300" alt="Cassette pause screen"></p>
 
 ### Song clear
-Survive one of the recorded tracks to the end, or beat the Ghost Skull, the final boss at stage 12 on the built-in tracks, and you get a proper finale. The swarm blows up in a chain reaction, your ship launches through warp-speed stars while a fanfare plays, and a SONG CLEAR banner drops in with fireworks. Then your results tally up one line at a time: Perfects, Greats, Misses, best combo, accuracy and lives bonus. Your score counts up, an S, A, B or C rank stamps in, and NEW BEST! flashes when you beat your record. Press FIRE and the cassette ejects back to the track select while the preview fades in.
+Survive one of the recorded tracks to the end, or beat the Ghost Skull, the final boss at stage 12 on the built-in tracks, and you get a proper finale. The swarm blows up in a chain reaction, your ship launches through warp-speed stars while a fanfare plays, and a SONG CLEAR banner drops in with fireworks. Then your results tally up one line at a time: bugs destroyed (each kind, with its sprite), Perfects, Greats, Misses, best combo, accuracy and lives bonus. Your score counts up, an S, A, B or C rank stamps in, and NEW BEST! flashes when you beat your record. Press FIRE and the cassette ejects back to the track select while the preview fades in.
 
 ### Challenging Stage
 Right after every skull (stages 4, 7 and 10) comes a bonus round. 40 bugs fly set patterns on the beat in groups of eight (loops, a big circle, a figure eight, a wave) and never shoot back. Wipe out a whole group for a bonus, and hit all 40 for a PERFECT worth 10,000.
