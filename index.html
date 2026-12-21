@@ -465,7 +465,7 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   const ok=S.items?S.items.every(([l,f])=>f()):beat-tut.b0>=S.beats;
   if(ok&&!tut.done)tut.done=performance.now();
   if(tut.done&&performance.now()-tut.done>(S.items?1100:0)){if(tut.i<TUT.length-1)tutEnter(tut.i+1);else tutFinish()}}
-function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');score=0;toMenu(true)}
+function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');renderTracks();beginClear()} // finish like any cleared song
 function drawTut(){if(!tut||state!=='play')return;const S=TUT[tut.i],T=S.text||[],I=S.items||[],now=performance.now(),a=Math.min(1,(now-(tut.enterT||0))/300);
   // the panel glides to sit next to whatever the lesson is about
   const [tx,ty]=S.at||[22,96],dtm=Math.min(.05,(now-(tut.drawT||now))/1000);tut.drawT=now;if(tut.bx==null){tut.bx=tx;tut.by=ty}
@@ -560,7 +560,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
 function setState(v){state=v;if(v!=='play')tut=null;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
 function start(){runT0=performance.now();tipRun=song.id==='neon';tipQ=[];tipCur=null;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
-  boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=[];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();tipRun=false;return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
+  boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();tipRun=false;return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and SECRET TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
@@ -1259,14 +1259,14 @@ function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0,titleFade=0;
 function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
   clr={t0:performance.now(),base:score,bonus,total,acc,rank:acc>=.92?'S':acc>=.8?'A':acc>=.65?'B':'C',newHi:total>hiOf(hiKey()),flaw,blind:runBlind,sx:px,shown:0,slam:false,fw:0,ticks:0};
-  if(!hasMod('endless'))recordRank(song.id,clr.rank);
+  if(!hasMod('endless')&&!hasMod('tutorial'))recordRank(song.id,clr.rank); // the tutorial never unlocks anything
   won=true;score=total;if(clr.newHi){HI[hiKey()]=total;st('sb_his',JSON.stringify(HI))}
   eb=[];shots=[];cap=null;playing=false;stopFile(true);
   en.slice().sort((a,b)=>a.x-b.x).forEach((e,i)=>e.boomAt=.15+i*.06);if(boss)boss.boomAt=.1;
   setState('clear');
   sfx(t=>{[72,76,79,84,79,84].forEach((m,i)=>tone(t+.25+i*.11,m,'square',.05,.12,4000));[84,88,91].forEach(m=>tone(t+.25+6*.11,m,'triangle',.07,.9));noise(t+.25+6*.11,3000,.2,.8)})}
 function clrLines(){const L=[['BUGS',kills,'#f4f1ff'],['PERFECT',stats.p,'#ffd23f'],['GREAT',stats.g,'#3fe0d0'],['MISS',stats.m,'#ff5a4e'],['BEST COMBO',best,'#f4f1ff'],['ACCURACY',Math.round(clr.acc*100)+'%','#f4f1ff'],['LIVES BONUS','+'+clr.bonus,song.c2]];
-  if(clr.flaw)L.push(['FLAWLESS','+'+clr.flaw,'#ffd23f']);if(clr.blind)L.push(['FLYING BLIND','×1.5',song.c1]);const om=runMods.filter(k=>k!=='blind');if(om.length)L.push(['MODIFIERS',multStr(multOf(om)),'#c9a7ff']);return L}
+  if(clr.flaw)L.push(['FLAWLESS','+'+clr.flaw,'#ffd23f']);if(clr.blind)L.push(['FLYING BLIND','×1.5',song.c1]);const om=runMods.filter(k=>k!=='blind'&&k!=='tutorial');if(om.length)L.push(['MODIFIERS',multStr(multOf(om)),'#c9a7ff']);return L}
 function updClear(dt){const t=(performance.now()-clr.t0)/1000;
   for(const e of en)if(t>=e.boomAt&&!e.gone){e.gone=1;burst(e.x,e.y,COL[e.type],14);if(Math.random()<.5)sfx(x=>noise(x,900,.15,.12))}
   en=en.filter(e=>!e.gone);
@@ -1386,7 +1386,7 @@ function draw(){
   for(const p of pops){cx.globalAlpha=1-p.t/.7;const yy=zy(p.y);txt(p.s,zx(p.x),mir?336-yy+6:yy,6,p.c)}cx.globalAlpha=1;
   // HUD (fades in over the first moment of a run; in the tutorial each piece fades in when it's introduced)
   const HF=k=>hudFade((state==='play'?Math.min(1,(performance.now()-runT0)/450):1)*k);HF(tutA('score'));
-  if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('SCORE',6,9,6,'#ff5a4e','left');if(state==='play'&&runMods.some(k=>k!=='blind'))txt(multStr(multOf(runMods))+' MODS',6,27,5.5,'#8a80c0','left');txt(String(score),6,18,7,'#f4f1ff','left');
+  if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('SCORE',6,9,6,'#ff5a4e','left');if(state==='play'&&runMods.some(k=>k!=='blind'&&k!=='tutorial'))txt(multStr(multOf(runMods))+' MODS',6,27,5.5,'#8a80c0','left');txt(String(score),6,18,7,'#f4f1ff','left');
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
   txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
