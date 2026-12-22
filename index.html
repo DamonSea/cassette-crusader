@@ -1506,7 +1506,11 @@ function draw(){
   if(freed){const k=(performance.now()-freed.t0)/1000;cx.save();cx.translate(Math.round(freed.x),Math.round(freed.y));cx.rotate(k*9);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
-  for(const b of eb){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(b.x)-1,Math.round(b.y)-2,2,4);cx.fillStyle='#fff';cx.fillRect(Math.round(b.x)-.5,Math.round(b.y)-1,1,2)}
+  // enemy fire: bigger than a star, with a dark outline, a beat-pulsing red glow and a short trail so it never blends into the starfield
+  {const gl=.22+.14*pulse;for(const b of eb){const x=Math.round(b.x),y=Math.round(b.y),sp=Math.hypot(b.vx,b.vy)||1,ux=b.vx/sp,uy=b.vy/sp,big=b.boss?1:0;
+    cx.fillStyle='#ff3a4a';cx.globalAlpha=.35;cx.fillRect(Math.round(x-ux*5)-1,Math.round(y-uy*5)-1,2,2);cx.globalAlpha=.18;cx.fillRect(Math.round(x-ux*9)-1,Math.round(y-uy*9)-1,2,2);
+    const C=b.boss?'#ff8a3a':'#ff3a5c';cx.fillStyle=C;cx.globalAlpha=gl;cx.fillRect(x-3-big,y-2,7+big*2,5);cx.fillRect(x-2-big,y-4-big,5+big*2,9+big*2);cx.globalAlpha=1; // soft rounded glow
+    cx.fillRect(x-1-big,y-3-big,3+big*2,7+big*2);cx.fillStyle='#ffd6de';cx.fillRect(x-(big?1:0),y-2-big,1+big,5+big*2)}}
   for(const p of parts){cx.globalAlpha=1-p.t/.6;cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1.5,1.5)}cx.globalAlpha=1;
   const frac=vbeat-Math.floor(vbeat);
   if(state==='play'&&dead<=0){
