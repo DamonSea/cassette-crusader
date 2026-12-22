@@ -356,7 +356,9 @@ const SONGS=[
  {id:'primate',name:'Primate Pulse',style:'Space Monkeys',bpm:69.7674,file:'primate_pulse.mp3',gridBpm:139.535,phase:.757,len:211,loop:[0,210.7],sub:2,dif:4,
   note:'70 BPM, half-beats count · 3:31',short:'70 BPM  3:31',c1:'#c6f05a',c2:'#ff9f3f',play(){}},
  {id:'final',name:'Escapism',style:'Paranoid',bpm:80.356,file:'final_transmission.mp3',phase:.404,len:259,loop:[0,258.35],sub:2,dif:3,
-  note:'80 BPM, half-beats count · 4:19',short:'80 BPM  4:19',c1:'#ff5ec8',c2:'#b49cff',play(){}}
+  note:'80 BPM, half-beats count · 4:19',short:'80 BPM  4:19',c1:'#ff5ec8',c2:'#b49cff',play(){}},
+ {id:'duchess',name:'Dark Duchess',style:'Road Rash',bpm:118.11,file:'dark_duchess.mp3',phase:2.035,len:251.9,loop:[0,251.9],sub:1,dif:4,
+  note:'118 BPM · 4:12',short:'118 BPM  4:12',c1:'#ff2e4d',c2:'#ffcf9e',play(){}}
 ];
 let sel=0;try{sel=Math.max(0,SONGS.findIndex(x=>x.id===st('sb_song')))}catch(e){}
 let song=SONGS[sel];
@@ -579,7 +581,8 @@ function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('s
 /* Bonus Track unlocks: each one is its own challenge.
    after: clearing any of these tracks counts; mult: with mods worth at least this much; noDeath: without losing a life;
    endless: survive this many seconds of Endless on any Campaign track */
-const UNLOCK_COND={swarm:{after:['neon'],mult:1.3},moon:{after:['swarm'],noDeath:true},primate:{endless:300},final:{after:['moon','primate'],mult:1.5}};
+const UNLOCK_COND={swarm:{after:['neon'],mult:1.3},moon:{after:['swarm'],noDeath:true},primate:{endless:300},final:{after:['moon','primate'],mult:1.5},duchess:{on:'final',combo:100}};
+let comboBest={};try{comboBest=JSON.parse(st('sb_cbest')||'{}')||{}}catch(e){}
 const REQ_MULT={swarm:1.3,final:1.5};
 let endT=0,endBest=+(st('sb_endbest')||0)||0;
 const multNum=m=>multStr(m).slice(1); // 1.3 rather than ×1.3
@@ -598,6 +601,8 @@ function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestR
   for(const k in UNLOCK_COND){const c=UNLOCK_COND[k];if(c.after&&c.after.includes(id)&&(!c.mult||multOf(runMods)>=c.mult-1e-9)&&(!c.noDeath||deaths===0))unlockTrack(k)}}
 function unlockTrack(k){if(unlocked.includes(k))return false;unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k);return true}
 // Endless survival: counts while you play Endless on a Campaign track, unlocks on the spot, shows its screen back at the cassette select
+function updCombo(){if(state!=='play'||tut)return;if(combo>(comboBest[song.id]||0)){comboBest[song.id]=combo;if(combo%10===0)st('sb_cbest',JSON.stringify(comboBest))}
+  for(const k in UNLOCK_COND){const c=UNLOCK_COND[k];if(c.combo&&c.on===song.id&&combo>=c.combo&&unlockTrack(k)){st('sb_cbest',JSON.stringify(comboBest));pop('NEW TRACK UNLOCKED!',120,170,'#ffd23f');sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.08,m,'square',.06,.12,5000)))}}}
 function updEndless(dt){if(state!=='play'||paused||!hasMod('endless')||song.file||tut)return;endT+=dt;
   if(endT>endBest+1){endBest=endT;st('sb_endbest',String(Math.floor(endBest)))}
   for(const k in UNLOCK_COND){const c=UNLOCK_COND[k];if(c.endless&&endT>=c.endless&&unlockTrack(k)){pop('NEW TRACK UNLOCKED!',120,170,'#ffd23f');sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.08,m,'square',.06,.12,5000)))}}}
@@ -607,6 +612,7 @@ function lockInfo(id){const D=0,Y=1,nm=k=>needName(songById(k)),c=UNLOCK_COND[id
   if(!c){const need=songById(UNLOCK_REQ[id]),n=needName(need);return{lines:('BEAT '+n+' TO UNLOCK').length<=26?[[['BEAT ',D],[n,Y],[' TO UNLOCK',D]]]:[[['BEAT ',D],[n,Y]],[['TO UNLOCK',D]]]}}
   const mulStat=m=>{const cm=curMult(),ok=cm>=m-1e-9;return{t:(ok?'CONDITION MET: ':'CONDITION NOT MET: ')+multNum(cm),ok}};
   if(id==='swarm')return{lines:[[['BEAT ',D],[nm('neon'),Y]],[['WITH A MULTIPLIER OF ',D],[multNum(c.mult),Y]],[['TO UNLOCK',D]]],stat:mulStat(c.mult)};
+  if(c.combo)return{lines:[[['HIT A ',D],[c.combo+' combo',Y]],[['ON ',D],[nm(c.on),Y]],[['TO UNLOCK',D]]],stat:{t:'BEST: '+Math.min(c.combo,comboBest[c.on]||0)+' / '+c.combo,ok:(comboBest[c.on]||0)>=c.combo}};
   if(c.noDeath)return{lines:[[['CLEAR ',D],[nm(c.after[0]),Y]],[['WITHOUT LOSING A LIFE',D]],[['TO UNLOCK',D]]]};
   if(c.endless)return{lines:[[['SURVIVE ',D],[mmss(c.endless),Y],[' OF ',D],['Endless',Y]],[['ON ANY CAMPAIGN TRACK',D]],[['TO UNLOCK',D]]],stat:{t:'BEST: '+mmss(endBest)+' / '+mmss(c.endless),ok:endBest>=c.endless}};
   return{lines:[[['CLEAR ',D],[nm(c.after[0]),Y],[' OR',D]],[[nm(c.after[1]),Y],[' WITH A',D]],[['MULTIPLIER OF ',D],[multNum(c.mult),Y]]],stat:mulStat(c.mult)}}
@@ -1071,7 +1077,7 @@ function update(dt){
   if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
-  quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
+  quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);updCombo();if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
   if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
