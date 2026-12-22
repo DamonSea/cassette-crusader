@@ -40,23 +40,6 @@ It runs in one HTML file with no installs, on desktop, phone or controller.
   <img src="media/gameover.gif" width="250" alt="GAME OVER slams in and the tally stamps down">
 </p>
 
-## The tapes
-
-| Tape | Sound | BPM | How to unlock |
-|---|---|---|---|
-| Neon Drive | Synthwave | 104 | You start with it |
-| Mothership Strut | Funk | 112 | Clear Neon Drive |
-| Pixel Overture | Chiptune | 124 | Clear Mothership Strut |
-| Liquid Velocity | Drum and bass | 160 | Clear Pixel Overture |
-| Solo Flight | Disco rock | 116 | Clear Liquid Velocity |
-| Swarm Song | The Empire | 120 | Clear Neon Drive with a ×1.3 multiplier |
-| Forever Time | Future Fighters | 78 | Clear Swarm Song without losing a life |
-| Primate Pulse | Space Monkeys | 70 | Survive 5 minutes of Endless |
-| Escapism | Paranoid | 80 | Clear Forever Time or Primate Pulse with a ×1.5 multiplier |
-| Dark Duchess | Road Rash | 118 | Hit a 100 combo on Escapism |
-
-The five Campaign tapes are composed live by the game and speed up between stages, building to a final boss. The five Bonus Tracks are recordings you survive to the end.
-
 ## Controls
 
 | | Keyboard | Controller | Phone |
