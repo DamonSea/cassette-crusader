@@ -476,7 +476,7 @@ let creep=0,runT0=0;
 /* ---------- Tutorial (a modifier, Neon Drive only): one mechanic at a time, each goal ticks off, the HUD appears piece by piece ---------- */
 let tut=null;
 const TUT=[
-  {id:'you',at:[22,206],title:'THIS IS YOU',text:['YOUR SHIP, PILOT'],beats:7,point:[120,280]},
+  {id:'you',at:[22,206],title:'THIS IS YOU',text:[],beats:7,point:[120,280]},
   {id:'move',at:[22,196],title:'MOVE YOUR SHIP',items:[['MOVE LEFT',()=>tut.l],['MOVE RIGHT',()=>tut.r]]},
   {id:'beat',at:[22,206],reveal:'gauge',title:'THIS IS THE BEAT',text:['THE MARKERS MEET IN THE MIDDLE','ON EVERY BEAT OF THE SONG'],beats:8},
   {id:'fire',at:[22,198],title:'FIRE ON THE BEAT',text:['FIRE WHEN THE MARKERS MEET'],items:[['HIT THE BEAT 4 TIMES',()=>tut.hits>=4,()=>Math.min(4,tut.hits)+'/4']]},
