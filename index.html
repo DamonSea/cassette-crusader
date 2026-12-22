@@ -11,6 +11,7 @@
    LAYOUT: cabinet left (marquee, screen, control deck), how-to and timing settings right; stacks on narrow screens */
 :root{color-scheme:dark;--bg:#140c36;--cab:#1f1450;--ink:#f4f1ff;--dim:#b9b0e6;--coral:#ff5a4e;--sun:#ffd23f;--teal:#3fe0d0}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{--glow:#2c1b72;margin:0;background:radial-gradient(ellipse at 30% 0,var(--glow) 0,var(--bg) 65%) fixed,var(--bg);transition:background-color .3s;color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
 .cab{--cabTop:#2a1c66;background:linear-gradient(var(--cabTop),var(--cab));transition:background .3s;border-radius:20px 20px 10px 10px;padding:14px;box-shadow:0 0 0 3px #0c0724,0 30px 60px -20px #000c,inset 0 2px 0 #ffffff22}
@@ -45,6 +46,16 @@ body[data-cab=wood]{--bg:#1a0f08;--glow:#4e2c14}
 .marquee small{display:block;font-size:10px;margin-top:8px;opacity:.85}
 .screen{position:relative;aspect-ratio:3/4;background:#05031a;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 4px #0c0724}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.cab{position:relative}
+.fsb{position:absolute;top:6px;right:8px;z-index:3;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:#0c072499;color:#f4f1ff;font-size:16px;line-height:30px;cursor:pointer;touch-action:manipulation}
+.fsb:hover{background:#0c0724dd}
+/* full screen: just the screen and the controls, filling the phone */
+body.fs{overflow:hidden}
+body.fs .side{display:none}
+body.fs .cab{position:fixed;inset:0;z-index:50;max-width:none;width:auto;margin:0;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:max(40px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+body.fs .marquee{display:none}
+body.fs .screen{width:min(100%,calc((100dvh - 150px) * .75));flex:none}
+body.fs .deck{width:min(100%,520px)}
 .deck{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px;margin-top:14px}
 .deck button{font-family:"Press Start 2P",monospace;font-size:13px;min-height:60px;border:0;border-radius:12px;color:#1b0f3d;background:var(--teal);box-shadow:0 5px 0 #1a8f86;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .deck button.fire{background:var(--coral);box-shadow:0 5px 0 #a8302a;color:#fff}
@@ -125,6 +136,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 <body>
 <div class="wrap">
   <div class="cab">
+    <button class="fsb" id="fsb" aria-label="Full screen" title="Full screen">&#x26F6;</button>
     <div class="marquee" id="mq"><span class="w1">CASSETTE</span> <span class="w2">CRUSADER</span></div>
     <div class="screen" id="scr"><canvas id="cv" aria-label="Game screen"></canvas><div class="fx"><span class="osd">PLAY &#9654;<br><br>SP</span></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1467,7 +1479,8 @@ function draw(){
   const HF=k=>hudFade((state==='play'?Math.min(1,(performance.now()-runT0)/450):1)*k);HF(tutA('score'));
   if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('SCORE',6,9,6,'#ff5a4e','left');if(state==='play'&&runMods.some(k=>k!=='blind'&&k!=='tutorial'))txt(multStr(multOf(runMods))+' MODS',6,27,5.5,'#8a80c0','left');txt(String(score),6,18,7,'#f4f1ff','left');
   txt('HI',120,9,6,'#ff5a4e');txt(String(Math.max(hiOf(state==='play'?hiKey():menuKey(song)),score)),120,18,7,'#f4f1ff');
-  txt('STAGE '+level,234,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',234,18,6,'#3fe0d0','right')}
+  const sx=state==='play'?217:234;txt('STAGE '+level,sx,9,6,'#ff5a4e','right');txt(Math.round(bpm)+' BPM',sx,18,6,'#3fe0d0','right');
+  if(state==='play'&&!paused){cx.fillStyle='#ffffff14';rrect(221,3,16,17,3);cx.fill();cx.fillStyle='#f4f1ff';cx.fillRect(225,7,3,9);cx.fillRect(230,7,3,9)}}
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
   if(state==='play'&&cap&&!(tut&&TUT[tut.i].id==='safe')){const nd=boss?boss.need:4;txt(nd+' PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<nd;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(Math.round(120-(nd*12-4)/2)+i*12,268,8,6)}}
   // beat gauge
@@ -1953,6 +1966,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='power'){endPower();return}
+  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>=212&&y<=28){togglePause();return}}
   if(state==='menu'){const r=cv.getBoundingClientRect();menuHit((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,L=mmLayout(),i=Math.floor((y-(L.Y0+32))/L.dy);
     if(x>=24&&x<=216&&i>=0&&i<L.R.length&&y>=L.Y0+32){modMenu.sel=i;toggleMod(L.R[i])}else if(x<24||x>216||y<L.Y0||y>L.Y0+L.H0)closeModMenu();return}
@@ -1961,6 +1975,14 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     const hit=bx=>{const q=pauseKey(bx);return x>=q.x0&&x<=q.x1&&y>=q.y0&&y<=q.y1};if(hit(52)){if(tut){lockedBuzz();return}pauseSel=1}else if(hit(92))pauseSel=0;else return}
   fire()});
+// full screen: real fullscreen where the browser allows it (not iPhone), otherwise the same layout pinned over the page
+const fsb=document.getElementById('fsb');
+function setFs(on){document.body.classList.toggle('fs',on);fsb.innerHTML=on?'&#x2715;':'&#x26F6;';fsb.setAttribute('aria-label',on?'Exit full screen':'Full screen');
+  const d=document,el=d.documentElement;
+  if(on){if(el.requestFullscreen&&!d.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('portrait').catch(()=>{})}catch(_){}}).catch(()=>{})}
+  else if(d.fullscreenElement&&d.exitFullscreen)d.exitFullscreen().catch(()=>{})}
+fsb.addEventListener('click',e=>{e.stopPropagation();setFs(!document.body.classList.contains('fs'));fsb.blur()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fs'))setFs(false)});
 // side panel: what each bug is worth (double when it dives at you)
 document.getElementById('bugpts').innerHTML=['bee','fly','boss'].map(k=>`<div><img src="${SP[k][0].toDataURL()}" alt=""><p style="margin:0"><b style="color:var(--ink)">${PTS[k]} PTS</b><span>${PTS[k]*2} when diving</span></p></div>`).join('');
 const off=document.getElementById('off'),offv=document.getElementById('offv');

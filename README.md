@@ -78,6 +78,8 @@ The swarm always closes in: 8 beats into a stage it starts creeping down toward 
 | Pause | P or Esc | Options (○ to resume); Switch 2 Pro: + (A to resume) |
 | Change track (menu) | ← → | Stick or d-pad |
 | Modifiers (menu) | ↑ ↓ or M | D-pad up/down or △ |
+
+On a phone, use the ◀ FIRE ▶ buttons under the screen, tap the ❚❚ in the top-right corner of the screen to pause, and tap ⛶ on the cabinet for full screen (just the screen and the controls).
 | Cycle screen filter | F | |
 
 If your shots keep grading late (common with Bluetooth headphones), raise the timing offset in the settings panel.
