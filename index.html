@@ -578,6 +578,7 @@ function start(){runT0=performance.now();kills={bee:0,fly:0,boss:0};st('sb_save'
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
 // some unlocks also want the clear played with mods worth at least this much (Swarm Song opens the Bonus Tracks)
 const REQ_MULT={swarm:1.3};
+const multNum=m=>multStr(m).slice(1); // 1.3 rather than ×1.3
 const curMult=()=>multOf(selMods.concat(guides?[]:['blind'])); // what the selected mods (and Flying Blind) are worth right now
 const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
 let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false,ngFlow=false;
@@ -608,9 +609,9 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   const pre=need&&need.file?'GET AN A ON ':'BEAT ',nm=needName(need).toUpperCase(),suf=' TO UNLOCK',sz=6;
   cx.font=sz+'px "Press Start 2P",monospace';const mw=t=>cx.measureText(t).width;
   const row=(segs,y)=>{let x=lx-segs.reduce((a,[t])=>a+mw(t),0)/2;for(const[t,c]of segs){txt(t,x,y,sz,c,'left');x+=mw(t)}};
-  const RM=REQ_MULT[song.id];if(RM){row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+72);row([['WITH ','#b9b0e6'],[multStr(RM)+' MODS','#ffd23f'],[suf,'#b9b0e6']],Y+84);
+  const RM=REQ_MULT[song.id];if(RM){row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+70);row([['WITH A MULTIPLIER OF ','#b9b0e6'],[multNum(RM),'#ffd23f']],Y+81);row([[suf.trim(),'#b9b0e6']],Y+92);
     // how your current mods measure up
-    const cm=curMult(),ok=cm>=RM-1e-9;txt((ok?'CONDITION MET: ':'CONDITION NOT MET: ')+multStr(cm),lx,Y+98,5,ok?'#58d68d':'#ff5a4e')}
+    const cm=curMult(),ok=cm>=RM-1e-9;txt((ok?'CONDITION MET: ':'CONDITION NOT MET: ')+multNum(cm),lx,Y+105,5,ok?'#58d68d':'#ff5a4e')}
   else if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
   else{row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([[suf.trim(),'#b9b0e6']],Y+88)}
   cx.restore()}
@@ -628,7 +629,7 @@ function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=pe
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${(n=>(n&&n.file?'Get an A on ':'Beat ')+needName(n)+(REQ_MULT[x.id]?' with '+multStr(REQ_MULT[x.id])+' mods ('+(curMult()>=REQ_MULT[x.id]-1e-9?'condition met: ':'condition not met: ')+multStr(curMult())+')':'')+' to unlock')(songById(UNLOCK_REQ[x.id]))}</span><em></em>`}</div>`+
+  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${(n=>(n&&n.file?'Get an A on ':'Beat ')+needName(n)+(REQ_MULT[x.id]?' with a multiplier of '+multNum(REQ_MULT[x.id])+' to unlock ('+(curMult()>=REQ_MULT[x.id]-1e-9?'condition met: ':'condition not met: ')+multNum(curMult())+')':' to unlock'))(songById(UNLOCK_REQ[x.id]))}</span><em></em>`}</div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
