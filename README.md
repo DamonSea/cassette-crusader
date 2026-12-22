@@ -28,6 +28,8 @@ It runs in one HTML file with no installs, on desktop, phone or controller.
 
 **Modifiers that pay.** Stack mods like Perfection, One Life, Cloak, Flipped, Double Time and Flying Blind for a bigger score multiplier. Every combination keeps its own high score.
 
+**Online leaderboards.** Every tape has a world top 10 on three boards: Mods Off, Mods On and Endless. Make the top 10 and you enter your initials, arcade style. Open the boards from TOP 10 on the cassette select, or press L.
+
 **Unlockable bonus tracks.** Five recorded songs, each locked behind its own challenge. Beat a track with a high multiplier, survive five minutes of Endless, or hit a 100 combo.
 
 **A full arcade presentation.** The cabinet powers on like an old CRT, the title screen is a pixel-art game cartridge, and pausing brings up a real tape deck with stop, play and rewind. There are also 10 screen filters, from CRT to Game Boy to VHS, and 7 cabinet colors.
