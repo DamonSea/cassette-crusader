@@ -104,3 +104,7 @@ Then open http://localhost:8000.
 - `*.mp3`: the four recorded tracks
 - `media/`: the GIFs in this README
 - `original-version/`: the first prototype, with one synthwave track
+
+## Sound credits
+
+- GAME OVER hit: "8-bit damage" by antikore, from [freesound.org](https://freesound.org/s/457195/)
