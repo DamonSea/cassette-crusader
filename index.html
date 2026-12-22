@@ -416,7 +416,7 @@ const held={l:0,r:0};
 const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+.4}));
 const mult=()=>1+Math.min(7,Math.floor(combo/8));
 const pop=(s,x,y,c)=>pops.push({s,x,y,c,t:0});
-let quake=0,zoomEv=null,nextZoom=0,camZ=1,camK=0,cam0={z:1,fx:120,fy:160,ax:120,ay:160};
+let quake=0,zoomEv=null,nextZoom=0,camZ=1,camK=0;
 // the camera: screen = (world - f) * z + a. Spotlight locks onto the ship; the solo is a gentler push-in that keeps the swarm in view
 function camXf(){if(camZ<=1.001)return null;
   if(camMode==='close'){const k=camK;return{z:camZ,fx:px,fy:py,ax:120+(px-120)*(1-k),ay:py+(250-py)*k}}
@@ -521,7 +521,7 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   const ok=S.items?S.items.every(([l,f])=>f()):S.id==='you'?performance.now()-tut.enterT>3600:beat-tut.b0>=S.beats;
   if(ok&&!tut.done){tut.done=performance.now();if(S.id==='fire'){tut.rhythm=tut.done;sfx(t=>[0,4,7,12,16].forEach((m,i)=>tone(t+.1+i*.06,84+m,'square',.04,.12,6000)))}}
   if(tut.done&&performance.now()-tut.done>(S.items?1100:0)){if(tut.i<TUT.length-1)tutEnter(tut.i+1);else tutFinish()}}
-function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');renderTracks();beginClear()} // finish like any cleared song
+function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));renderTracks();beginClear()} // finish like any cleared song
 // "YOU GOT RHYTHM!" after you first hit the beat: each letter bobs on a wave and cycles through the rainbow
 function drawRhythm(){if(!tut||!tut.rhythm||state!=='play')return;const t=(performance.now()-tut.rhythm)/1000;if(t>2.4){tut.rhythm=0;return}
   const S='YOU GOT RHYTHM!',sz=11,pop=Math.min(1,t/.25),k=1+.6*(1-pop)**2,a=Math.min(pop,Math.max(0,(2.4-t)/.4));
@@ -609,8 +609,8 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
-function setState(v){if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over')overSel=0;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function setState(v){if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over')overSel=0;if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
+function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
@@ -621,7 +621,6 @@ function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('s
    endless: survive this many seconds of Endless on any Campaign track */
 const UNLOCK_COND={swarm:{after:['neon'],mult:1.3},moon:{after:['swarm'],noDeath:true},primate:{endless:300},final:{after:['moon','primate'],mult:1.5},duchess:{on:'final',combo:100}};
 let comboBest={};try{comboBest=JSON.parse(st('sb_cbest')||'{}')||{}}catch(e){}
-const REQ_MULT={swarm:1.3,final:1.5};
 let endT=0,endBest=+(st('sb_endbest')||0)||0;
 const multNum=m=>multStr(m).slice(1); // 1.3 rather than ×1.3
 const curMult=()=>multOf(selMods.concat(guides?[]:['blind'])); // what the selected mods (and Flying Blind) are worth right now
@@ -802,7 +801,7 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
 /* the Ghost Skull's beam is a frost beam: it freezes you in a block of ice instead of killing you.
    Mash fire to crack out (presses don't shoot or count as misses); the skull keeps firing while you're stuck */
 /* ---------- the Ghost Skull's entrance and death ---------- */
-const GHOST_INTRO=8;let shakeAmt=0,dropCas=null,finalPend=0,bossBoom=null;
+const GHOST_INTRO=8;let shakeAmt=0,finalPend=0,bossBoom=null;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 function ghostIntroStart(){if(!ac)return;const t=ac.currentTime;
   if(tapeLP){tapeLP.frequency.cancelScheduledValues(t);tapeLP.frequency.setValueAtTime(tapeLP.frequency.value,t);tapeLP.frequency.setTargetAtTime(700,t,.35)}
@@ -839,21 +838,8 @@ function ghostDeathUpd(B,dt){const d=(performance.now()-B.dying.t0)/1000;shakeAm
     sfx(t=>{noise(t,90,.7,1.6);tone(t,28,'sawtooth',.25,1.4,400);noise(t+.05,2500,.3,.9);[60,55,48].forEach((m,i)=>tone(t+.1+i*.12,m,'square',.08,.4,1200))});
     const m=mult(),pts=award(25000*m);pop('FINAL BOSS DOWN +'+pts,120,120,'#a8f0ff');
     boss=null;
-    if(isFinal())finalPend=performance.now()+1200}} // no cassette drop: straight on to the Song Clear (any unlock shows after it)
-function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;beginClear();return}
-  if(!dropCas)return;const D=dropCas;
-  if(D.caught){if(performance.now()-D.caught>1100){dropCas=null;beginClear()}return}
-  const tx=px;D.vx+=((tx-D.x)*2.2-D.vx)*Math.min(1,dt*2.5);D.x+=D.vx*dt;D.vy=Math.min(110,D.vy+130*dt);D.y+=D.vy*dt;D.rot+=dt*(5-Math.min(4,(performance.now()-D.t0)/600));
-  if(D.y>=py-12&&Math.abs(D.x-px)<16){D.caught=performance.now();const n=songById(D.id);pop(n.name.toUpperCase()+'!',px,py-26,n.c2);
-    burst(px,py-8,n.c1,24);burst(px,py-8,'#ffffff',12);rumble(.6,.4,300);
-    sfx(t=>[72,76,79,84,88].forEach((m,i)=>tone(t+i*.07,m,'square',.06,.14,6000)))}}
-function drawDrop(fr){const D=dropCas;if(!D)return;const n=songById(D.id),keep=song;
-  const k=D.caught?Math.max(0,1-(performance.now()-D.caught)/300):1;if(k<=0)return;
-  // glow
-  cx.globalAlpha=.35*k;cx.fillStyle=n.c1;cx.beginPath();cx.arc(D.x,D.y,16+2*pulse,0,6.283);cx.fill();cx.globalAlpha=k;
-  song=n;cx.save();cx.translate(Math.round(D.x),Math.round(D.y));cx.rotate(D.rot);cx.scale(.2*k,.2*k);cx.translate(-120,-155);drawCassette(fr,2);cx.restore();song=keep;
-  // sparkle trail
-  cx.fillStyle='#ffffff';for(let i=0;i<4;i++){cx.globalAlpha=Math.random()*k;cx.fillRect(Math.round(D.x+(Math.random()-.5)*26),Math.round(D.y-8-Math.random()*16),1,1)}cx.globalAlpha=1}
+    if(isFinal())finalPend=performance.now()+1200}} // straight on to the Song Clear (any unlock shows after it)
+function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;beginClear()}}
 function drawBossBoom(){if(!bossBoom)return;const t=(performance.now()-bossBoom.t0)/1000;if(t>1.4){bossBoom=null;return}
   for(let i=0;i<3;i++){const u=(t-i*.12)/.9;if(u<=0||u>=1)continue;cx.globalAlpha=(1-u)*.9;cx.strokeStyle=i?'#a8f0ff':'#ffffff';cx.lineWidth=2;cx.beginPath();cx.arc(bossBoom.x,bossBoom.y,8+u*110,0,6.283);cx.stroke()}
   if(t<.25){cx.globalAlpha=(1-t/.25)*.85;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H)}cx.globalAlpha=1}
@@ -1186,7 +1172,7 @@ function update(dt){
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!tut&&!leadUntil&&!dropCas&&!finalPend&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
+  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
     if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:wasChal?beat+5:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(!wasChal&&deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
@@ -1312,8 +1298,6 @@ function uiTone(c,t,f0,f1,type,dur,vol){const o=c.createOscillator(),g=c.createG
 function deckClunk(k){const c=uiCtx();if(!c)return;const b=deckBuf[k||'stop'];
   if(b&&b!=='loading'){const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=.9;s.connect(g);g.connect(c.destination);s.start();return}
   const t=c.currentTime+.01;uiNoiseHit(c,t,900,.07,.35);uiTone(c,t,90,40,'square',.06,.12)}
-function deckSpin(dir){const c=uiCtx();if(!c)return;const t=c.currentTime+.02;
-  if(dir<0){uiTone(c,t,300,1100,'sawtooth',.35,.035);uiNoiseHit(c,t,3000,.35,.05)}}
 /* rewind sound: recorded tracks play their last few seconds backwards, sped up and pitched up like a tape rewinding;
    built-in tracks (made note by note, nothing to reverse) get the time-rewind sound effect. Too early in a song to reverse anything: just the deck click */
 let rewPos=0;
@@ -1374,7 +1358,7 @@ const BL=()=>multOf(runMods),hiKey=()=>keyFor(song.id,runMods),menuKey=x=>keyFor
 (function foldClosingIn(){try{if(st('sb_mig_ci'))return;let n=0;for(const k of Object.keys(HI)){if(!/_ci(?=_|$)/.test(k))continue;const nk=k.replace(/_ci(?=_|$)/,'');HI[nk]=Math.max(HI[nk]||0,HI[k]);delete HI[k];n++}
   if(n)st('sb_his',JSON.stringify(HI));st('sb_mig_ci','1')}catch(e){}})();
 function award(p){const v=Math.round(p*BL());score+=v;return v}
-let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0,titleFade=0;
+let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0;
 function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
   clr={t0:performance.now(),base:score,bonus,total,acc,rank:acc>=.92?'S':acc>=.8?'A':acc>=.65?'B':'C',newHi:total>hiOf(hiKey()),flaw,blind:runBlind,sx:px,shown:0,slam:false,fw:0,ticks:0};
   if(!hasMod('endless')&&!hasMod('tutorial'))recordRank(song.id,clr.rank); // the tutorial never unlocks anything
@@ -1501,7 +1485,7 @@ function draw(){
     if(guides&&tutA('gauge')>0){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
     {const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}drawShield()}
-  drawLaser();drawSweep();drawIce();drawChal();drawDrop(fr);drawBossBoom();
+  drawLaser();drawSweep();drawIce();drawChal();drawBossBoom();
   const X=camXf(),zx=x=>X?X.ax+(x-X.fx)*X.z:x,zy=y=>X?X.ay+(y-X.fy)*X.z:y;
   if(mir||cam){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
   for(const p of pops){cx.globalAlpha=1-p.t/.7;const yy=zy(p.y);txt(p.s,zx(p.x),mir?336-yy+6:yy,6,p.c)}cx.globalAlpha=1;
@@ -1755,7 +1739,7 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   const o=menuOpts()[mm.sel];if(!o.on){lockedBuzz();return}
   sfx(t=>{tone(t,76,'square',.05,.06,4000);tone(t+.06,83,'square',.05,.1,4000)});
   if(o.id==='cont')stopMenuMusic(.4); // NEW GAME keeps the music going through the question; the intro restarts it
-  if(o.id==='cont'){setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
+  if(o.id==='cont'){setState('title');fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
 function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');giftNeon=true;ngFlow=true;pendQ=[];
@@ -1834,14 +1818,14 @@ function drawBoot(fr){const t=(performance.now()-bootT)/1000,cl=x=>Math.max(0,Ma
   lines.forEach((ln,i)=>{const show=ln.slice(0,Math.max(0,left));left-=ln.length+1;if(show)txt(show.toUpperCase(),120,214+i*14,7,ci===3?'#ffd23f':'#f4f1ff')});
   cx.globalAlpha=fin*.6;txt('FIRE TO SKIP',120,308,5,'#8a80c0');cx.globalAlpha=1}
 
-/* ---------- "new track unlocked" screen (side panel "Preview unlock" for now; shows the selected track) ---------- */
+/* ---------- "new track unlocked" screen ---------- */
 let unl=null;
 function startUnlock(){if(['play','insert','clear','outro','boot'].includes(state))return;if(!ac)initAudio();if(ac.state==='suspended')ac.resume();
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;
   if(unl.deck&&giftNeon){giftNeon=false;pendQ.unshift('neon')}
   while(pendQ.length){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
-  unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();
+  unl=null;setState('title');fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();
   // a new game goes straight from the Neon Drive unlock into the tutorial
   if(tutNext){tutNext=false;const k=SONGS.findIndex(x=>x.id==='neon');if(k>=0&&sel!==k)pick(k,false);if(!selMods.includes('tutorial')){selMods=selMods.concat('tutorial');st('sb_mods',JSON.stringify(selMods))}beginInsert()}}
 const unlName=()=>unl&&unl.deck?'CASSETTE DECK':song.name;
@@ -1917,7 +1901,6 @@ let padDir=0,padPrev=[],padStick=0,padIdx=-1;
 const PB={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,options:9,up:12,down:13,left:14,right:15};
 function getPad(){let g=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const x of ps)if(x&&x.connected){g=x;break}}catch(e){}return g}
 // name of the controller's bottom face button: ✕ on PlayStation, B on a Switch 2 Pro (via pads.js), A on Xbox
-function fireName(){const g=getPad();return window.Pads&&g?Pads.names(g)[0]:'✕'}
 function rumble(strong,weak,ms){const g=getPad();try{if(g&&g.vibrationActuator)g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
 function padNav(d){if(paused){if(pauseBusy())return;const v=d<0&&!tut?1:0;if(v!==pauseSel){pauseSel=v;sfx(t=>tone(t,70,'square',.04,.04,2600))}return}
   if(state==='title'||(state==='over'&&performance.now()-overAt>900))sideNav(d)}
