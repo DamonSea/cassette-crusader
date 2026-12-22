@@ -920,8 +920,8 @@ function diveSnd(){const n=performance.now();if(n-diveT<300)return;diveT=n;sfx(t
 function escortBonus(e,m){if(e.dv==='escort'&&e.st==='dive'&&en.some(f=>f.lead===e&&f.hp>0&&f.st==='dive')){const p=award(1000*m);pop('ESCORT BONUS +'+p,e.x,e.y-16,'#4ee39a');sfx(t=>{tone(t,84,'square',.05,.07,5000);tone(t+.07,91,'square',.05,.12,5000)})}}
 function launch(b,forced){const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
   e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1;
-  // each kind dives its own way: bees hop down on the beat, hunting you one step at a time (now and then one plunges straight at you), flies zigzag, green bosses bring two flies along as escorts
-  e.dv=tut?null:e.type==='bee'?(Math.random()<.15?'kami':'hop'):e.type==='fly'?'zig':'escort';
+  // each kind dives its own way: red flies hop down on the beat, hunting you one step at a time (now and then one plunges straight at you), bees zigzag, green bosses bring two flies along as escorts
+  e.dv=tut?null:e.type==='fly'?(Math.random()<.15?'kami':'hop'):e.type==='bee'?'zig':'escort';
   if(e.dv==='kami')e.tx=px;
   if(e.dv==='escort'){const es=en.filter(f=>f.st==='form'&&f.type==='fly').sort((a,c)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(c.x-e.x,c.y-e.y)).slice(0,2);
     es.forEach((f,i)=>{f.st='dive';f.dv='esc';f.lead=e;f.ox=i?13:-13;f.oy=-11;f.b0=b})}}
