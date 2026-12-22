@@ -501,9 +501,16 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   if(cap&&['beam','safe','break'].includes(S.id))cap.b0=Math.max(cap.b0,beat-6);
   (S.items||[]).forEach(([l,f],j)=>{if(f()&&!tut.ticks[j]){tut.ticks[j]=1;sfx(t=>{tone(t,84,'square',.05,.06,5000);tone(t+.06,91,'square',.05,.1,5000)})}});
   const ok=S.items?S.items.every(([l,f])=>f()):S.id==='you'?performance.now()-tut.enterT>3600:beat-tut.b0>=S.beats;
-  if(ok&&!tut.done)tut.done=performance.now();
+  if(ok&&!tut.done){tut.done=performance.now();if(S.id==='fire'){tut.rhythm=tut.done;sfx(t=>[0,4,7,12,16].forEach((m,i)=>tone(t+.1+i*.06,84+m,'square',.04,.12,6000)))}}
   if(tut.done&&performance.now()-tut.done>(S.items?1100:0)){if(tut.i<TUT.length-1)tutEnter(tut.i+1);else tutFinish()}}
 function tutFinish(){tut=null;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));st('sb_tut','1');renderTracks();beginClear()} // finish like any cleared song
+// "YOU GOT RHYTHM!" after you first hit the beat: each letter bobs on a wave and cycles through the rainbow
+function drawRhythm(){if(!tut||!tut.rhythm||state!=='play')return;const t=(performance.now()-tut.rhythm)/1000;if(t>2.4){tut.rhythm=0;return}
+  const S='YOU GOT RHYTHM!',sz=11,pop=Math.min(1,t/.25),k=1+.6*(1-pop)**2,a=Math.min(pop,Math.max(0,(2.4-t)/.4));
+  cx.save();cx.globalAlpha=a;cx.translate(120,128);cx.scale(k,k);
+  for(let i=0;i<S.length;i++){if(S[i]===' ')continue;const x=(i-(S.length-1)/2)*sz,y=Math.sin(t*8-i*.55)*4;
+    cx.shadowColor=`hsl(${(t*240+i*24)%360},100%,60%)`;cx.shadowBlur=6*sc;txt(S[i],x,y+4,sz,`hsl(${(t*240+i*24)%360},100%,66%)`)}
+  cx.restore()}
 function drawTut(){if(!tut||state!=='play')return;if(TUT[tut.i].id==='you'&&performance.now()-tut.enterT<1100)return;const S=TUT[tut.i],T=S.text||[],I=S.items||[],now=performance.now(),a=Math.min(1,(now-(tut.enterT||0))/300);
   // the panel glides to sit next to whatever the lesson is about
   const [tx,ty]=S.at||[22,96],dtm=Math.min(.05,(now-(tut.drawT||now))/1000);tut.drawT=now;if(tut.bx==null){tut.bx=tx;tut.by=ty}
@@ -1505,7 +1512,7 @@ function draw(){
     if(performance.now()%900<620)txt('LAST SHIP',6,gy+3,5,'#ff5a4e','left')}
   HF(tutA('combo'));if(state!=='title'&&state!=='insert'&&state!=='clear'&&state!=='outro'){txt('×'+mult(),234,gy+3,7,mult()>1?'#ffd23f':'#b9b0e6','right');drawComboTube(gy)}
   drawSoloHud();
-  hudFade(1);drawTut();
+  hudFade(1);drawTut();drawRhythm();
   // overlays
   if(state==='play'){
     if(boss&&boss.introTo&&beat<boss.introTo)drawGhostIntro();
