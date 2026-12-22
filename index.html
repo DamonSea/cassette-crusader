@@ -967,11 +967,17 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
 /* ---------- the Hive Queen: the second boss. She hangs at the top laying eggs on the beat; eggs hatch into bees unless you shoot them.
    Her heart only opens on beats 3 and 4 of each bar: hit it then, shots on a closed heart glance off. ---------- */
 let queen=null;
-function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0};
+function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
   const n=Math.min(10,4+2*t),c0=Math.round(4.5-(n-1)/2);for(let i=0;i<n;i++)en.push({type:'fly',hx:120+(c0+i-4.5)*19,hy:96,hp:1+(hasMod('armor')?1:0),st:'in',x:-99,y:-99,ent:'swoop',d:i*.15,dur:2,i:en.length});
   pop('THE HIVE QUEEN',120,150,'#ff6ad5');sfx(x=>{noise(x,2500,.25,1.2);tone(x,50,'sawtooth',.1,1,900);tone(x+.3,57,'sawtooth',.08,.8,900)});rumble(.5,.3,400)}
 const qOpen=()=>{const r=((Math.floor(beat)%4)+4)%4;return r>=2}; // heart open on beats 3 and 4 of the bar
 function queenBeat(b){const Q=queen;if(!Q||Q.dying||b<Q.b0+4)return;const r=b-Q.b0;
+  if(Q.ph===2){if(b<Q.p2b)return;const r2=b-Q.p2b;
+    // a charge every 8 beats: rear back for a beat (the warning), dive at your lane, swoop back up
+    if(r2%8===4&&!Q.chg){Q.chg={b0:b,lane:Math.max(20,Math.min(220,px))};sfx(x=>{tone(x,46,'sawtooth',.1,.5,1200);noise(x,1500,.1,.4)})}
+    if(!Q.chg||b>=Q.chg.b0+3){Q.tx=Math.max(30,Math.min(210,px+(Math.random()-.5)*110));
+      if(r2%2===1){const a0=Math.atan2(py-Q.y,px-Q.x);for(let i=0;i<3;i++){const a=a0+(i-1)*.2,sp=92+dlv()*5;eb.push({boss:1,x:Q.x,y:Q.y-2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(x=>tone(x,60,'square',.05,.08,2200))}}
+    if(Q.chg&&b>=Q.chg.b0+3)Q.chg=null;return}
   if(b%4===0&&Q.eggs.length<6){const k=Q.t>=2?3:2;for(let i=0;i<k;i++){const tx=Math.max(24,Math.min(216,Q.x+(i-(k-1)/2)*46+(Math.random()-.5)*20));Q.eggs.push({x:Q.x,y:Q.y+24,tx,ty:118+Math.random()*34,b0:b,hp:1})}
     sfx(x=>{tone(x,40,'sine',.12,.25,600);noise(x,600,.05,.15)})}
   if(r%8===6){const a0=Math.atan2(py-Q.y,px-Q.x);for(let i=0;i<3;i++){const a=a0+(i-1)*.25,sp=78+dlv()*4;eb.push({boss:1,x:Q.x,y:Q.y-4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(x=>tone(x,58,'square',.05,.1,2000))}
@@ -981,31 +987,53 @@ function queenBeat(b){const Q=queen;if(!Q||Q.dying||b<Q.b0+4)return;const r=b-Q.
 function updQueen(dt){const Q=queen;
   if(Q.dying){Q.dying+=dt;if(Math.random()<dt*14)burst(Q.x+(Math.random()-.5)*44,Q.y+(Math.random()-.5)*26,['#ff6ad5','#ffd23f','#4ee39a'][Math.floor(Math.random()*3)],10);
     if(Q.dying>1.3){for(let i=0;i<8;i++)burst(Q.x+(Math.random()-.5)*50,Q.y+(Math.random()-.5)*30,['#ff6ad5','#ffd23f','#f4f1ff'][i%3],26);sfx(x=>{noise(x,180,.7,1);tone(x,36,'sawtooth',.2,1,500)});rumble(1,1,500);queen=null}return}
-  const k=Math.min(1,Math.max(0,(beat-Q.b0)/4));Q.y=58-(1-k)*(1-k)*110;Q.x+=(120+Math.sin(beat*Math.PI/8)*40-Q.x)*Math.min(1,dt*2);Q.flash=Math.max(0,Q.flash-dt);
+  const k=Math.min(1,Math.max(0,(beat-Q.b0)/4));Q.flash=Math.max(0,Q.flash-dt);
+  if(Q.crown){const C=Q.crown;C.vy+=260*dt;C.x+=C.vx*dt;C.y+=C.vy*dt;C.r+=C.vr*dt;if(C.y>360)Q.crown=null}
+  if(Q.ph===2){const C=Q.chg;
+    if(C){const u=beat-C.b0;if(u<1){Q.x+=(C.lane-Q.x)*Math.min(1,dt*8);Q.y=58-8*Math.sin(u*Math.PI/2)}
+      else if(u<2){const e=(u-1);Q.x=C.lane;Q.y=50+(py-6-50)*e*e}
+      else{const e=u-2;Q.y=(py-6)+(58-(py-6))*(1-(1-e)*(1-e))}
+      if(u>=1&&u<2.4&&dead<=0&&!shield()&&!cap&&Math.abs(Q.y-py)<16){const hi=shipXs().findIndex(x=>Math.abs(x-Q.x)<11);if(hi>=0){burst(px,py,'#ff3a4a',14);die(hi,'boss');return}}}
+    else{Q.x+=(Q.tx-Q.x)*Math.min(1,dt*7);Q.y+=(58-Q.y)*Math.min(1,dt*6)}}
+  else{Q.y=58-(1-k)*(1-k)*110;Q.x+=(120+Math.sin(beat*Math.PI/8)*40-Q.x)*Math.min(1,dt*2)}
   for(const g of Q.eggs){const u=Math.min(1,(beat-g.b0)/1.2),e=1-(1-u)**2;g.cx=Q.x+(g.tx-Q.x)*e;g.cy=(Q.y+24)+(g.ty-Q.y-24)*e}
   for(const s of shots){if(s.dead)continue;
     const g=Q.eggs.find(g=>Math.abs(s.x-g.cx)<5&&Math.abs(s.y-g.cy)<6);
     if(g){s.dead=1;Q.eggs.splice(Q.eggs.indexOf(g),1);const pts=award(100*mult());pop('+'+pts,g.cx,g.cy-8,'#ffd23f');burst(g.cx,g.cy,'#fff3b0',8);sfx(x=>tone(x,88,'square',.04,.05,6000));continue}
+    if(Q.ph===2){if(beat<Q.p2b||Math.abs(s.x-Q.x)>10||s.y<Q.y-20||s.y>Q.y+8)continue;
+      s.dead=1;Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff3a4a',4);sfx(x=>tone(x,48,'square',.07,.05,1600));if(Q.hp<=0){killQueen();return}continue}
     if(k<1||Math.abs(s.x-Q.x)>13||s.y<Q.y-20||s.y>Q.y+27)continue;
     s.dead=1;
-    if(Math.abs(s.x-Q.x)<6&&s.y>Q.y+6&&qOpen()){Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff6ad5',4);sfx(x=>tone(x,50,'square',.07,.05,1800));if(Q.hp<=0){killQueen();return}}
+    if(Math.abs(s.x-Q.x)<6&&s.y>Q.y+6&&qOpen()){Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff6ad5',4);sfx(x=>tone(x,50,'square',.07,.05,1800));if(Q.hp<=0){hiveBreak();return}}
     else{burst(s.x,s.y,'#a8f0ff',2);if(performance.now()-Q.ting>120){Q.ting=performance.now();sfx(x=>tone(x,100,'triangle',.03,.05,8000))}}}}
-function queenLaser(x){const Q=queen;if(!Q||Q.dying||Math.abs(x-Q.x)>6||!qOpen()||performance.now()-Q.hitT<180)return;Q.hp-=1;Q.flash=.08;Q.hitT=performance.now();if(Q.hp<=0)killQueen()}
+function queenLaser(x){const Q=queen;if(!Q||Q.dying||performance.now()-Q.hitT<180)return;
+  if(Q.ph===2){if(beat<Q.p2b||Math.abs(x-Q.x)>10)return}else if(Math.abs(x-Q.x)>6||!qOpen())return;
+  Q.hp-=1;Q.flash=.08;Q.hitT=performance.now();if(Q.hp<=0){if(Q.ph===2)killQueen();else hiveBreak()}}
+// phase two: the egg sac bursts, her crown flies off, and she comes for you
+function hiveBreak(){const Q=queen,m=mult(),pts=award(3000*m);Q.ph=2;Q.max2=Math.round(Q.max*.6);Q.hp=Q.max2;Q.p2b=Math.ceil(beat)+2;Q.chg=null;Q.breakT=performance.now();
+  for(const g of Q.eggs){burst(g.cx,g.cy,'#fff3b0',8)}Q.eggs=[];
+  for(let i=0;i<6;i++)burst(Q.x+(Math.random()-.5)*26,Q.y+13+(Math.random()-.5)*24,['#e8a83c','#ffd27a','#a86a1e','#fff1c8'][i%4],22);
+  Q.crown={x:Q.x,y:Q.y-22,vx:(Math.random()<.5?-1:1)*(40+Math.random()*30),vy:-140,r:0,vr:(Math.random()<.5?-1:1)*9};
+  pop('HIVE DESTROYED +'+pts,120,140,'#ffd23f');pop('SHE\'S ANGRY!',120,154,'#ff3a4a');eb=[];
+  sfx(x=>{noise(x,400,.5,.9);tone(x,44,'sawtooth',.15,.6,900);tone(x+.2,70,'sawtooth',.12,.9,2400);tone(x+.45,66,'sawtooth',.1,.8,2000)});rumble(1,.8,600)}
 function killQueen(){const Q=queen,m=mult(),pts=award(5000*m);Q.dying=.01;Q.eggs=[];pop('QUEEN DOWN +'+pts,120,130,'#ff6ad5');
   en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];sfx(x=>{tone(x,72,'sawtooth',.12,.3,2000);tone(x+.15,60,'sawtooth',.12,.5,1500)})}
-function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying,X=Math.round(Q.x),Y=Math.round(Q.y),bp=((beat%1)+1)%1,bi=((Math.floor(beat)%4)+4)%4;
+function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&&Q.ph===1,X=Math.round(Q.x),Y=Math.round(Q.y),bp=((beat%1)+1)%1,bi=((Math.floor(beat)%4)+4)%4;
   // eggs: pale, pulsing faster as they get close to hatching
   for(const g of Q.eggs){const u=Math.min(1,(beat-g.b0)/6),w=Math.sin(beat*Math.PI*(1+u*3))*u;cx.fillStyle='#3a2a10';cx.fillRect(Math.round(g.cx-4),Math.round(g.cy-5+w),8,10);cx.fillStyle=u>.7?'#fff08a':'#f6e7c8';cx.fillRect(Math.round(g.cx-3),Math.round(g.cy-4+w),6,8);cx.fillRect(Math.round(g.cx-2),Math.round(g.cy-5+w),4,10);
     cx.fillStyle='#ffffff';cx.fillRect(Math.round(g.cx-2),Math.round(g.cy-3+w),1,2);if(u>.5){cx.fillStyle='#c9a86a';cx.fillRect(Math.round(g.cx-1),Math.round(g.cy+w),3,1)}}
   // mood: smug most of the time, a strained shriek as she lays (every bar), wincing when hit, furious when hurt badly, X-eyed when dying
-  const laying=bi===0&&bp<.45,hurt=Q.flash>0,mad=Q.hp<Q.max*.35,dead=!!Q.dying;
-  const sh=dead?(Math.random()-.5)*3:hurt?-1:0,sq=laying?Math.sin(bp/.45*Math.PI):0;
+  const P2=Q.ph===2,laying=!P2&&bi===0&&bp<.45,hurt=Q.flash>0,mad=P2||Q.hp<Q.max*.35,dead=!!Q.dying,warn=P2&&Q.chg&&beat-Q.chg.b0<1;
+  // phase two charge warning: her target lane flashes
+  if(warn&&Math.floor(beat*8)%2===0){cx.strokeStyle='#ff3a4a';cx.globalAlpha=.5;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(Q.chg.lane,Y+10);cx.lineTo(Q.chg.lane,py+8);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
+  const GB=P2?['#d8503a','#b03a2a','#ff8a6a','#5a1410']:['#3fd08c','#2fbf7d','#6ff0b0','#0f2a1c']; // body colours: green, or flushed red with rage
+  const sh=dead||warn?(Math.random()-.5)*3:hurt?-1:0,sq=laying?Math.sin(bp/.45*Math.PI):0;
   cx.save();cx.translate(X+sh,Y+(hurt?-2:0));
   const P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
   // wings: each one is a real wing shape, hinged at her shoulder and swung through the stroke (two beats a beat, a frantic buzz while she lays, limp when dying).
   // drawn pixel by pixel in rows so they stay crisp, with a lighter rim, a vein down the middle and a faint afterimage of the stroke
-  const wspd=dead?.5:laying?5:2,ph=(dead?now/700:beat*wspd)*Math.PI*2;
+  const wspd=dead?.5:laying?5:P2?3.5:2,ph=(dead?now/700:beat*wspd)*Math.PI*2;
   const wing=(rx,ry,L,Wd,th,sc,cols,al)=>{const ct=Math.cos(th),st=Math.sin(th),R=Math.ceil(L)+2;cx.globalAlpha=al;
     for(let y=-R;y<=R;y++){let x0=-1,c0=-1;for(let x=0;x<=R+1;x++){let c=-1;if(x<=R){const u=(x*ct+y*st)/sc,v=-x*st+y*ct;
         if(u>0&&u<L){const h=Wd*Math.pow(Math.sin(Math.PI*Math.pow(u/L,1.3)),.85);if(Math.abs(v)<h){const q=Math.abs(v)/h;c=q>.7?1:(Math.abs(v)<.55&&u>3&&u<L-3?2:0)}}}
@@ -1016,38 +1044,44 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying,
   if(!dead)wing(6,-8,26,5.5,-.35-.6*Math.sin(ph-.55),1-.22*Math.abs(Math.sin(ph-.55)),FW,.16);
   wing(6,-8,26,5.5,tf,sf,FW,.55);
   // the egg sac: a big striped amber abdomen that squeezes as she lays
-  const ary=13-Math.round(sq*2),arx=12+Math.round(sq*1.5),ay=13+Math.round(sq);
+  if(P2){P(-8,2,16,4,'#2a1a08');P(-7,3,14,3,'#a86a1e');P(-8,6,3,3,'#e8a83c');P(-3,6,2,4,'#e8a83c');P(2,6,3,2,'#e8a83c');P(5,6,2,4,'#a86a1e');
+    const dr=(now/400)%1;P(-2,10+Math.round(dr*6),1,2,'#ffd27a');P(4,9+Math.round(((dr+.5)%1)*6),1,2,'#ffd27a')}
+  const ary=13-Math.round(sq*2),arx=12+Math.round(sq*1.5),ay=13+Math.round(sq);if(!P2){
   ell(0,ay,arx+1,ary+1,'#2a1a08');ell(0,ay,arx,ary,hurt?'#ffffff':'#e8a83c');
   if(!hurt){for(let k=-2;k<=2;k++){const yy=ay+k*5;const w=Math.round(arx*Math.sqrt(Math.max(0,1-((k*5)/ary)**2)));P(-w,yy,w*2,2,'#a86a1e')}
     ell(-5,ay-6,3,3,'#ffd27a');P(-7,ay-8,2,2,'#fff1c8')}
   // the heart, behind a shell in the middle of the sac: cracks a quarter beat early, glows open on beats 3 and 4
   const pre=!open&&bi===1&&bp>.6;
   if(open){const g=.5+.5*Math.sin(now/55);cx.globalAlpha=.3*g;ell(0,ay,9,8,'#ff6ad5');cx.globalAlpha=1;ell(0,ay,5,5,'#ff6ad5');ell(0,ay,3,3,'#ffd0f0');P(-1,ay-2,1,1,'#ffffff')}
-  else{ell(0,ay,5,5,'#2a1a08');ell(0,ay,4,4,pre?'#c94aa8':'#5a3a18');if(pre){P(-1,ay-3,1,6,'#ff9ae0');P(-3,ay,6,1,'#ff9ae0')}else{P(-3,ay-1,6,1,'#7a5226');P(-2,ay+2,4,1,'#7a5226')}}
+  else{ell(0,ay,5,5,'#2a1a08');ell(0,ay,4,4,pre?'#c94aa8':'#5a3a18');if(pre){P(-1,ay-3,1,6,'#ff9ae0');P(-3,ay,6,1,'#ff9ae0')}else{P(-3,ay-1,6,1,'#7a5226');P(-2,ay+2,4,1,'#7a5226')}}}
   // thorax and legs (two hands clasped over her middle, two more clutching the sac)
-  ell(0,-2,8,5,'#0f2a1c');ell(0,-2,7,4,hurt?'#ffffff':'#2fbf7d');P(-4,-4,8,1,'#4ee39a');
+  ell(0,-2,8,5,GB[3]);ell(0,-2,7,4,hurt?'#ffffff':GB[1]);P(-4,-4,8,1,GB[2]);
   P(-11,-1,4,1,'#123a26');P(-13,0,2,4,'#123a26');P(7,-1,4,1,'#123a26');P(11,0,2,4,'#123a26');P(-11,4,3,1,'#123a26');P(8,4,3,1,'#123a26');
   P(-14,8,2,6,'#123a26');P(12,8,2,6,'#123a26');P(-13,13,2,1,'#123a26');P(11,13,2,1,'#123a26');
   // head
-  ell(0,-12,9,7,'#0f2a1c');ell(0,-12,8,6,hurt?'#ffffff':'#3fd08c');ell(-2,-15,4,2,'#6ff0b0');
+  ell(0,-12,9,7,GB[3]);ell(0,-12,8,6,hurt?'#ffffff':GB[0]);ell(-2,-15,4,2,GB[2]);
   // antennae bob on the beat
   const ab=Math.round(Math.sin(beat*Math.PI)*1.5);P(-5,-19,1,2,'#0f2a1c');P(-7,-21+ab,2,1,'#0f2a1c');P(-9,-23+ab,2,2,'#0f2a1c');P(-10,-24+ab,2,1,'#ffd23f');
   P(4,-19,1,2,'#0f2a1c');P(5,-21+ab,2,1,'#0f2a1c');P(7,-23+ab,2,2,'#0f2a1c');P(8,-24+ab,2,1,'#ffd23f');
   // crown, tilted when she's furious
-  const ct=mad?1:0;P(-7,-21+ct,14,3,'#c99a1a');P(-7,-22+ct,14,2,'#ffd23f');P(-7,-25+ct,2,3,'#ffd23f');P(-1,-27,2,5,'#ffd23f');P(5,-25-ct,2,3,'#ffd23f');P(-1,-21+ct,2,2,'#ff3a4a');P(0,-28,1,1,'#fff6c0');
+  const ct=mad?1:0;if(!P2){P(-7,-21+ct,14,3,'#c99a1a');P(-7,-22+ct,14,2,'#ffd23f');P(-7,-25+ct,2,3,'#ffd23f');P(-1,-27,2,5,'#ffd23f');P(5,-25-ct,2,3,'#ffd23f');P(-1,-21+ct,2,2,'#ff3a4a');P(0,-28,1,1,'#fff6c0')}
+  else if(Math.floor(now/120)%3===0){P(-11,-22,2,2,'#ffffff88');P(9,-23,2,2,'#ffffff88')} // steam puffing off her head
   // eyes: big compound eyes with a heavy, smug lid
   for(const d of[-1,1]){const ex=d*4-(d<0?3:0);P(ex-1,-14,5,5,'#0f0f14');
     if(dead){P(ex,-13,1,1,'#ff3a4a');P(ex+2,-13,1,1,'#ff3a4a');P(ex+1,-12,1,1,'#ff3a4a');P(ex,-11,1,1,'#ff3a4a');P(ex+2,-11,1,1,'#ff3a4a');continue}
     if(hurt){P(ex,-12,3,1,'#ff3a4a');continue}
     P(ex,-13,3,3,'#ff3a4a');P(ex+(d<0?0:2),-13,1,1,'#ffb0b0');
     if(laying){P(ex+1,-12,1,1,'#0f0f14')}
-    else{P(ex-1,-14,5,laying?0:2,'#2a8a5c');if(mad){P(d<0?ex+2:ex-1,-15,2,1,'#0f2a1c');P(d<0?ex-1:ex+2,-14,2,1,'#0f2a1c')}}}
+    else{P(ex-1,-14,5,laying?0:2,P2?'#8a2a1a':'#2a8a5c');if(mad){P(d<0?ex+2:ex-1,-15,2,1,'#0f2a1c');P(d<0?ex-1:ex+2,-14,2,1,'#0f2a1c')}}}
   // mandibles: clack shut on every beat, gape wide when she lays or shrieks
   const gape=laying?3:dead?2:Math.round((1-Math.min(1,bp*4))*1.5);
   P(-4-gape,-7,2,3,'#c9a86a');P(-5-gape,-5,2,1,'#8a6a3a');P(2+gape,-7,2,3,'#c9a86a');P(3+gape,-5,2,1,'#8a6a3a');
   if(laying){P(-2,-7,4,2,'#3a0a1a');P(-1,-6,2,1,'#ff6ad5')}
   cx.restore();
-  if(!Q.dying){cx.fillStyle='#ffffff22';cx.fillRect(70,25,100,3);cx.fillStyle='#ff6ad5';cx.fillRect(70,25,Math.round(100*Q.hp/Q.max),3)}}
+  if(warn){txt('!',X,Y-30,10,Math.floor(beat*8)%2?'#ff3a4a':'#ffd23f')}
+  // her crown, knocked off when the hive breaks, tumbling away
+  if(Q.crown){const C=Q.crown;cx.save();cx.translate(C.x,C.y);cx.rotate(C.r);cx.fillStyle='#c99a1a';cx.fillRect(-7,1,14,3);cx.fillStyle='#ffd23f';cx.fillRect(-7,-1,14,2);cx.fillRect(-7,-4,2,3);cx.fillRect(-1,-6,2,5);cx.fillRect(5,-4,2,3);cx.fillStyle='#ff3a4a';cx.fillRect(-1,1,2,2);cx.restore()}
+  if(!Q.dying){const mx=P2?Q.max2:Q.max;cx.fillStyle='#ffffff22';cx.fillRect(70,25,100,3);cx.fillStyle=P2?'#ff3a4a':'#ff6ad5';cx.fillRect(70,25,Math.round(100*Math.max(0,Q.hp)/mx),3)}}
 function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
   thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
