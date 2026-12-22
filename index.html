@@ -588,6 +588,7 @@ function drawChal(){if(!chal||state!=='play')return;
 function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
+  if(level%3===0&&(level/3-1)%2===1&&!isFinal()){spawnQueen(b,level/3-1);return}
   if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
@@ -612,7 +613,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
 function setState(v){if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over')overSel=0;if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
 function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
-  boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
+  boss=null;queen=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
@@ -796,6 +797,7 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
       if(e.hp>0)burst(e.x,e.y,'#ffffff',5);
       else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);escortBonus(e,m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}}}
     for(const b of eb)if(Math.abs(b.x-x)<5&&b.y<py-4){b.y=999;burst(b.x,b.y,'#ffffff',2)}
+    queenLaser(x);
     if(boss&&!boss.dying&&beat>=(boss.introTo||0)&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
       burst(x,B.y+8*B.s,'#ffffff',4);sfx(t=>tone(t,50,'square',.05,.04));if(B.hp<=0){killBoss();return}}}}
 /* the Ghost Skull's beam is a frost beam: it freezes you in a block of ice instead of killing you.
@@ -962,6 +964,56 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
       if(lives<=0){deathCause='captured';deathBoss=B.kind.name;B.prisoner=false;finalDeath(true)}else{emote('laugh',2.4);bossLaugh()}return}}
   for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;if(intro||(tut&&TUT[tut.i].id!=='rescue')){burst(s.x,s.y-2,'#a8f0ff',2);continue}B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
+/* ---------- the Hive Queen: the second boss. She hangs at the top laying eggs on the beat; eggs hatch into bees unless you shoot them.
+   Her heart only opens on beats 3 and 4 of each bar: hit it then, shots on a closed heart glance off. ---------- */
+let queen=null;
+function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0};
+  const n=Math.min(10,4+2*t),c0=Math.round(4.5-(n-1)/2);for(let i=0;i<n;i++)en.push({type:'fly',hx:120+(c0+i-4.5)*19,hy:96,hp:1+(hasMod('armor')?1:0),st:'in',x:-99,y:-99,ent:'swoop',d:i*.15,dur:2,i:en.length});
+  pop('THE HIVE QUEEN',120,150,'#ff6ad5');sfx(x=>{noise(x,2500,.25,1.2);tone(x,50,'sawtooth',.1,1,900);tone(x+.3,57,'sawtooth',.08,.8,900)});rumble(.5,.3,400)}
+const qOpen=()=>{const r=((Math.floor(beat)%4)+4)%4;return r>=2}; // heart open on beats 3 and 4 of the bar
+function queenBeat(b){const Q=queen;if(!Q||Q.dying||b<Q.b0+4)return;const r=b-Q.b0;
+  if(b%4===0&&Q.eggs.length<6){const k=Q.t>=2?3:2;for(let i=0;i<k;i++){const tx=Math.max(24,Math.min(216,Q.x+(i-(k-1)/2)*46+(Math.random()-.5)*20));Q.eggs.push({x:Q.x,y:Q.y+14,tx,ty:118+Math.random()*34,b0:b,hp:1})}
+    sfx(x=>{tone(x,40,'sine',.12,.25,600);noise(x,600,.05,.15)})}
+  if(r%8===6){const a0=Math.atan2(py-Q.y,px-Q.x);for(let i=0;i<3;i++){const a=a0+(i-1)*.25,sp=78+dlv()*4;eb.push({boss:1,x:Q.x,y:Q.y+16,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(x=>tone(x,58,'square',.05,.1,2000))}
+  // eggs that ran out their 6 beats hatch into diving bees
+  Q.eggs=Q.eggs.filter(g=>{if(b-g.b0<6)return true;const e={type:'bee',hx:g.x,hy:g.y,hp:1,st:'dive',x:g.x,y:g.y,i:en.length,hatch:1};en.push(e);e.b0=b;e.sx=g.x;e.sy=g.y;e.tx=Math.max(20,Math.min(220,px));e.dir=g.x<120?-1:1;e.dv='zig';
+    burst(g.x,g.y,'#ffd23f',8);sfx(x=>{noise(x,3000,.05,.12);tone(x,86,'square',.03,.06,6000)});return false})}
+function updQueen(dt){const Q=queen;
+  if(Q.dying){Q.dying+=dt;if(Math.random()<dt*14)burst(Q.x+(Math.random()-.5)*44,Q.y+(Math.random()-.5)*26,['#ff6ad5','#ffd23f','#4ee39a'][Math.floor(Math.random()*3)],10);
+    if(Q.dying>1.3){for(let i=0;i<8;i++)burst(Q.x+(Math.random()-.5)*50,Q.y+(Math.random()-.5)*30,['#ff6ad5','#ffd23f','#f4f1ff'][i%3],26);sfx(x=>{noise(x,180,.7,1);tone(x,36,'sawtooth',.2,1,500)});rumble(1,1,500);queen=null}return}
+  const k=Math.min(1,Math.max(0,(beat-Q.b0)/4));Q.y=56-(1-k)*(1-k)*110;Q.x+=(120+Math.sin(beat*Math.PI/8)*40-Q.x)*Math.min(1,dt*2);Q.flash=Math.max(0,Q.flash-dt);
+  for(const g of Q.eggs){const u=Math.min(1,(beat-g.b0)/1.2),e=1-(1-u)**2;g.cx=Q.x+(g.tx-Q.x)*e;g.cy=(Q.y+14)+(g.ty-Q.y-14)*e}
+  for(const s of shots){if(s.dead)continue;
+    const g=Q.eggs.find(g=>Math.abs(s.x-g.cx)<5&&Math.abs(s.y-g.cy)<6);
+    if(g){s.dead=1;Q.eggs.splice(Q.eggs.indexOf(g),1);const pts=award(100*mult());pop('+'+pts,g.cx,g.cy-8,'#ffd23f');burst(g.cx,g.cy,'#fff3b0',8);sfx(x=>tone(x,88,'square',.04,.05,6000));continue}
+    if(k<1||Math.abs(s.x-Q.x)>22||Math.abs(s.y-Q.y)>14)continue;
+    s.dead=1;
+    if(Math.abs(s.x-Q.x)<9&&qOpen()){Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff6ad5',4);sfx(x=>tone(x,50,'square',.07,.05,1800));if(Q.hp<=0){killQueen();return}}
+    else{burst(s.x,s.y,'#a8f0ff',2);if(performance.now()-Q.ting>120){Q.ting=performance.now();sfx(x=>tone(x,100,'triangle',.03,.05,8000))}}}}
+function queenLaser(x){const Q=queen;if(!Q||Q.dying||Math.abs(x-Q.x)>9||!qOpen()||performance.now()-Q.hitT<180)return;Q.hp-=1;Q.flash=.08;Q.hitT=performance.now();if(Q.hp<=0)killQueen()}
+function killQueen(){const Q=queen,m=mult(),pts=award(5000*m);Q.dying=.01;Q.eggs=[];pop('QUEEN DOWN +'+pts,120,130,'#ff6ad5');
+  en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];sfx(x=>{tone(x,72,'sawtooth',.12,.3,2000);tone(x+.15,60,'sawtooth',.12,.5,1500)})}
+function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying,X=Math.round(Q.x),Y=Math.round(Q.y),R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(X+x,Y+y,w,h)};
+  // eggs: pale, pulsing faster as they get close to hatching
+  for(const g of Q.eggs){const u=Math.min(1,(beat-g.b0)/6),w=Math.sin(beat*Math.PI*(1+u*3))*u;cx.fillStyle=u>.7?'#fff08a':'#f6e7c8';cx.fillRect(Math.round(g.cx-3),Math.round(g.cy-4+w),6,8);cx.fillRect(Math.round(g.cx-2),Math.round(g.cy-5+w),4,10);
+    cx.fillStyle='#c9a86a';cx.fillRect(Math.round(g.cx-1),Math.round(g.cy-1+w),2,2)}
+  const shake=Q.dying?(Math.random()-.5)*3:0;cx.save();cx.translate(shake,0);
+  const fl=Q.flash>0,flap=Math.sin(beat*Math.PI*2)*2,hit=fl?'#ffffff':null;
+  // wings: tapered, see-through, flapping on the beat
+  cx.globalAlpha=.6;for(const d of[-1,1]){const W=(x,y,w,h,c)=>R(d<0?-x-w:x,y,w,h,c);
+    W(12,-15+flap,8,2,'#d6ccff');W(12,-13+flap,18,3,'#b9a8ff');W(14,-10+flap,22,3,'#b9a8ff');W(16,-7+flap,20,2,'#a08cf0');W(20,-5+flap,12,2,'#a08cf0');
+    W(12,-3-flap,14,2,'#8f7ae0');W(13,-1-flap,16,2,'#8f7ae0');W(16,1-flap,10,2,'#7a66d0')}cx.globalAlpha=1;
+  R(-10,-16,20,3,hit||'#ffd23f');R(-10,-19,3,3,'#ffd23f');R(-1,-21,3,5,'#ffd23f');R(7,-19,3,3,'#ffd23f'); // crown
+  R(-9,-13,18,10,hit||'#2fbf7d');R(-6,-10,4,3,'#ff3a4a');R(2,-10,4,3,'#ff3a4a'); // head and eyes
+  R(-12,-3,24,8,hit||'#4ee39a');R(-14,5,28,10,hit||'#2fbf7d');R(-11,15,22,6,hit||'#249a64');R(-7,21,14,3,hit||'#1d7a50'); // thorax and abdomen
+  R(-18,0,5,2,'#1d7a50');R(13,0,5,2,'#1d7a50');R(-19,8,5,2,'#1d7a50');R(14,8,5,2,'#1d7a50'); // legs
+  // the heart: a closed shell most of the bar, glowing open on beats 3 and 4 (it starts to crack a quarter beat early)
+  const pre=!open&&((Math.floor(beat)%4+4)%4===1)&&beat%1>.6;
+  if(open){const g=.6+.4*Math.sin(now/60);cx.globalAlpha=.35*g;R(-9,4,18,12,'#ff6ad5');cx.globalAlpha=1;R(-5,6,10,8,'#ff6ad5');R(-3,7,6,6,'#ffd0f0')}
+  else{R(-5,6,10,8,pre?'#c94aa8':'#3a5a4a');R(-4,7,8,1,'#5a8a72');R(-4,10,8,1,'#5a8a72')}
+  cx.restore();
+  // health bar
+  if(!Q.dying){cx.fillStyle='#ffffff22';cx.fillRect(70,25,100,3);cx.fillStyle='#ff6ad5';cx.fillRect(70,25,Math.round(100*Q.hp/Q.max),3)}}
 function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
   thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
@@ -985,6 +1037,7 @@ function onBeat(b){
   if(b<(boss&&boss.introTo?boss.introTo:stageB+4)||clearB>=0)return;
   if(soloAt(b))return; // the swarm holds fire while the solo plays
   if(boss)bossBeat(b);
+  if(queen)queenBeat(b);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(dlv()/2),4);i++)launch(b);
 
   if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.45+dlv()*.05)eshoot(e)});
@@ -1092,7 +1145,7 @@ let deathCause='shot',deathBoss='';
 function die(hi,cause){frozen=null;if(tut){burst(px,py,'#ff5a4e',14);pop('HIT!',px,py-14,'#ff5a4e');inv=1.4;sfx(t=>noise(t,500,.3,.25));return}if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
     rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
-  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:'';
+  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':'';
   lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
   combo=0;eb=[];dead=1;inv=2.6;
   if(lives<=0){finalDeath(cause==='captured');return}
@@ -1192,6 +1245,7 @@ function update(dt){
       if(s.dead)break}}}
   updLaser(dt);if(state!=='play')return;
   if(boss){updBoss(dt);if(state!=='play')return}
+  if(queen){updQueen(dt);if(state!=='play')return}
   shots=shots.filter(s=>!s.dead&&s.y>-8&&s.x>-8&&s.x<W+8);
   en=en.filter(e=>e.hp>0);
   // enemy shots
@@ -1200,7 +1254,7 @@ function update(dt){
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
+  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&!queen&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
     if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:wasChal?beat+5:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(!wasChal&&deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
@@ -1501,6 +1555,7 @@ function draw(){
     if(B.prisoner){const yy=Math.round(B.y+9*B.s+8+Math.sin(beat*Math.PI/2)*1.5);cx.strokeStyle='#ff5a4e';cx.globalAlpha=.5;cx.beginPath();cx.moveTo(B.x,B.y+9*B.s);cx.lineTo(B.x,yy-6);cx.stroke();cx.globalAlpha=1;
       cx.drawImage(SP.shipRed,Math.round(B.x-5.5),yy-6)}
     if(stun)txt('STUNNED',B.x,B.y-10*B.s-12,6,'#ffd23f')}
+  if(queen)drawQueen();
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
   // a rescued ship spinning down to dock beside you
   if(freed){const k=(performance.now()-freed.t0)/1000;cx.save();cx.translate(Math.round(freed.x),Math.round(freed.y));cx.rotate(k*9);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
@@ -1676,7 +1731,7 @@ function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)
   if(state==='over')return S('#4a4862','#7a1530',.1+.1*Math.sin(q*1.5),'#f4f1ff','#7a1530');
   if(state==='play'||state==='clear'){
     if(frozen)return S('#a8f0ff','#4fc1ff',.3+.3*Math.sin(q*6),'#0b2a4a','#a8f0ff');
-    if(boss&&!boss.dying)return S(mix('#4a0a1a','#ff2a3a',pulse),mix('#ff2a3a','#4a0a1a',pulse),pulse,'#ffe0e0','#ff2a3a');
+    if((boss&&!boss.dying)||(queen&&!queen.dying))return S(mix('#4a0a1a','#ff2a3a',pulse),mix('#ff2a3a','#4a0a1a',pulse),pulse,'#ffe0e0','#ff2a3a');
     if(song.solo&&soloAt(mbeat)){const h=(q*140)%360;return S('hsl('+h+',90%,65%)','hsl('+((h+140)%360)+',90%,65%)',pulse,'#14062e','#ff4fd8')}
     if(warp>1.5)return S('#ffffff','#4fc1ff',.8,'#0b2a4a','#a8f0ff')}
   return S(song.c1,song.c2,pulse,'#1b0f3d',song.c1)}
@@ -1808,7 +1863,7 @@ function endBoot(){if(state!=='boot')return;stopIntroSong();
   unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 // after the new game's tutorial (cleared or quit), the cassette deck is handed over, then Neon Drive
 function ngGift(){ngFlow=false;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));stopFile(true);playing=false;hyper=null;warp=1;paused=false;
-  clr=null;boss=null;cap=null;en=[];eb=[];shots=[];parts=[];pops=[];px=120;py=296;unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
+  clr=null;boss=null;queen=null;cap=null;en=[];eb=[];shots=[];parts=[];pops=[];px=120;py=296;unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
   if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
@@ -1978,7 +2033,7 @@ function togglePause(){if(state!=='play'||!ac||dying)return;
   if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume().then(()=>{if(!paused)tapeStart()});if(ac.state==='running')tapeStart()}
 function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();ngGift();return}const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
-  playing=false;stopFile(false);boss=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
+  playing=false;stopFile(false);boss=null;queen=null;cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
