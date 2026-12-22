@@ -1057,9 +1057,9 @@ function lbInput(a){
   if(lbView){if(a==='left'||a==='right'){lbView.tab=(lbView.tab+(a==='right'?1:-1)+3)%3;lbFetch(lbView.track,LB_TABS[lbView.tab]);menuBlip();return true}
     if(a==='fire'||a==='back'){lbView=null;menuBlip();return true}return true}
   return false}
-const LB_BTN={x:84,y:233,w:72,h:13};
+const LB_BTN={x:74,y:233,w:92,h:14};
 const lbBtnHit=(x,y)=>x>=LB_BTN.x&&x<=LB_BTN.x+LB_BTN.w&&y>=LB_BTN.y&&y<=LB_BTN.y+LB_BTN.h;
-function drawLbBtn(){const t=performance.now()/1000;cx.fillStyle='#0c0724cc';rrect(LB_BTN.x,LB_BTN.y,LB_BTN.w,LB_BTN.h,3);cx.fill();cx.strokeStyle='#ffd23f';cx.globalAlpha=.6+.3*Math.sin(t*3);cx.lineWidth=1;rrect(LB_BTN.x+.5,LB_BTN.y+.5,LB_BTN.w-1,LB_BTN.h-1,3);cx.stroke();cx.globalAlpha=1;txt('TOP 10',120,LB_BTN.y+7,6,'#ffd23f')}
+function drawLbBtn(){const t=performance.now()/1000;cx.fillStyle='#0c0724cc';rrect(LB_BTN.x,LB_BTN.y,LB_BTN.w,LB_BTN.h,3);cx.fill();cx.strokeStyle='#ffd23f';cx.globalAlpha=.6+.3*Math.sin(t*3);cx.lineWidth=1;rrect(LB_BTN.x+.5,LB_BTN.y+.5,LB_BTN.w-1,LB_BTN.h-1,3);cx.stroke();cx.globalAlpha=1;txt('LEADERBOARD',120,LB_BTN.y+Math.round((LB_BTN.h+6)/2),6,'#ffd23f')} // text sits on its baseline: (box height + text size) / 2 centres it
 function drawLB(){
   if(lbView){const V=lbView,S=SONGS.find(x=>x.id===V.track)||song,b=LB_TABS[V.tab],c=lbCache[V.track+'|'+b],t=(performance.now()-V.t0)/1000;
     cx.globalAlpha=Math.min(1,t/.15);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1;
