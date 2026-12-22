@@ -1168,7 +1168,7 @@ function update(dt){
     else if(e.st==='dive'&&e.dv==='kami'){const u=(beat-e.b0)/2; // straight plunge at where you were
       if(u>=1){e.st='ret';e.b0+=2;e.rx=e.x}
       else{const h=Math.min(1,u*4);e.x=e.sx+(e.tx-e.sx)*u;e.y=e.sy-14*Math.sin(h*Math.PI)+(350-e.sy)*Math.max(0,(u-.25)/.75)**2}}
-    else if(e.st==='dive'&&e.dv==='loop'){const u=(beat-e.b0)/4,BY=272; // swoop down, loop-the-loop over you on the last beat, then fly back up
+    else if(e.st==='dive'&&e.dv==='loop'){const u=(beat-e.b0)/4,BY=py; // swoop down through your lane, loop-the-loop and come back through it on the last beat, then fly back up
       if(u>=1){e.st='ret';e.b0+=4;e.rx=e.x;e.ry=e.y}
       else if(u<.75){const k=u/.75;e.x=e.sx+(e.tx-e.sx)*k+Math.sin(k*Math.PI)*34*e.dir;e.y=e.sy+(BY-e.sy)*k*k-24*Math.sin(Math.min(k*3,1)*Math.PI)}
       else{const a=(u-.75)/.25*Math.PI*2;e.x=e.tx-Math.sin(a)*26*e.dir;e.y=BY-26+Math.cos(a)*26}}
