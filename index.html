@@ -365,7 +365,9 @@ if(hi>(HI.neon||0))HI.neon=hi;
 const hiOf=id=>HI[id]||0;
 function sched(){if(song.file)return;while(nextT<ac.currentTime+.12){
   if(step%16===0&&pendBpm){bpm=pendBpm;pendBpm=0;segs.push({b:step/4,t:nextT,bpm})}
-  if(!(tut&&(!tut.music||step<tut.musicStep)))song.play(step,nextT,60/bpm/4,level);nextT+=60/bpm/4;step++}}
+  if(!tut)song.play(step,nextT,60/bpm/4,level);else if(tut.music&&step>=tut.musicStep)tutDrums(step,nextT);nextT+=60/bpm/4;step++}}
+// the tutorial plays just Neon Drive's drum kit
+function tutDrums(s,t){const i=s%16;if(i%4===0)kick(t);if(i===4||i===12)snare(t);if(i%2===0)noise(t,7000,.12,.035)}
 let onLoaded=null,fileSrc=null,fileGain=null,want=null,songT0=0;
 function loadFile(x){if(!x.file||x.req)return;x.req=1;
   try{fetch(x.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{x.bytes=b;decodeFile(x)}).catch(()=>x.err=true)}catch(e){x.err=true}}
