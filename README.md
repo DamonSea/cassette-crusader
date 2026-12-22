@@ -8,6 +8,12 @@ The empire's insect armada has invaded Super Earth. Pick a cassette, find the rh
 
 It runs in one HTML file with no installs, on desktop, phone or controller.
 
+<p align="center">
+  <img src="media/title.gif" width="250" alt="Arcade power-on and the cartridge title screen">
+  <img src="media/gameplay.gif" width="250" alt="Firing on the beat at a swarm in formation">
+  <img src="media/cassette.gif" width="250" alt="Flipping through cassettes on the track select">
+</p>
+
 ## Highlights
 
 **Rhythm meets arcade.** Bugs swoop in, lock into formation and dive at you, all in time with the music. Skipping a beat costs nothing, but a badly timed shot breaks your combo.
@@ -27,6 +33,12 @@ It runs in one HTML file with no installs, on desktop, phone or controller.
 **A full arcade presentation.** The cabinet powers on like an old CRT, the title screen is a pixel-art game cartridge, and pausing brings up a real tape deck with stop, play and rewind. There are also 10 screen filters, from CRT to Game Boy to VHS, and 7 cabinet colors.
 
 **Learn by playing.** New Game opens with a story intro and a hands-on tutorial that teaches one mechanic at a time, from your first move to the twin fighter.
+
+<p align="center">
+  <img src="media/boss.gif" width="250" alt="Hyperdrive into a skull boss fight and its tractor beam">
+  <img src="media/laser.gif" width="250" alt="Chaining a combo into the Super Laser">
+  <img src="media/gameover.gif" width="250" alt="GAME OVER slams in and the tally stamps down">
+</p>
 
 ## The tapes
 
