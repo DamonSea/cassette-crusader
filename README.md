@@ -25,6 +25,8 @@ A Perfect shot (within 55 ms of the beat) fires twin piercing shots, a Great sho
 ### Formations
 Every stage the swarm flies in and assembles into a new shape: the classic grid, a chevron, a diamond, waves, a downward arrow, rings, a giant cassette tape, a huge pixel-art Space Invader, a star, a spiral and a checkerboard. Each stage also has its own entrance: a swoop from the sides, rain sweeping across, a spiral, a conga line doing loop-de-loops, a burst from a single point, or two streams crisscrossing from the top corners.
 
+Every tape tours the formations in its own order and has its own favourite entrances: Pixel Overture opens with the Space Invader, Mothership Strut with waves looping in, Liquid Velocity with an arrow raining down. The difficulty stars on each cassette are real too. Neon Drive plays a stage easier than its number, while the higher-rated tapes play a stage or more harder, with faster enemy bullets and more shooting and diving.
+
 ### Skull bosses
 Every third stage brings in a skull boss: the Skull Ship, Skull King, Demon Skull and Ghost Skull, in that order. Its jaw snaps to the beat. When the red outline flashes under it, move. If the tractor beam catches you, land 4 Perfect shots in a row to break free and stun it. Every skull after the first is tougher: it's bigger, its tractor beam is wider, it brings a bigger escort (more flies, then a row of bees, then green bosses), and breaking free takes one more Perfect each time.
 
