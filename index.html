@@ -454,7 +454,7 @@ const TUT=[
   {id:'lives',at:[6,214],reveal:'lives',title:'THESE ARE YOUR LIVES',text:['GET HIT AND YOU LOSE ONE'],beats:8,point:[24,300]},
   {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
   {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
-  {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','KEEP YOUR COMBO GOING'],items:[['FIRE THE LASER',()=>tut.laser]],point:[222,269,'r'],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
+  {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','HERE ARE 28, LAND THE LAST 4'],items:[['FIRE THE LASER',()=>tut.laser]],point:[222,269,'r'],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
   {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
   {id:'skull',at:[22,100],title:'THIS IS A SKULL',text:['SKULLS TAKE A BEATING','AND FIRE A TRACTOR BEAM'],beats:8,spawn:()=>tutSkull()},
   {id:'beam',at:[22,170],title:'THE TRACTOR BEAM',text:['STEP INTO THE BEAM'],items:[['GET CAUGHT',()=>tut.caught]]},
@@ -480,6 +480,8 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.l=1;if(mv>0)tut.r=1} // ticks the moment you press
   if(S.refill&&!en.length&&!tut.laser)S.spawn();
   if(cap)tut.caught=true;
+  // the laser lesson tops your combo up to 28 (and again after a slip), so you only land the last 4
+  if(S.id==='combo'&&!tut.laser&&!laser){const n=combo%LASER_AT;if(n<LASER_AT-4){tut.fillAcc=(tut.fillAcc||0)+dt*40;const k=Math.min(LASER_AT-4-n,Math.floor(tut.fillAcc));if(k>0){combo+=k;tut.fillAcc-=k;if(Math.floor(combo/4)!==Math.floor((combo-k)/4))sfx(t=>tone(t,72+Math.floor(combo/4),'square',.025,.04,4000))}}else tut.fillAcc=0}
   // while learning about the beam it holds you three quarters of the way up instead of taking you
   if(cap&&['beam','safe','break'].includes(S.id))cap.b0=Math.max(cap.b0,beat-6);
   (S.items||[]).forEach(([l,f],j)=>{if(f()&&!tut.ticks[j]){tut.ticks[j]=1;sfx(t=>{tone(t,84,'square',.05,.06,5000);tone(t+.06,91,'square',.05,.1,5000)})}});
