@@ -1003,12 +1003,18 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying,
   cx.save();cx.translate(X+sh,Y+(hurt?-2:0));
   const P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
-  const flap=Math.sin(beat*Math.PI*2)*2;
-  // wings: four veined, see-through wings beating on the beat
-  for(const d of[-1,1]){const W=(x,y,w,h,c)=>P(d<0?-x-w:x,y,w,h,c);
-    cx.globalAlpha=.45;W(9,-17+flap,10,2,'#e2dbff');W(9,-15+flap,20,3,'#c4b6ff');W(11,-12+flap,25,3,'#b9a8ff');W(14,-9+flap,22,2,'#a996f5');W(18,-7+flap,14,2,'#a996f5');
-    W(9,-4-flap,16,2,'#9c86ec');W(10,-2-flap,19,2,'#8f7ae0');W(13,0-flap,15,2,'#8f7ae0');W(17,2-flap,8,1,'#7a66d0');
-    cx.globalAlpha=.7;W(10,-13+flap,22,1,'#efeaff');W(10,-1-flap,15,1,'#d6ccff');cx.globalAlpha=1}
+  // wings: each one is a real wing shape, hinged at her shoulder and swung through the stroke (two beats a beat, a frantic buzz while she lays, limp when dying).
+  // drawn pixel by pixel in rows so they stay crisp, with a lighter rim, a vein down the middle and a faint afterimage of the stroke
+  const wspd=dead?.5:laying?5:2,ph=(dead?now/700:beat*wspd)*Math.PI*2;
+  const wing=(rx,ry,L,Wd,th,sc,cols,al)=>{const ct=Math.cos(th),st=Math.sin(th),R=Math.ceil(L)+2;cx.globalAlpha=al;
+    for(let y=-R;y<=R;y++){let x0=-1,c0=-1;for(let x=0;x<=R+1;x++){let c=-1;if(x<=R){const u=(x*ct+y*st)/sc,v=-x*st+y*ct;
+        if(u>0&&u<L){const h=Wd*Math.pow(Math.sin(Math.PI*Math.pow(u/L,1.3)),.85);if(Math.abs(v)<h){const q=Math.abs(v)/h;c=q>.7?1:(Math.abs(v)<.55&&u>3&&u<L-3?2:0)}}}
+      if(c!==c0){if(c0>=0)for(const d of[-1,1])P(d>0?rx+x0:-rx-x,ry+y,x-x0,1,cols[c0]);x0=x;c0=c}}}cx.globalAlpha=1};
+  const FW=['#b9a8ff','#e6e0ff','#8f7ae0'],HW=['#9580ea','#cfc4ff','#6f5bc8'];
+  const tf=-.35-.6*Math.sin(ph),th=-.05-.45*Math.sin(ph-.9),sf=1-.22*Math.abs(Math.sin(ph)),sh2=1-.22*Math.abs(Math.sin(ph-.9));
+  wing(5,-3,18,4.5,th,sh2,HW,.5);
+  if(!dead)wing(6,-8,26,5.5,-.35-.6*Math.sin(ph-.55),1-.22*Math.abs(Math.sin(ph-.55)),FW,.16);
+  wing(6,-8,26,5.5,tf,sf,FW,.55);
   // the egg sac: a big striped amber abdomen that squeezes as she lays
   const ary=13-Math.round(sq*2),arx=12+Math.round(sq*1.5),ay=13+Math.round(sq);
   ell(0,ay,arx+1,ary+1,'#2a1a08');ell(0,ay,arx,ary,hurt?'#ffffff':'#e8a83c');
