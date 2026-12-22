@@ -16,7 +16,7 @@ It runs in one HTML file with no installs, on desktop, phone or controller.
 
 ## Highlights
 
-**Rhythm meets arcade.** Bugs swoop in, lock into formation and dive at you, all in time with the music. Skipping a beat costs nothing, but a badly timed shot breaks your combo.
+**Rhythm meets arcade.** Bugs swoop in, lock into formation and dive at you, all in time with the music. Bees zigzag down, red bugs hop toward you one beat at a time, and green bosses dive with escorts. Skipping a beat costs nothing, but a badly timed shot breaks your combo.
 
 **Ten tapes, ten ways to play.** Every cassette has its own song, tempo, formation order and difficulty. The gentle synthwave of Neon Drive opens the game, and Liquid Velocity's drum and bass climbs to 200 BPM.
 
