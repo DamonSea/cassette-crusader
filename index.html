@@ -905,7 +905,9 @@ function onBeat(b){
 
 /* in-game modifier menu (title / game-over screens): up/down to move, fire to toggle, back to close */
 let modMenu=null;
-const MM_ROWS=()=>['blind'].concat(MOD_LIST),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
+// mods menu order: Tutorial first, then easiest to hardest by multiplier (ties in rough order of difficulty), Endless last
+const MOD_EASE=['quake','surf','mirror','closeup','nogreat','infest','armor','double','fragile','avalanche','silent','blind','onelife'];
+const MM_ROWS=()=>['tutorial'].concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless').sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
 const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
 function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square',.05,.06,2400))}
