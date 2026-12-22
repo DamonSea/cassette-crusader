@@ -1019,14 +1019,6 @@ function hiveBreak(){const Q=queen,m=mult(),pts=award(3000*m);Q.ph=2;Q.max2=Math
   sfx(x=>{noise(x,400,.5,.9);tone(x,44,'sawtooth',.15,.6,900);tone(x+.2,70,'sawtooth',.12,.9,2400);tone(x+.45,66,'sawtooth',.1,.8,2000)});rumble(1,.8,600)}
 function killQueen(){const Q=queen,m=mult(),pts=award(5000*m);Q.dying=.01;Q.eggs=[];pop('QUEEN DOWN +'+pts,120,130,'#ff6ad5');
   en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];sfx(x=>{tone(x,72,'sawtooth',.12,.3,2000);tone(x+.15,60,'sawtooth',.12,.5,1500)})}
-// the Queen's crown: a gold band with three points tipped in pearls, a ruby in the middle and two sapphires, outlined so it reads against her head
-const CROWN=[[-8,-3,16,3],[-8,-4,4,1],[-8,-5,3,1],[-8,-6,2,1],[-8,-7,1,1],[4,-4,4,1],[5,-5,3,1],[6,-6,2,1],[7,-7,1,1],[-2,-4,4,1],[-2,-5,4,1],[-2,-6,4,1],[-1,-9,2,3]];
-function drawCrown(){const F=(c,dx,dy)=>{cx.fillStyle=c;for(const[x,y,w,h]of CROWN)cx.fillRect(x+dx,y+dy,w,h)};
-  F('#4a2e02',-1,0);F('#4a2e02',1,0);F('#4a2e02',0,-1);F('#4a2e02',0,1);F('#ffd23f',0,0);
-  const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
-  R(-8,-1,16,1,'#c99a1a');R(-8,-3,16,1,'#ffe88a');R(-6,-6,1,2,'#d9a820');R(6,-6,1,2,'#d9a820');R(0,-8,1,4,'#d9a820');
-  R(-10,-9,2,2,'#4a2e02');R(-9,-9,1,1,'#fff6d0');R(-9,-8,1,1,'#e8dcb0');R(8,-9,2,2,'#4a2e02');R(8,-9,1,1,'#fff6d0');R(8,-8,1,1,'#e8dcb0');R(-1,-11,2,2,'#fff6d0');R(0,-10,1,1,'#e8dcb0');
-  R(-1,-2,2,2,'#ff3a4a');R(-1,-2,1,1,'#ffb0b8');R(-5,-2,1,1,'#4ab0ff');R(4,-2,1,1,'#4ab0ff')}
 function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&&Q.ph===1,X=Math.round(Q.x),Y=Math.round(Q.y),bp=((beat%1)+1)%1,bi=((Math.floor(beat)%4)+4)%4;
   // eggs: pale, pulsing faster as they get close to hatching
   for(const g of Q.eggs){const u=Math.min(1,(beat-g.b0)/6),w=Math.sin(beat*Math.PI*(1+u*3))*u;cx.fillStyle='#3a2a10';cx.fillRect(Math.round(g.cx-4),Math.round(g.cy-5+w),8,10);cx.fillStyle=u>.7?'#fff08a':'#f6e7c8';cx.fillRect(Math.round(g.cx-3),Math.round(g.cy-4+w),6,8);cx.fillRect(Math.round(g.cx-2),Math.round(g.cy-5+w),4,10);
@@ -1079,7 +1071,7 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&
   const ab=Math.round(Math.sin(beat*Math.PI)*1.5);P(-5,-19,1,2,'#0f2a1c');P(-7,-21+ab,2,1,'#0f2a1c');P(-9,-23+ab,2,2,'#0f2a1c');P(-10,-24+ab,2,1,'#ffd23f');
   P(4,-19,1,2,'#0f2a1c');P(5,-21+ab,2,1,'#0f2a1c');P(7,-23+ab,2,2,'#0f2a1c');P(8,-24+ab,2,1,'#ffd23f');
   // crown, tilted when she's furious
-  if(!P2){cx.save();cx.translate(0,-17);if(mad)cx.rotate(-.18);drawCrown();cx.restore()}
+  const ct=mad?1:0;if(!P2){P(-7,-21+ct,14,3,'#c99a1a');P(-7,-22+ct,14,2,'#ffd23f');P(-7,-25+ct,2,3,'#ffd23f');P(-1,-27,2,5,'#ffd23f');P(5,-25-ct,2,3,'#ffd23f');P(-1,-21+ct,2,2,'#ff3a4a');P(0,-28,1,1,'#fff6c0')}
   else if(Math.floor(now/120)%3===0){P(-11,-22,2,2,'#ffffff88');P(9,-23,2,2,'#ffffff88')} // steam puffing off her head
   // eyes: big compound eyes with a heavy, smug lid
   for(const d of[-1,1]){const ex=d*4-(d<0?3:0);P(ex-1,-14,5,5,'#0f0f14');
@@ -1095,7 +1087,7 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&
   cx.restore();
   if(warn){txt('!',X,Y-30,10,Math.floor(beat*8)%2?'#ff3a4a':'#ffd23f')}
   // her crown, knocked off when the hive breaks, tumbling away
-  if(Q.crown){const C=Q.crown;cx.save();cx.translate(Math.round(C.x),Math.round(C.y));cx.rotate(C.r);drawCrown();cx.restore()}
+  if(Q.crown){const C=Q.crown;cx.save();cx.translate(C.x,C.y);cx.rotate(C.r);cx.fillStyle='#c99a1a';cx.fillRect(-7,1,14,3);cx.fillStyle='#ffd23f';cx.fillRect(-7,-1,14,2);cx.fillRect(-7,-4,2,3);cx.fillRect(-1,-6,2,5);cx.fillRect(5,-4,2,3);cx.fillStyle='#ff3a4a';cx.fillRect(-1,1,2,2);cx.restore()}
   if(!Q.dying){const mx=P2?Q.max2:Q.max,v=Math.max(0,Q.hp)/mx;Q.lag=Q.lag==null||Q.lag<v?v:Math.max(v,Q.lag-.004);const by=25+(hk>.5?1:0);
     cx.fillStyle='#ffffff22';cx.fillRect(70,by,100,3);cx.fillStyle='#ffffff';cx.fillRect(70,by,Math.round(100*Q.lag),3);cx.fillStyle=hk>.5?'#ffffff':P2?'#ff3a4a':'#ff6ad5';cx.fillRect(70,by,Math.round(100*v),3)}}
 function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
