@@ -1496,7 +1496,7 @@ function draw(){
       if(r>3){if(Math.floor(mbeat)%2===0)txt('GET READY',120,206,8,'#f4f1ff')}else txt(String(Math.max(1,Math.ceil(r))),120,206,8,'#f4f1ff')}
     else if(stageB===leadSpawnB){if(beat<stageB+1)txt('GO!',120,206,8,'#f4f1ff')}
     else if(tut){}
-    else if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt(isFinal()?'FINAL BOSS':'WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else if(chal){if(Math.floor(beat*2)%2===0){txt('CHALLENGING',120,146,12,'#3fe0d0');txt('STAGE',120,164,12,'#3fe0d0')}txt('THEY WON\'T SHOOT BACK',120,224,5,'#b9b0e6');txt('HIT ALL '+chal.total+' FOR A PERFECT',120,234,5,'#b9b0e6')}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
+    else if(beat>=stageB-.01&&beat<stageB+4){if(boss){if(Math.floor(beat*2)%2===0)txt(isFinal()?'FINAL BOSS':'WARNING',120,150,12,'#ff5a4e');txt(boss.kind.name,120,168,8,song.c2)}else if(chal){if(Math.floor(beat*2)%2===0){txt('CHALLENGING',120,146,12,'#3fe0d0');txt('STAGE',120,164,12,'#3fe0d0')}txt('GET ALL '+chal.total+'!',120,228,9,'#ffd23f')}else txt('STAGE '+level,120,170,10,'#ffd23f');txt(song.file?'SONG '+fmt(Math.max(0,song.len-(ac.currentTime-songT0)))+' LEFT':bpm+' BPM',120,186,7,'#3fe0d0');
       const n=4-Math.floor(beat-stageB);txt(n>1?String(n-1):'GO!',120,206,8,'#f4f1ff')}
     if(clearB>=0&&(!hyper||hyperK()<.2))txt('STAGE CLEAR',120,170,10,'#ffd23f');
     drawHyper();
