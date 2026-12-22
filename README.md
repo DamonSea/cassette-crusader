@@ -110,3 +110,7 @@ Then open http://localhost:8000.
 ## Sound credits
 
 - GAME OVER hit: "8-bit damage" by antikore, from [freesound.org](https://freesound.org/s/457195/)
+
+## Dev unlock
+
+Type UNLOCK on any menu (or tap the marquee 7 times fast) to open every tape for testing. Do it again to turn it off. It only lives in that browser and leaves your real unlocks alone.
