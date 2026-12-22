@@ -576,6 +576,8 @@ function start(){runT0=performance.now();kills={bee:0,fly:0,boss:0};st('sb_save'
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
+// some unlocks also want the clear played with mods worth at least this much (Swarm Song opens the Bonus Tracks)
+const REQ_MULT={swarm:1.3};
 const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
 let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false,ngFlow=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
@@ -587,7 +589,7 @@ const songById=id=>SONGS.find(x=>x.id===id);
 const needName=n=>n&&isUnlocked(n)?n.name:'?????';
 function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
   const s0=songById(id);if(s0&&s0.file&&RANKS.indexOf(r)<RANKS.indexOf('A'))return; // Arcade tracks: any Song Clear (the final skull) unlocks the next
-  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k)}}
+  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)&&multOf(runMods)>=(REQ_MULT[k]||1)-1e-9){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k)}}
 function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
 let lockShake=-1e9;
 // the empty slot shown in place of a locked tape
@@ -605,7 +607,8 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   const pre=need&&need.file?'GET AN A ON ':'BEAT ',nm=needName(need).toUpperCase(),suf=' TO UNLOCK',sz=6;
   cx.font=sz+'px "Press Start 2P",monospace';const mw=t=>cx.measureText(t).width;
   const row=(segs,y)=>{let x=lx-segs.reduce((a,[t])=>a+mw(t),0)/2;for(const[t,c]of segs){txt(t,x,y,sz,c,'left');x+=mw(t)}};
-  if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
+  const RM=REQ_MULT[song.id];if(RM){row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([['WITH ','#b9b0e6'],[multStr(RM)+' MODS','#ffd23f'],[suf,'#b9b0e6']],Y+88)}
+  else if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
   else{row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([[suf.trim(),'#b9b0e6']],Y+88)}
   cx.restore()}
 const SHELVES=['CAMPAIGN','BONUS TRACKS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
@@ -622,7 +625,7 @@ function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=pe
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${(n=>(n&&n.file?'Get an A on ':'Beat ')+needName(n)+' to unlock')(songById(UNLOCK_REQ[x.id]))}</span><em></em>`}</div>`+
+  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${(n=>(n&&n.file?'Get an A on ':'Beat ')+needName(n)+(REQ_MULT[x.id]?' with '+multStr(REQ_MULT[x.id])+' mods':'')+' to unlock')(songById(UNLOCK_REQ[x.id]))}</span><em></em>`}</div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
