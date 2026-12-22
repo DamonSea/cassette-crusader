@@ -570,28 +570,47 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){state=v;if(v!=='play')tut=null;if(v==='over')overSel=0;if(v!=='play')laser=null;if(v==='title'){chal=null;dropCas=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){runT0=performance.now();kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){runT0=performance.now();endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
-// some unlocks also want the clear played with mods worth at least this much (Swarm Song opens the Bonus Tracks)
-const REQ_MULT={swarm:1.3};
+/* Bonus Track unlocks: each one is its own challenge.
+   after: clearing any of these tracks counts; mult: with mods worth at least this much; noDeath: without losing a life;
+   endless: survive this many seconds of Endless on any Campaign track */
+const UNLOCK_COND={swarm:{after:['neon'],mult:1.3},moon:{after:['swarm'],noDeath:true},primate:{endless:300},final:{after:['moon','primate'],mult:1.5}};
+const REQ_MULT={swarm:1.3,final:1.5};
+let endT=0,endBest=+(st('sb_endbest')||0)||0;
 const multNum=m=>multStr(m).slice(1); // 1.3 rather than ×1.3
 const curMult=()=>multOf(selMods.concat(guides?[]:['blind'])); // what the selected mods (and Flying Blind) are worth right now
-const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
+const UNLOCK_REQ={funk:'neon',chip:'funk',dnb:'chip',solo:'dnb'},RANKS='CBAS'; // the Campaign ladder: any Song Clear unlocks the next
 let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false,ngFlow=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
 // saves from before Swarm Song needed Neon Drive keep it if they'd already played
 if(!unlocked.includes('swarm')&&(unlocked.length||Object.keys(bestRank).length)){unlocked.push('swarm');st('sb_unl',JSON.stringify(unlocked))}
-const isUnlocked=x=>!UNLOCK_REQ[x.id]||unlocked.includes(x.id);
+const isUnlocked=x=>!(UNLOCK_REQ[x.id]||UNLOCK_COND[x.id])||unlocked.includes(x.id);
 const songById=id=>SONGS.find(x=>x.id===id);
 // a track you still have to unlock stays a mystery, even when it's the one you need to beat
 const needName=n=>n&&isUnlocked(n)?n.name:'?????';
 function recordRank(id,r){if(!bestRank[id]||RANKS.indexOf(r)>RANKS.indexOf(bestRank[id])){bestRank[id]=r;st('sb_rank',JSON.stringify(bestRank))}
-  const s0=songById(id);if(s0&&s0.file&&RANKS.indexOf(r)<RANKS.indexOf('A'))return; // Arcade tracks: any Song Clear (the final skull) unlocks the next
-  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id&&!unlocked.includes(k)&&multOf(runMods)>=(REQ_MULT[k]||1)-1e-9){unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k)}}
+  for(const k in UNLOCK_REQ)if(UNLOCK_REQ[k]===id)unlockTrack(k);
+  for(const k in UNLOCK_COND){const c=UNLOCK_COND[k];if(c.after&&c.after.includes(id)&&(!c.mult||multOf(runMods)>=c.mult-1e-9)&&(!c.noDeath||deaths===0))unlockTrack(k)}}
+function unlockTrack(k){if(unlocked.includes(k))return false;unlocked.push(k);st('sb_unl',JSON.stringify(unlocked));pendQ.push(k);return true}
+// Endless survival: counts while you play Endless on a Campaign track, unlocks on the spot, shows its screen back at the cassette select
+function updEndless(dt){if(state!=='play'||paused||!hasMod('endless')||song.file||tut)return;endT+=dt;
+  if(endT>endBest+1){endBest=endT;st('sb_endbest',String(Math.floor(endBest)))}
+  for(const k in UNLOCK_COND){const c=UNLOCK_COND[k];if(c.endless&&endT>=c.endless&&unlockTrack(k)){pop('NEW TRACK UNLOCKED!',120,170,'#ffd23f');sfx(t=>[72,76,79,84].forEach((m,i)=>tone(t+i*.08,m,'square',.06,.12,5000)))}}}
+const mmss=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+/* what a locked slot asks of you: lines of [text, highlighted?] pieces, plus an optional progress line */
+function lockInfo(id){const D=0,Y=1,nm=k=>needName(songById(k)),c=UNLOCK_COND[id];
+  if(!c){const need=songById(UNLOCK_REQ[id]),n=needName(need);return{lines:('BEAT '+n+' TO UNLOCK').length<=26?[[['BEAT ',D],[n,Y],[' TO UNLOCK',D]]]:[[['BEAT ',D],[n,Y]],[['TO UNLOCK',D]]]}}
+  const mulStat=m=>{const cm=curMult(),ok=cm>=m-1e-9;return{t:(ok?'CONDITION MET: ':'CONDITION NOT MET: ')+multNum(cm),ok}};
+  if(id==='swarm')return{lines:[[['BEAT ',D],[nm('neon'),Y]],[['WITH A MULTIPLIER OF ',D],[multNum(c.mult),Y]],[['TO UNLOCK',D]]],stat:mulStat(c.mult)};
+  if(c.noDeath)return{lines:[[['CLEAR ',D],[nm(c.after[0]),Y]],[['WITHOUT LOSING A LIFE',D]],[['TO UNLOCK',D]]]};
+  if(c.endless)return{lines:[[['SURVIVE ',D],[mmss(c.endless),Y],[' OF ',D],['Endless',Y]],[['ON ANY CAMPAIGN TRACK',D]],[['TO UNLOCK',D]]],stat:{t:'BEST: '+mmss(endBest)+' / '+mmss(c.endless),ok:endBest>=c.endless}};
+  return{lines:[[['CLEAR ',D],[nm(c.after[0]),Y],[' OR',D]],[[nm(c.after[1]),Y],[' WITH A',D]],[['MULTIPLIER OF ',D],[multNum(c.mult),Y]]],stat:mulStat(c.mult)}}
+const lockText=id=>{const L=lockInfo(id),t=L.lines.map(l=>l.map(([w,h])=>h?w:w.toLowerCase()).join('')).join(' ');return t[0].toUpperCase()+t.slice(1)+(L.stat?' ('+L.stat.t.toLowerCase()+')':'')};
 function lockedBuzz(){sfx(t=>{tone(t,40,'square',.08,.12,700);tone(t+.1,36,'square',.08,.16,600)});lockShake=performance.now()}
 let lockShake=-1e9;
 // the empty slot shown in place of a locked tape
@@ -605,15 +624,11 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   // padlock
   const lx=X+Wd/2,ly=Y+26;cx.strokeStyle='#8a80c0';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly-3,5,Math.PI,0);cx.stroke();cx.fillStyle='#8a80c0';cx.fillRect(lx-7,ly-3,14,11);cx.fillStyle='#0b0726';cx.fillRect(lx-1,ly,2,4);
   txt('LOCKED',lx,Y+52,8,'#b9b0e6');
-  // short and to the point: BEAT <TRACK> TO UNLOCK, with the track name highlighted (one line if it fits, else two)
-  const pre=need&&need.file?'GET AN A ON ':'BEAT ',nm=needName(need).toUpperCase(),suf=' TO UNLOCK',sz=6;
-  cx.font=sz+'px "Press Start 2P",monospace';const mw=t=>cx.measureText(t).width;
-  const row=(segs,y)=>{let x=lx-segs.reduce((a,[t])=>a+mw(t),0)/2;for(const[t,c]of segs){txt(t,x,y,sz,c,'left');x+=mw(t)}};
-  const RM=REQ_MULT[song.id];if(RM){row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+70);row([['WITH A MULTIPLIER OF ','#b9b0e6'],[multNum(RM),'#ffd23f']],Y+81);row([[suf.trim(),'#b9b0e6']],Y+92);
-    // how your current mods measure up
-    const cm=curMult(),ok=cm>=RM-1e-9;txt((ok?'CONDITION MET: ':'CONDITION NOT MET: ')+multNum(cm),lx,Y+105,5,ok?'#58d68d':'#ff5a4e')}
-  else if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
-  else{row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([[suf.trim(),'#b9b0e6']],Y+88)}
+  // what it takes, with the names and numbers highlighted (names of tracks you haven't unlocked stay ?????)
+  const sz=6,L=lockInfo(song.id);cx.font=sz+'px "Press Start 2P",monospace';const mw=t=>cx.measureText(t).width;
+  const row=(segs,y)=>{let x=lx-segs.reduce((a,[t])=>a+mw(t.toUpperCase()),0)/2;for(const[t0,hl]of segs){const t=t0.toUpperCase();txt(t,x,y,sz,hl?'#ffd23f':'#b9b0e6','left');x+=mw(t)}};
+  const y0=Y+[81,76,70][L.lines.length-1];L.lines.forEach((l,k)=>row(l,y0+k*11));
+  if(L.stat)txt(L.stat.t,lx,Y+105,5,L.stat.ok?'#58d68d':'#ff5a4e');
   cx.restore()}
 const SHELVES=['CAMPAIGN','BONUS TRACKS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
 let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
@@ -634,7 +649,7 @@ function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=pe
   if(preview){if(!ac)initAudio();if(ac.state==='suspended')ac.resume();startMusic(true)}}
 function renderTracks(){const x=song,dis=state==='play'?'disabled':'',tri=d=>`<svg viewBox="0 0 22 26" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   document.getElementById('tracks').innerHTML=`<button class="arr" data-d="-1" aria-label="Previous track" ${dis}>${tri('M18 3 L4 13 L18 23 Z')}</button>`+
-  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${(n=>(n&&n.file?'Get an A on ':'Beat ')+needName(n)+(REQ_MULT[x.id]?' with a multiplier of '+multNum(REQ_MULT[x.id])+' to unlock ('+(curMult()>=REQ_MULT[x.id]-1e-9?'condition met: ':'condition not met: ')+multNum(curMult())+')':' to unlock'))(songById(UNLOCK_REQ[x.id]))}</span><em></em>`}</div>`+
+  `<div class="card" style="--a:${isUnlocked(x)?x.c1:'#5a4f9a'}" aria-live="polite"><i class="shelves" role="group" aria-label="Shelf">${SHELVES.map((n,k)=>`<button data-shelf="${k}" aria-pressed="${k===shelfOf(x)}" ${dis}>${n[0]+n.slice(1).toLowerCase()}</button>`).join('')}</i>${isUnlocked(x)?`<b>${x.name}</b><span>${x.style} · ${x.note||x.bpm+' BPM start'}${bestRank[x.id]?' · best grade '+bestRank[x.id]:''}</span><em>${bestLabel()}<br>${hiOf(menuKey(x))}</em>`:`<b>🔒 Locked</b><span>${lockText(x.id)}</span><em></em>`}</div>`+
   `<button class="arr" data-d="1" aria-label="Next track" ${dis}>${tri('M4 3 L18 13 L4 23 Z')}</button>`}
 const bestLabel=()=>{const l=menuMods();return l.length?'best '+multStr(multOf(l)):'best'};
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
@@ -1056,7 +1071,7 @@ function update(dt){
   if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
-  quake*=Math.exp(-dt*4.5);tutUpd(dt);
+  quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
   if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
@@ -1323,7 +1338,7 @@ let outFromPause=false,outReel=0;
 function beginOutro(fromPause,reel){warp=1;outFromPause=!!fromPause;outReel=reel||0;outT=performance.now()-(fromPause?250:0);setState('outro')}
 function updOutro(){const t=(performance.now()-outT)/1000;if(t>=1.45)finishOutro()}
 function finishOutro(){clr=null;px=120;py=296;en=[];parts=[];pops=[];setState('title');fadeNext=true;
-  if(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){pick(k,false);fadeNext=false;startUnlock();return}}
+  if(pendQ.length){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock();return}}
   pick(sel,true);fadeNext=false;renderTracks()}
 function drawClear(fr){const t=(performance.now()-clr.t0)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3;
   if(py>-20){cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6))}
@@ -1741,7 +1756,7 @@ function startUnlock(){if(['play','insert','clear','outro','boot'].includes(stat
   stopFile(true);playing=false;modMenu=null;slideT=-1e9;if(song.file&&!song.buf){loadFile(song);decodeFile(song)}unl={t0:performance.now(),conf:[],ev:{},typed:0};setState('unlock');try{cv.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 function endUnlock(){if(state!=='unlock'||(performance.now()-unl.t0)<(unl.deck?2000:1200))return;
   if(unl.deck&&giftNeon){giftNeon=false;pendQ.unshift('neon')}
-  while(pendQ.length){const k=SONGS.findIndex(x=>x.id===pendQ.shift());if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
+  while(pendQ.length){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){unl=null;pick(k,false);fadeNext=false;startUnlock();return}}
   unl=null;setState('title');titleFade=performance.now();fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();
   // a new game goes straight from the Neon Drive unlock into the tutorial
   if(tutNext){tutNext=false;const k=SONGS.findIndex(x=>x.id==='neon');if(k>=0&&sel!==k)pick(k,false);if(!selMods.includes('tutorial')){selMods=selMods.concat('tutorial');st('sb_mods',JSON.stringify(selMods))}beginInsert()}}
