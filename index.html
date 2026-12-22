@@ -818,7 +818,11 @@ function drawComboTube(gy){if(state!=='play')return;const x=228,w=6,y1=gy-9,h=70
   let f=laser?1-laser.t/laser.len:n/LASER_AT;
   cx.fillStyle='#0b0726cc';cx.fillRect(x-1,y0-1,w+2,h+2);cx.fillStyle='#ffffff14';cx.fillRect(x,y0,w,h);
   const fh=Math.round(h*f),hot=!laser&&n>=LASER_AT-4&&Math.floor(performance.now()/110)%2;
-  cx.fillStyle=hot?'#ffffff':col;cx.fillRect(x,y1-fh,w,fh);
+  // one hit away: the next on-beat shot fires the laser, so the tube glows on the beat and says so
+  const ready=!laser&&n===LASER_AT-1;
+  if(ready){const p=.5+.5*pulse;cx.save();cx.shadowColor=col;cx.shadowBlur=(6+10*p)*sc;cx.fillStyle=col;cx.fillRect(x,y1-fh,w,fh);cx.restore();
+    cx.globalAlpha=.6+.4*p;txt('LASER READY!',x+w+1,y0-13,5,col,'right');cx.globalAlpha=1}
+  else{cx.fillStyle=hot?'#ffffff':col;cx.fillRect(x,y1-fh,w,fh)}
   if(fh>2){cx.fillStyle='#ffffff55';cx.fillRect(x,y1-fh,1,fh)}
   // notches where the multiplier steps up (8, 16, 24)
   for(let k=1;k<4;k++){const yy=Math.round(y1-h*k/4);cx.fillStyle=n>=k*8&&!laser?'#05031a':'#ffffff55';cx.fillRect(x-1,yy,w+2,1)}
