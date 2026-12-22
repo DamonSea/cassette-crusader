@@ -1004,8 +1004,9 @@ function updQueen(dt){const Q=queen;
       s.dead=1;Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff3a4a',4);sfx(x=>tone(x,48,'square',.07,.05,1600));if(Q.hp<=0){killQueen();return}continue}
     if(k<1||Math.abs(s.x-Q.x)>13||s.y<Q.y-20||s.y>Q.y+27)continue;
     s.dead=1;
-    if(Math.abs(s.x-Q.x)<6&&s.y>Q.y+6&&qOpen()){Q.hp-=s.p?2:1;Q.flash=.08;Q.hitT=performance.now();burst(s.x,s.y,'#ff6ad5',4);sfx(x=>tone(x,50,'square',.07,.05,1800));if(Q.hp<=0){hiveBreak();return}}
-    else{burst(s.x,s.y,'#a8f0ff',2);if(performance.now()-Q.ting>120){Q.ting=performance.now();sfx(x=>tone(x,100,'triangle',.03,.05,8000))}}}}
+    if(Math.abs(s.x-Q.x)<6&&s.y>Q.y+6&&qOpen()){const dmg=s.p?2:1;Q.hp-=dmg;Q.flash=.12;Q.hitT=performance.now();burst(s.x,s.y,'#ff6ad5',7);burst(s.x,s.y,'#ffffff',3);pop('-'+dmg,Q.x+(Math.random()-.5)*16,Q.y+4,s.p?'#ffd23f':'#ff9ae0');
+      sfx(x=>{tone(x,50,'square',.09,.06,1800);noise(x,1800,.08,.06);if(s.p)tone(x,62,'square',.05,.05,3000)});rumble(.25,.15,60);if(Q.hp<=0){hiveBreak();return}}
+    else{burst(s.x,s.y,'#a8f0ff',2);const n=performance.now();if(n-Q.ting>120){Q.ting=n;sfx(x=>tone(x,100,'triangle',.03,.05,8000))}if(n-(Q.blk||0)>900){Q.blk=n;pop('BLOCKED',s.x,s.y+6,'#7fb8d8')}}}}
 function queenLaser(x){const Q=queen;if(!Q||Q.dying||performance.now()-Q.hitT<180)return;
   if(Q.ph===2){if(beat<Q.p2b||Math.abs(x-Q.x)>10)return}else if(Math.abs(x-Q.x)>6||!qOpen())return;
   Q.hp-=1;Q.flash=.08;Q.hitT=performance.now();if(Q.hp<=0){if(Q.ph===2)killQueen();else hiveBreak()}}
@@ -1046,13 +1047,19 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&
   // the egg sac: a big striped amber abdomen that squeezes as she lays
   if(P2){P(-8,2,16,4,'#2a1a08');P(-7,3,14,3,'#a86a1e');P(-8,6,3,3,'#e8a83c');P(-3,6,2,4,'#e8a83c');P(2,6,3,2,'#e8a83c');P(5,6,2,4,'#a86a1e');
     const dr=(now/400)%1;P(-2,10+Math.round(dr*6),1,2,'#ffd27a');P(4,9+Math.round(((dr+.5)%1)*6),1,2,'#ffd27a')}
-  const ary=13-Math.round(sq*2),arx=12+Math.round(sq*1.5),ay=13+Math.round(sq);if(!P2){
+  const hk=Math.max(0,1-(now-Q.hitT)/160),bump=Math.round(hk*2);
+  const ary=13-Math.round(sq*2)+bump,arx=12+Math.round(sq*1.5)+bump,ay=13+Math.round(sq);if(!P2){
   ell(0,ay,arx+1,ary+1,'#2a1a08');ell(0,ay,arx,ary,hurt?'#ffffff':'#e8a83c');
   if(!hurt){for(let k=-2;k<=2;k++){const yy=ay+k*5;const w=Math.round(arx*Math.sqrt(Math.max(0,1-((k*5)/ary)**2)));P(-w,yy,w*2,2,'#a86a1e')}
-    ell(-5,ay-6,3,3,'#ffd27a');P(-7,ay-8,2,2,'#fff1c8')}
+    ell(-5,ay-6,3,3,'#ffd27a');P(-7,ay-8,2,2,'#fff1c8');
+    // cracks spread as the hive weakens (a new one at 75%, 50% and 25%)
+    const cr=Q.hp/Q.max,CK='#3a1a04';
+    if(cr<.75){P(6,ay-9,1,3,CK);P(7,ay-6,1,3,CK);P(8,ay-3,1,2,CK);P(5,ay-4,2,1,CK)}
+    if(cr<.5){P(-9,ay+1,1,3,CK);P(-8,ay+4,1,3,CK);P(-10,ay+3,1,1,CK);P(-7,ay+7,1,2,CK)}
+    if(cr<.25){P(1,ay+7,1,3,CK);P(2,ay+10,2,1,CK);P(-1,ay+9,1,2,CK);P(-4,ay-10,3,1,CK);P(-2,ay-9,1,2,CK)}}
   // the heart, behind a shell in the middle of the sac: cracks a quarter beat early, glows open on beats 3 and 4
   const pre=!open&&bi===1&&bp>.6;
-  if(open){const g=.5+.5*Math.sin(now/55);cx.globalAlpha=.3*g;ell(0,ay,9,8,'#ff6ad5');cx.globalAlpha=1;ell(0,ay,5,5,'#ff6ad5');ell(0,ay,3,3,'#ffd0f0');P(-1,ay-2,1,1,'#ffffff')}
+  if(open){const g=.5+.5*Math.sin(now/55);cx.globalAlpha=.3*g+.5*hk;ell(0,ay,9+bump*2,8+bump*2,hk>0?'#ffffff':'#ff6ad5');cx.globalAlpha=1;ell(0,ay,5,5,hk>.3?'#ffffff':'#ff6ad5');ell(0,ay,3,3,'#ffd0f0');P(-1,ay-2,1,1,'#ffffff')}
   else{ell(0,ay,5,5,'#2a1a08');ell(0,ay,4,4,pre?'#c94aa8':'#5a3a18');if(pre){P(-1,ay-3,1,6,'#ff9ae0');P(-3,ay,6,1,'#ff9ae0')}else{P(-3,ay-1,6,1,'#7a5226');P(-2,ay+2,4,1,'#7a5226')}}}
   // thorax and legs (two hands clasped over her middle, two more clutching the sac)
   ell(0,-2,8,5,GB[3]);ell(0,-2,7,4,hurt?'#ffffff':GB[1]);P(-4,-4,8,1,GB[2]);
@@ -1081,7 +1088,8 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&
   if(warn){txt('!',X,Y-30,10,Math.floor(beat*8)%2?'#ff3a4a':'#ffd23f')}
   // her crown, knocked off when the hive breaks, tumbling away
   if(Q.crown){const C=Q.crown;cx.save();cx.translate(C.x,C.y);cx.rotate(C.r);cx.fillStyle='#c99a1a';cx.fillRect(-7,1,14,3);cx.fillStyle='#ffd23f';cx.fillRect(-7,-1,14,2);cx.fillRect(-7,-4,2,3);cx.fillRect(-1,-6,2,5);cx.fillRect(5,-4,2,3);cx.fillStyle='#ff3a4a';cx.fillRect(-1,1,2,2);cx.restore()}
-  if(!Q.dying){const mx=P2?Q.max2:Q.max;cx.fillStyle='#ffffff22';cx.fillRect(70,25,100,3);cx.fillStyle=P2?'#ff3a4a':'#ff6ad5';cx.fillRect(70,25,Math.round(100*Math.max(0,Q.hp)/mx),3)}}
+  if(!Q.dying){const mx=P2?Q.max2:Q.max,v=Math.max(0,Q.hp)/mx;Q.lag=Q.lag==null||Q.lag<v?v:Math.max(v,Q.lag-.004);const by=25+(hk>.5?1:0);
+    cx.fillStyle='#ffffff22';cx.fillRect(70,by,100,3);cx.fillStyle='#ffffff';cx.fillRect(70,by,Math.round(100*Q.lag),3);cx.fillStyle=hk>.5?'#ffffff':P2?'#ff3a4a':'#ff6ad5';cx.fillRect(70,by,Math.round(100*v),3)}}
 function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);return}
   thaw(false);rumble(1,1,500);const B=boss,m=mult(),pts=award(5000*m);if(B.prisoner)freeShip(B.x,B.y+9*B.s+8);
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
