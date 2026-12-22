@@ -910,8 +910,14 @@ function freeShip(x,y){freed={x,y,t0:performance.now()};pop('FIGHTER RESCUED!',1
 function updDual(dt){
   if(freed){const k=Math.min(1,(performance.now()-freed.t0)/1000);freed.x+=(px+DUAL_DX-freed.x)*Math.min(1,dt*5);freed.y+=(py-freed.y)*Math.min(1,dt*3.5);
     if(k>=1&&dead<=0){freed=null;dual=true;pop('DUAL FIGHTER!',120,214,'#ffd23f');sfx(t=>{tone(t,84,'square',.07,.12,5000);tone(t+.1,91,'square',.07,.18,5000)})}}}
+// the Galaga dive: a falling, warbling square-wave sweep (one per group of divers)
+let diveT=0;
+function diveSnd(){const n=performance.now();if(n-diveT<300)return;diveT=n;sfx(t=>{const o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),D=.55;
+  o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+D);
+  l.frequency.value=18;lg.gain.setValueAtTime(70,t);lg.gain.linearRampToValueAtTime(25,t+D);l.connect(lg);lg.connect(o.frequency);
+  f.type='lowpass';f.frequency.value=3200;o.connect(f);env(f,t,.01,.045,D);o.start(t);l.start(t);o.stop(t+D+.05);l.stop(t+D+.05)})}
 function launch(b,forced){const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
-  e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
+  e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
 
 let py=296,boss=null,cap=null;
 const beamOn=()=>!!boss&&(!!cap||(beat>=boss.beamFrom&&beat<boss.beamTo));
