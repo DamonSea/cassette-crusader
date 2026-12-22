@@ -1566,6 +1566,7 @@ function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)
     if(t<BOOT_LEN)return S('#1c3a7a','#4fc1ff',.25+.2*Math.sin(q*3),'#f4f1ff','#4fc1ff');
     const u=cl((t-BOOT_LEN)/(INTRO_END-BOOT_LEN-.8));return S(mix('#1c3a7a','#4a0a1a',u),mix('#4fd0c0','#ff3a5a',u),.2+.25*u*(.5+.5*Math.sin(q*4)),'#f4f1ff',mix('#4fd0c0','#ff3a5a',u))}
   if(state==='unlock'){const f=Math.floor(q*4)%2;return S(f?'#ffd23f':'#fff3b0',f?'#fff3b0':'#ffd23f',f?.8:.35,'#1b0f3d','#ffd23f')}
+  if(state==='title'&&!isUnlocked(song))return S('#2a2840','#34324a',0,'#6a6880','#000000'); // a locked tape: the marquee goes dull
   if(paused)return S(mix(song.c1,'#2a2840',.6),mix(song.c2,'#2a2840',.6),0,'#14062e',song.c1);
   if(state==='over')return S('#4a4862','#7a1530',.1+.1*Math.sin(q*1.5),'#f4f1ff','#7a1530');
   if(state==='play'||state==='clear'){
