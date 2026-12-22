@@ -1064,8 +1064,9 @@ function overPlan(){const L=[['BUGS',kills.bee+kills.fly+kills.boss,'#f4f1ff',7,
   if(won)L.push(['LIVES BONUS',lives*5000,'#3fe0d0',7,'',.55]);else if(song.file)L.push(['REACHED STAGE',level,'#3fe0d0',7,'',.45]);else L.push(['REACHED',bpm,'#3fe0d0',7,' BPM',.6]);
   if(noHit)L.push(['NO-HIT STAGES',noHit,'#3fe0d0',7,'',.4]);
   let t=.5;L.forEach(l=>{l.s=t;l.d=l[5];t+=l[5]+.25});L.done=t;L.tick=0;return L}
-const overT=()=>(performance.now()-overAt)/1000,overDone=()=>!overL||overT()>=overL.done+.35;
+const GO_AT=[.05,.5],overShake=()=>{const t=overT();return GO_AT.reduce((a,s,i)=>a+(t>=s?(i?8:6)*Math.max(0,1-(t-s)/.35):0),0)},overT=()=>(performance.now()-overAt)/1000,overDone=()=>!overL||overT()>=overL.done+.35;
 function updOver(){if(!overL)return;const t=overT(),n=performance.now();
+  if(!won)GO_AT.forEach((s,i)=>{if(t>=s&&!overL['go'+i]){overL['go'+i]=1;rumble(.6+.3*i,.5,200+150*i);sfx(x=>{noise(x,180,.5,.35);tone(x,i?31:36,'square',.12,.3,500)})}});
   overL.forEach((l,i)=>{if(t>=l.s&&t<l.s+l.d&&l[1]>0&&n-overL.tick>55){overL.tick=n;const k=(t-l.s)/l.d;sfx(x=>tone(x,79+Math.round(k*12),'square',.02,.03,6000))}
     if(!l.dinged&&t>=l.s+l.d){l.dinged=true;sfx(x=>tone(x,88+i*2,'square',.05,.12,6000))}});
   if(newHi&&!overL.hiDone&&t>=overL.done+.1){overL.hiDone=true;sfx(x=>[84,88,91,96].forEach((m,j)=>tone(x+j*.08,m,'square',.05,.1,5000)))}}
@@ -1416,7 +1417,9 @@ function drawSkull(B,stun){const now=performance.now(),q=now/1000,em=B.emo&&now-
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
   if(dying){const t=(performance.now()-dying.t0)/1000,a=dying.eat?(t>.6?Math.max(0,1-(t-.6)/.4)*4:0):Math.max(0,1-t)*5;if(a>0)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*a)*sc,Math.round((Math.random()-.5)*a)*sc)}
-  if(!dying&&state==='play'&&shakeAmt>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shakeAmt)*sc,Math.round((Math.random()-.5)*shakeAmt)*sc);
+  const osk=state==='over'&&!won?overShake():0;
+  if(osk>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*osk)*sc,Math.round((Math.random()-.5)*osk)*sc);
+  else if(!dying&&state==='play'&&shakeAmt>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shakeAmt)*sc,Math.round((Math.random()-.5)*shakeAmt)*sc);
   if(state==='unlock'){drawUnlock(Math.floor(performance.now()/300)&1);return}
   if(state==='power'){drawPower();return}
   if(state==='menu'){drawMenu(Math.floor(performance.now()/300)&1);return}
@@ -1524,7 +1527,7 @@ function draw(){
   if(state==='insert')drawInsert(fr);
   if(state==='clear')drawClear(fr);
   if(state==='outro')drawOutro(fr);
-  if(state==='over'){cx.fillStyle='#05031acc';cx.fillRect(0,0,W,H);txt(won?'SONG CLEAR':'GAME OVER',120,120,14,won?song.c2:'#ff5a4e');
+  if(state==='over'){cx.fillStyle='#05031acc';cx.fillRect(0,0,W,H);if(won)txt('SONG CLEAR',120,120,14,song.c2);else{const t=overT();[['GAME',85],['OVER',155]].forEach(([w,x],i)=>{const u=(t-GO_AT[i])/.12;if(u<0)return;const k=1+.9*Math.max(0,1-u);cx.save();cx.globalAlpha=Math.min(1,u*2+.3);cx.translate(x,115);cx.scale(k,k);txt(w,0,5,14,'#ff5a4e');cx.restore()})}
     if(!won&&deathLine){const u=Math.max(0,Math.min(1,overT()/.35));cx.globalAlpha=u;txt(deathLine,120,136,deathLine.length>26?5:6,'#ff9f8f');cx.globalAlpha=1}
     const t=overT(),E=x=>1-(1-Math.max(0,Math.min(1,x)))**3,L=overL||[];
     let ly=156;L.forEach((l,i)=>{const yy=ly;ly+=l[0]==='BUGS'?22:16;if(t<l.s)return;const a=Math.min(1,(t-l.s)/.15),e=E((t-l.s)/l.d),dy=Math.round((1-a)*5);cx.globalAlpha=a;
