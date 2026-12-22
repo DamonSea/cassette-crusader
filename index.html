@@ -1063,11 +1063,15 @@ let overL=null;
 function overPlan(){const L=[['BUGS',kills.bee+kills.fly+kills.boss,'#f4f1ff',7,'',.9],['SCORE',score,'#f4f1ff',8,'',1.1],['BEST COMBO',best,'#ffd23f',7,'',.55]];
   if(won)L.push(['LIVES BONUS',lives*5000,'#3fe0d0',7,'',.55]);else if(song.file)L.push(['REACHED STAGE',level,'#3fe0d0',7,'',.45]);else L.push(['REACHED',bpm,'#3fe0d0',7,' BPM',.6]);
   if(noHit)L.push(['NO-HIT STAGES',noHit,'#3fe0d0',7,'',.4]);
-  let t=.5;L.forEach(l=>{l.s=t;l.d=l[5];t+=l[5]+.25});L.done=t;L.tick=0;return L}
+  // the bug row: each kind in turn, counting up one by one (quicker when there are lots)
+  const B=L[0];B.sub=[];let bt=0;['bee','fly','boss'].forEach(k=>{const n=kills[k],step=n?Math.max(.03,Math.min(.09,.8/n)):0;B.sub.push({k,n,s:bt,step,d:n*step});bt+=n*step+.3});B[5]=Math.max(.6,bt-.1);
+  let t=won?.5:OVER_T0;L.forEach(l=>{l.s=t;l.d=l[5];t+=l[5]+.25});L.done=t;L.tick=0;return L}
+const OVER_T0=1.25; // game over: GAME (.05s), OVER (.5s), the defeat line (.9s), then the tally
 const GO_AT=[.05,.5],overShake=()=>{const t=overT();return GO_AT.reduce((a,s,i)=>a+(t>=s?(i?8:6)*Math.max(0,1-(t-s)/.35):0),0)},overT=()=>(performance.now()-overAt)/1000,overDone=()=>!overL||overT()>=overL.done+.35;
 function updOver(){if(!overL)return;const t=overT(),n=performance.now();
   if(!won)GO_AT.forEach((s,i)=>{if(t>=s&&!overL['go'+i]){overL['go'+i]=1;rumble(.6+.3*i,.5,200+150*i);sfx(x=>{noise(x,180,.5,.35);tone(x,i?31:36,'square',.12,.3,500)})}});
-  overL.forEach((l,i)=>{if(t>=l.s&&t<l.s+l.d&&l[1]>0&&n-overL.tick>55){overL.tick=n;const k=(t-l.s)/l.d;sfx(x=>tone(x,79+Math.round(k*12),'square',.02,.03,6000))}
+  {const B=overL[0];if(B&&B.sub)B.sub.forEach(S=>{const lt=t-B.s-S.s;if(lt<0||!S.step)return;const v=Math.min(S.n,Math.floor(lt/S.step));if(v>(S.shown||0)){S.shown=v;sfx(x=>tone(x,74+Math.min(24,v%25),'square',.025,.03,6000))}})}
+  overL.forEach((l,i)=>{if(l[0]!=='BUGS'&&t>=l.s&&t<l.s+l.d&&l[1]>0&&n-overL.tick>55){overL.tick=n;const k=(t-l.s)/l.d;sfx(x=>tone(x,79+Math.round(k*12),'square',.02,.03,6000))}
     if(!l.dinged&&t>=l.s+l.d){l.dinged=true;sfx(x=>tone(x,88+i*2,'square',.05,.12,6000))}});
   if(newHi&&!overL.hiDone&&t>=overL.done+.1){overL.hiDone=true;sfx(x=>[84,88,91,96].forEach((m,j)=>tone(x+j*.08,m,'square',.05,.1,5000)))}}
 const DEATH_LINES={
@@ -1529,10 +1533,10 @@ function draw(){
   if(state==='clear')drawClear(fr);
   if(state==='outro')drawOutro(fr);
   if(state==='over'){cx.fillStyle='#05031acc';cx.fillRect(0,0,W,H);if(won)txt('SONG CLEAR',120,120,14,song.c2);else{const t=overT();[['GAME',85],['OVER',155]].forEach(([w,x],i)=>{const u=(t-GO_AT[i])/.12;if(u<0)return;const k=1+.9*Math.max(0,1-u);cx.save();cx.globalAlpha=Math.min(1,u*2+.3);cx.translate(x,115);cx.scale(k,k);txt(w,0,5,14,'#ff5a4e');cx.restore()})}
-    if(!won&&deathLine){const u=Math.max(0,Math.min(1,overT()/.35));cx.globalAlpha=u;txt(deathLine,120,136,deathLine.length>26?5:6,'#ff9f8f');cx.globalAlpha=1}
+    if(!won&&deathLine){const u=Math.max(0,Math.min(1,(overT()-.9)/.3));cx.globalAlpha=u;txt(deathLine,120,136,deathLine.length>26?5:6,'#ff9f8f');cx.globalAlpha=1}
     const t=overT(),E=x=>1-(1-Math.max(0,Math.min(1,x)))**3,L=overL||[];
     let ly=156;L.forEach((l,i)=>{const yy=ly;ly+=l[0]==='BUGS'?22:16;if(t<l.s)return;const a=Math.min(1,(t-l.s)/.15),e=E((t-l.s)/l.d),dy=Math.round((1-a)*5);cx.globalAlpha=a;
-      if(l[0]==='BUGS'){['bee','fly','boss'].forEach((k,j)=>{const x=54+j*52;cx.drawImage(SP[k][fr],x-7,yy-9+dy);txt('x'+Math.round(kills[k]*e),x+9,yy+dy,7,'#f4f1ff','left')})}
+      if(l[0]==='BUGS'){cx.globalAlpha=1;l.sub.forEach((S,j)=>{const lt=t-l.s-S.s;if(lt<0)return;const x=54+j*52,ba=Math.min(1,lt/.15),v=S.step?Math.min(S.n,Math.floor(lt/S.step)):0;cx.globalAlpha=ba;cx.drawImage(SP[S.k][fr],x-7,yy-9+Math.round((1-ba)*5));txt('x'+v,x+9,yy+Math.round((1-ba)*5),7,'#f4f1ff','left')});cx.globalAlpha=1}
       else txt(l[0]+' '+Math.round(l[1]*e)+l[4],120,yy+dy,l[3],l[2]);cx.globalAlpha=1});
     if(newHi&&L.done&&t>=L.done+.1){const u=Math.min(1,(t-L.done-.1)/.25),k=1+.5*(1-u);cx.save();cx.translate(120,ly-3);cx.scale(k,k);
       txt('NEW HIGH SCORE',0,3,7,Math.floor(t*6)%2?'#ffd23f':'#fff3b0');cx.restore()}
