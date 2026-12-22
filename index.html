@@ -233,7 +233,7 @@ const mirror=h=>h.map(r=>r+[...r.slice(0,-1)].reverse().join('')),
   WHITE={};'ybrwgpckmsqth'.split('').forEach(c=>WHITE[c]='w');
 const SKULLS=[['SKULL SHIP',["...k..............","...kk.............","....kk......sssss.","....kkk...ssswwwww",".....kkk.sswwwwwww","......kksswwwwwwww",".......kswwwwwwwww","..p....swwkkkkwwww",".ppp..sswkkkrrkwww","pkkpp.swkkkryyrkww","kpkkppswkkkrrrkwww",".kpkkpswwkkkkkwwmw","..kpkpsswwwwwwwmmm","...kkpksswwwwwwwww","....kpk.swwkwkwkwk",".....kk..swwwwwwww","......k...swkwkwkw","...........sssssss"]],['SKULL KING',["...........y...y.y","...........yy.yyyy","...........yyyyyyy","..........ymyyyymy","..........yyyyyyyy","..........sswwwwww","........ssswwwwwww",".......sswwkkkkwww","..ss..sswwkkkrrkww",".sbbs.swwkkkryyrkw","sbbbbsswwkkkrrrkww",".sbbs.swwwkkkkkwmw","..ss..sswwwwwwwmmm","......ssswwwwwwwww",".......sswwkwkwkwk","........sswwwwwwww",".........swkwkwkwk","..........ssssssss"]],['DEMON SKULL',["ss................",".sss..............","..ssss......hhhhh.","...sssss..hhhmmmmm",".....sssshhmmmmmmm","......sshmmmmmmmmm",".......hmmmmmmmmmm","..h....hmmkkkkmmmm",".hhh..hhmkkkyykmmm","hkkhh.hmkkkywwykmm","khkkhhhmkkkyyykmmm",".khkkhhmmkkkkkmmkm","..khkhhhmmmmmmmkkk","...kkhkhhmmmmmmmmm","....khk.hmmkmkmkmk",".....kk..hmmmmmmmm","......k...hmkmkmkm","...........hhhhhhh"]],['GHOST SKULL',["..........q...q...",".........qq..qq..q","..........qq.qqsqq","....t....qqqssqqqq","...ttt...qqsqqqqq.","..ttt...qsqqqqqqqq",".tt.....bqqqqqqqqq","tt.t...bqqkkkkqqqq","t.tt..bbqkkkggkqqq",".t.t..bqkkkgwwgkqq","t.tt.tbqkkkgggkqqq",".t..tbbqqkkkkkqqkq","...t.bbbqqqqqqqttt","....t.bbbqqqqqqqqq",".....t..bqqkqkqkqk","..........bqqqqqqq","...........bqkqkqk","............bbbbbb"]]].map(([name,half])=>{
   const rows=mirror(half);return{name,img:[spr(rows),spr(jawOpen(rows))],flash:spr(jawOpen(rows),WHITE)}});
-const COL={bee:'#ffd23f',fly:'#ff4f5e',boss:'#4ee39a'},PTS={bee:50,fly:80,boss:150};let kills={bee:0,fly:0,boss:0};const kill=e=>{if(kills[e.type]!=null)kills[e.type]++};
+const COL={bee:'#ffd23f',fly:'#ff4f5e',boss:'#4ee39a'},PTS={bee:50,fly:80,boss:150};let kills={bee:0,fly:0,boss:0};const kill=e=>{if(kills[e.type]!=null)kills[e.type]++;if(tut&&e.st==='dive')tut.divek=(tut.divek||0)+1};
 
 /* ---------- audio ---------- */
 let ac=null,master,noiseBuf,gtrIn,leadIn,verb,bpm=104,pendBpm=0,segs=[{b:0,t:0,bpm:104}],step=0,nextT=0,playing=false,level=1;
@@ -457,21 +457,21 @@ const TUT=[
   {id:'score',at:[6,46],reveal:'score',title:'THIS IS YOUR SCORE',text:['YOUR HIGH SCORE IS UP TOP'],beats:8,point:[18,24]},
   {id:'bugs',at:[22,82],title:'SHOOT THE BUGS',items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',6,1)},
   {id:'combo',at:[8,196],title:'FIRE THE LASER',text:['32 HITS IN A ROW FIRES THE LASER','HERE ARE 28, LAND THE LAST 4'],items:[['FIRE THE LASER',()=>tut.laser]],point:[222,269,'r'],spawn:()=>{tutRow('fly',8,0);tutRow('bee',8,1)},refill:true},
-  {id:'dive',at:[22,108],title:'WATCH FOR DIVERS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['CLEAR THE WAVE',()=>tut.spawned&&!en.length]],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)}},
-  {id:'skull',at:[22,100],title:'THIS IS A SKULL',text:['SKULLS TAKE A BEATING','AND FIRE A TRACTOR BEAM'],beats:8,spawn:()=>tutSkull()},
+  {id:'dive',at:[22,108],title:'KILLING DIVERS GIVES MORE POINTS',text:['DIVING BUGS ARE WORTH DOUBLE','DODGE THEIR SHOTS'],items:[['KILL 3 DIVING BUGS',()=>tut.divek>=3,()=>Math.min(3,tut.divek)+'/3']],spawn:()=>{tutRow('boss',4,0);tutRow('fly',6,1);tutRow('bee',8,2)},refillDive:true},
+  {id:'skull',at:[22,100],title:'THIS IS A BOSS',text:['BOSSES TAKE A BEATING','AND FIRE A TRACTOR BEAM'],beats:8,spawn:()=>tutSkull()},
   {id:'beam',at:[22,170],title:'THE TRACTOR BEAM',text:['STEP INTO THE BEAM'],items:[['GET CAUGHT',()=>tut.caught]]},
   {id:'safe',at:[22,196],title:"YOU'RE SAFE IN HERE",text:["ENEMY FIRE CAN'T HURT YOU","WHILE YOU'RE IN THE BEAM"],beats:8},
   {id:'break',at:[22,196],title:'BREAK FREE',text:['HIT PERFECTS TO ESCAPE THE BEAM'],items:[['BREAK FREE',()=>tut.freed,()=>(tut.freed?boss.need:cap?Math.min(cap.n,boss.need):0)+'/'+(boss?boss.need:4)]]},
-  {id:'prisoner',at:[22,190],title:'WATCH OUT',text:['IF THE BEAM PULLS YOU ALL THE WAY UP','THE SKULL TAKES YOUR SHIP PRISONER'],items:[['LET THE BEAM TAKE YOU',()=>!!(boss&&boss.prisoner)]]},
-  {id:'rescue',at:[22,196],title:'RESCUE YOUR SHIP',text:['DESTROY THE SKULL TO FREE IT'],items:[['RESCUE THE PRISONER',()=>dual||!!freed]]},
+  {id:'prisoner',at:[22,190],title:'WATCH OUT',text:['IF THE BEAM PULLS YOU ALL THE WAY UP','THE BOSS TAKES YOUR SHIP PRISONER'],items:[['LET THE BEAM TAKE YOU',()=>!!(boss&&boss.prisoner)]]},
+  {id:'rescue',at:[22,196],title:'RESCUE YOUR SHIP',text:['DESTROY THE BOSS TO FREE IT'],items:[['RESCUE THE PRISONER',()=>dual||!!freed]]},
   {id:'twin',at:[22,150],title:'TWIN FIGHTER!',text:['TWO SHIPS, EVERY SHOT DOUBLED','A HIT ONLY COSTS THE EXTRA SHIP'],items:[['CLEAR THE ROW',()=>tut.spawned&&!en.length]],spawn:()=>tutRow('bee',8,1)},
   {id:'done',at:[22,128],title:'TRAINING COMPLETE',text:["YOU'RE READY, PILOT"],beats:8}];
 function tutRow(type,n,row){const c0=4.5-(n-1)/2;for(let i=0;i<n;i++)en.push({type,hx:120+(c0+i-4.5)*19,hy:44+row*17,hp:type==='boss'?2:1,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(i%2)*.25,dur:2,i:en.length});stageB=Math.ceil(beat);tut.spawned=true}
 function tutEnter(i){const S=TUT[i];Object.assign(tut,{i,b0:Math.ceil(beat),done:0,spawned:false,ticks:{},enterT:performance.now()});
-  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter')tut.skip=false;if(S.id==='jam')tut.miss=0;if(S.id==='break')tut.freed=false;if(S.id==='rescue'&&boss){boss.hp=boss.max=16;boss.beamTo=Math.ceil(beat)}
+  if(S.id==='beat'&&!tut.music){tut.music=true;tut.musicStep=Math.ceil(step/4)*4+4;const at=ac.currentTime+Math.max(0,tut.musicStep-step)*60/bpm/4;needleDrop(at-.12)}if(S.id==='fire')tut.hits=0;if(S.id==='perfect')tut.perf=0;if(S.id==='meter')tut.skip=false;if(S.id==='jam')tut.miss=0;if(S.id==='break')tut.freed=false;if(S.id==='dive')tut.divek=0;if(S.id==='rescue'&&boss){boss.hp=boss.max=16;boss.beamTo=Math.ceil(beat)}
   if(S.reveal)tut.shown[S.reveal]=performance.now();if(S.spawn)S.spawn();if(i)sfx(t=>{tone(t,79,'square',.04,.06,5000);tone(t+.07,86,'square',.04,.09,5000)})}
 // a gentle skull just for the lessons: no laser sweeps, only fires its beam when a lesson calls for it
-function tutSkull(){boss={kind:SKULLS[0],x:120,y:-40,hp:16,max:16,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,s:1,bw:1.2,need:4,tier:0,sweep:null};stageB=Math.ceil(beat);bossLaugh();emote('laugh',2.6)}
+function tutSkull(){en.forEach(e=>burst(e.x,e.y,COL[e.type],10));en=[];eb=[];boss={kind:SKULLS[0],x:120,y:-40,hp:16,max:16,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,s:1,bw:1.2,need:4,tier:0,sweep:null};stageB=Math.ceil(beat);bossLaugh();emote('laugh',2.6)}
 function tutBeam(b){const B=boss;if(!B||cap||b<B.beamTo+2)return;B.tx=Math.max(30,Math.min(210,px));B.warnAt=b;B.beamFrom=b+2;B.beamTo=b+8;sfx(t=>{tone(t,64,'square',.07,.12);tone(t+.18,64,'square',.07,.12)})}
 function tutStart(){tut={shown:{},l:0,r:0,hits:0,miss:0,perf:0,laser:false,music:false};runT0=-1e9;py=372;tutEnter(0)}
 // the needle drops: a crackle and a thump, then the song comes in on the next beat
@@ -481,6 +481,7 @@ function tutUpd(dt){if(!tut||state!=='play'||paused)return;const S=TUT[tut.i];
   if(S.id==='you'){const u=Math.min(1,(performance.now()-tut.enterT)/1300);py=372-(372-296)*(1-(1-u)**3)}
   const mv=Math.max(-1,Math.min(1,held.r-held.l+padDir));if(S.id==='move'){if(mv<0)tut.l=1;if(mv>0)tut.r=1} // ticks the moment you press
   if(S.refill&&!en.length&&!tut.laser)S.spawn();
+  if(S.refillDive&&!en.length&&tut.divek<3)S.spawn();
   if(cap)tut.caught=true;
   // the laser lesson tops your combo up to 28 (and again after a slip), so you only land the last 4
   if(S.id==='combo'&&!tut.laser&&!laser){const n=combo%LASER_AT;if(n<LASER_AT-4){tut.fillAcc=(tut.fillAcc||0)+dt*40;const k=Math.min(LASER_AT-4-n,Math.floor(tut.fillAcc));if(k>0){combo+=k;tut.fillAcc-=k;if(Math.floor(combo/4)!==Math.floor((combo-k)/4))sfx(t=>tone(t,72+Math.floor(combo/4),'square',.025,.04,4000))}}else tut.fillAcc=0}
@@ -497,7 +498,7 @@ function drawTut(){if(!tut||state!=='play')return;if(TUT[tut.i].id==='you'&&perf
   const kk=1-Math.exp(-dtm*7);tut.bx+=(tx-tut.bx)*kk;tut.by+=(ty-tut.by)*kk;
   const h=22+T.length*10+I.length*13+(I.length?4:0),y0=Math.round(tut.by),X=Math.round(tut.bx),Wd=196;
   cx.globalAlpha=.88;cx.fillStyle='#0b0726';rrect(X,y0,Wd,h,6);cx.fill();cx.globalAlpha=1;cx.strokeStyle='#3fe0d0';cx.lineWidth=1;rrect(X+.5,y0+.5,Wd-1,h-1,6);cx.stroke();
-  txt(S.title,X+Wd/2,y0+15,7,S.id==='done'?'#ffd23f':'#3fe0d0');T.forEach((l,i)=>txt(l,X+Wd/2,y0+27+i*10,5,'#f4f1ff'));
+  txt(S.title,X+Wd/2,y0+15,Math.min(7,Math.floor((Wd-14)/S.title.length*10)/10),S.id==='done'?'#ffd23f':'#3fe0d0');T.forEach((l,i)=>txt(l,X+Wd/2,y0+27+i*10,5,'#f4f1ff'));
   I.forEach(([l,f,c],j)=>{const y=y0+24+T.length*10+j*13,on=f();cx.strokeStyle=on?'#ffd23f':'#ffffff66';cx.strokeRect(X+16.5,y+.5,8,8);if(on){cx.fillStyle='#ffd23f';cx.fillRect(X+18,y+2,5,5)}
     txt(l,X+30,y+8,5,on?'#ffd23f':'#b9b0e6','left');if(c)txt(c(),X+Wd-14,y+8,5,on?'#ffd23f':'#b9b0e6','right')});
   if(S.point){const [x,y,dir]=S.point,bob=Math.sin(now/150)*2,dn=y>160;cx.fillStyle='#ffd23f';cx.beginPath();
