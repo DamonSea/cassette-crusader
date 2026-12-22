@@ -186,7 +186,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
     <p>The empire's insect armada is coming for Super Earth, and your cannon only fires on the beat. Pick a cassette, lock into the rhythm and tear through skull bosses, combo lasers and fifteen modifiers. Lose the beat and the swarm closes in.</p>
     <h2>Track select</h2>
     <div class="tracks" id="tracks"></div>
-    <div class="keys"><kbd>← →</kbd><span>or A / D to fly, and to browse tracks on the cassette select</span><kbd>↑ ↓</kbd><span>or W / S (or M) to open the modifiers on the cassette select</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span><kbd>TAB</kbd><span>or Q / E (L1 / R1 on a controller) to switch between the Campaign and Secret Tracks shelves</span></div>
+    <div class="keys"><kbd>← →</kbd><span>or A / D to fly, and to browse tracks on the cassette select</span><kbd>↑ ↓</kbd><span>or W / S (or M) to open the modifiers on the cassette select</span><kbd>SPACE</kbd><span>or J to fire, on the beat</span><kbd>P</kbd><span>or Esc to pause, then resume or go back to the menu</span><kbd>TAB</kbd><span>or Q / E (L1 / R1 on a controller) to switch between the Campaign and Bonus Tracks shelves</span></div>
     <div class="grades">
       <div><b style="color:var(--sun)">PERFECT</b><span>Within 55 ms: twin piercing shots, plus a spread at ×4</span></div>
       <div><b style="color:var(--teal)">GREAT</b><span>Within 110 ms: one standard shot</span></div>
@@ -573,7 +573,7 @@ function setState(v){state=v;if(v!=='play')tut=null;if(v!=='play')laser=null;if(
 function start(){runT0=performance.now();kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;dropCas=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
-/* two shelves of tapes: CAMPAIGN (tracks the game makes) and SECRET TRACKS (recorded songs). Left/right browse the current shelf;
+/* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
 const UNLOCK_REQ={swarm:'neon',funk:'neon',chip:'funk',dnb:'chip',solo:'dnb',moon:'swarm',primate:'moon',final:'primate'},RANKS='CBAS';
@@ -608,7 +608,7 @@ function drawLockedSlot(){const u=Math.min(1,(performance.now()-slideT)/260),e=1
   if((pre+nm+suf).length<=26)row([[pre,'#b9b0e6'],[nm,'#ffd23f'],[suf,'#b9b0e6']],Y+81);
   else{row([[pre,'#b9b0e6'],[nm,'#ffd23f']],Y+76);row([[suf.trim(),'#b9b0e6']],Y+88)}
   cx.restore()}
-const SHELVES=['CAMPAIGN','SECRET TRACKS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
+const SHELVES=['CAMPAIGN','BONUS TRACKS'],shelfOf=x=>x.file?1:0,shelfList=k=>SONGS.map((x,i)=>i).filter(i=>shelfOf(SONGS[i])===k);
 let shelfLast=[null,null];try{const v=JSON.parse(st('sb_shelf')||'null');if(Array.isArray(v))shelfLast=v}catch(e){}
 function navTrack(d){const L=shelfList(shelfOf(song)),p=Math.max(0,L.indexOf(sel));pick(L[(p+d+L.length)%L.length],true)}
 function switchShelf(k){if(k===undefined)k=1-shelfOf(song);if(k===shelfOf(song))return;const L=shelfList(k);if(!L.length)return;
