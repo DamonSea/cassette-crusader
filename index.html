@@ -588,7 +588,7 @@ function drawChal(){if(!chal||state!=='play')return;
 function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
-  if(level%3===0&&(level/3-1)%2===1&&!isFinal()){spawnQueen(b,level/3-1);return}
+  if(level%3===0&&song&&song.id==='swarm'){spawnQueen(b,level/3-1);return} // the Hive Queen is Swarm Song's boss, every boss stage
   if(level%3===0){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
@@ -964,7 +964,7 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
       if(lives<=0){deathCause='captured';deathBoss=B.kind.name;B.prisoner=false;finalDeath(true)}else{emote('laugh',2.4);bossLaugh()}return}}
   for(const s of shots){if(!s.dead&&Math.abs(s.x-B.x)<17*B.s&&Math.abs(s.y-B.y)<10*B.s){s.dead=1;if(intro||(tut&&TUT[tut.i].id!=='rescue')){burst(s.x,s.y-2,'#a8f0ff',2);continue}B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
     burst(s.x,s.y-2,'#f4f1ff',3);sfx(t=>tone(t,52,'square',.06,.04));if(B.hp<=0){killBoss();return}}}}
-/* ---------- the Hive Queen: the second boss. She hangs at the top laying eggs on the beat; eggs hatch into bees unless you shoot them.
+/* ---------- the Hive Queen: Swarm Song's own boss, on every one of its boss stages. She hangs at the top laying eggs on the beat; eggs hatch into bees unless you shoot them.
    Her heart only opens on beats 3 and 4 of each bar: hit it then, shots on a closed heart glance off. ---------- */
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
