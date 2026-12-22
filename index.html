@@ -697,6 +697,21 @@ function drawHyper(){if(!hyper||state!=='play')return;const k=hyperK(),cl=x=>Mat
 let dual=false,freed=null;const DUAL_DX=12,FINAL_STAGE=12;
 const isFinal=()=>!song.file&&!hasMod('endless')&&level>=FINAL_STAGE;
 const shipXs=()=>dual?[px,px+DUAL_DX]:[px];
+/* ---------- the shield bubble: shown whenever you can't be hurt (caught in a tractor beam, just respawned, the Solo Flight solo).
+   It pulses on the beat; enemy shots that reach it shatter off it ---------- */
+let shA=0,shHit=0,shHitX=0,shHitY=0,shSkip=0;
+const shieldUp=()=>state==='play'&&dead<=0&&(!!cap||(inv>0&&performance.now()>shSkip)||soloAt(mbeat));
+const shC=()=>({x:dual?px+DUAL_DX/2:px,y:py,r:dual?15:11});
+function updShield(dt){shA+=((shieldUp()?1:0)-shA)*Math.min(1,dt*(shieldUp()?12:6))}
+function drawShield(){if(shA<.02||state!=='play'||dead>0)return;const {x,y,r}=shC(),p=pulse,R=r+1.2*p,now=performance.now(),h=Math.max(0,1-(now-shHit)/220);
+  cx.save();cx.globalAlpha=shA*(.13+.1*p+.25*h);cx.fillStyle='#3fe0d0';cx.beginPath();cx.arc(x,y,R,0,6.283);cx.fill();
+  cx.globalAlpha=shA*(.55+.35*p);cx.strokeStyle='#a8f0ff';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,R,0,6.283);cx.stroke();
+  cx.globalAlpha=shA*.5;cx.strokeStyle='#ffffff';cx.beginPath();cx.arc(x,y,R-2,Math.PI*1.1,Math.PI*1.45);cx.stroke(); // glint
+  if(h>0){cx.globalAlpha=shA*h;cx.strokeStyle='#ffffff';cx.lineWidth=1.5;const a=Math.atan2(shHitY-y,shHitX-x);cx.beginPath();cx.arc(x,y,R,a-.6,a+.6);cx.stroke()}
+  cx.restore()}
+function shieldPing(bx,by){shHit=performance.now();shHitX=bx;shHitY=by;for(let i=0;i<7;i++){const a=Math.random()*6.283,v=40+Math.random()*50;parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:i%2?'#a8f0ff':'#ffffff',t:0})}
+  sfx(t=>tone(t,96,'triangle',.05,.06,6000))}
+function shieldPop(){const {x,y,r}=shC();for(let i=0;i<18;i++){const a=i/18*6.283;parts.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:Math.cos(a)*90,vy:Math.sin(a)*90,c:i%2?'#3fe0d0':'#ffffff',t:0})}shA=0}
 /* combo laser: every 32 hits in a row, that shot becomes a beam that lasts a bar and follows your ship.
    it chews through bugs in its column, burns the skull and cancels enemy bullets */
 const LASER_AT=32;let laser=null;
@@ -897,7 +912,7 @@ function updBoss(dt){const B=boss;if(B.dying){B.flash=0;ghostDeathUpd(B,dt);retu
   B.x+=((phase?B.tx:intro?120:120+Math.sin(beat*Math.PI/8)*50)-B.x)*Math.min(1,dt*(phase?5:3));B.y=46-(1-k)*(1-k)*(B.introTo?130:90);
   B.flash=Math.max(0,B.flash-dt);
   {const L=sweepNow();if(L&&L.live&&dead<=0&&!shield()&&!cap&&!frozen){const lx=L.at(py),hi=shipXs().findIndex(x=>Math.abs(x-lx)<5);if(hi>=0){if(isFrost(B)){freeze(lx);}else{burst(lx,py,'#ff5a4e',10);die(hi,'laser');return}}}}
-  if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
+  if(beamOn()&&!cap&&!frozen&&dead<=0&&!shield()&&Math.abs(px-B.x)<hw(py)-3){cap={b0:beat,n:0};pop('CAUGHT!',px,py-20,'#ff5a4e');pop('SHIELDS UP!',px,py+16,'#3fe0d0');sfx(t=>{noise(t,3000,.06,.25);tone(t,79,'triangle',.05,.2,5000)});sfx(t=>tone(t,45,'sawtooth',.15,.4,800))}
   if(cap){const u=Math.min(1,(beat-cap.b0)/8);px+=(B.x-px)*Math.min(1,dt*3);py=296-(296-(B.y+9*B.s+21))*u;
     if(u>=1){cap=null;B.beamTo=beat;
       if(dual||B.prisoner){pop('CAPTURED',px,py-14,'#ff5a4e');die(dual?1:undefined,'captured');return}
@@ -913,7 +928,7 @@ function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);retur
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null;
   if(isFinal())beginClear()}
-function breakFree(){if(tut)tut.freed=true;cap=null;boss.beamTo=beat;boss.stunTo=beat+4;boss.angryTo=beat+8;inv=1;const pts=award(2000*mult());
+function breakFree(){if(tut)tut.freed=true;shieldPop();shSkip=performance.now()+1100;cap=null;boss.beamTo=beat;boss.stunTo=beat+4;boss.angryTo=beat+8;inv=1;const pts=award(2000*mult());
   pop('BREAK FREE +'+pts,120,210,'#ffd23f');burst(px,py,'#3fe0d0',24);sfx(t=>{tone(t,76,'square',.08,.15);tone(t+.08,83,'square',.08,.2)})}
 // songs with a quiet intro (lead: the music beat where the drums come in) hold the first wave until then
 let leadUntil=0,leadSpawnB=-1;
@@ -1077,7 +1092,7 @@ function update(dt){
   if(state==='menu')return;
   if(state==='boot'){updBoot();return}
   if(state==='unlock'){updUnlock(dt);return}
-  quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);updCombo();if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
+  quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);updCombo();updShield(dt);if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
   if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
     creep=Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
@@ -1120,6 +1135,7 @@ function update(dt){
   en=en.filter(e=>e.hp>0);
   // enemy shots
   for(const b of eb){b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(shA>.3&&shieldUp()){const C=shC();if(Math.hypot(b.x-C.x,b.y-C.y)<C.r+2){shieldPing(b.x,b.y);b.y=999;continue}}
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
@@ -1434,7 +1450,7 @@ function draw(){
   if(state==='play'&&dead<=0){
     if(guides&&tutA('gauge')>0){cx.strokeStyle=jam>0?'#ff5a4e':'#3fe0d0';cx.globalAlpha=.15+.6*frac;cx.lineWidth=1;
     cx.beginPath();cx.arc(px,py,6+18*(1-frac),0,6.283);cx.stroke();cx.globalAlpha=1}else if(jam>0){cx.strokeStyle='#ff5a4e';cx.globalAlpha=.6;cx.lineWidth=1;cx.beginPath();cx.arc(px,py,8,0,6.283);cx.stroke();cx.globalAlpha=1}
-    if(!(inv>0&&Math.floor(inv*12)%2)){const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}}
+    {const jx=hyper&&warp>6?Math.round((Math.random()-.5)*1.6):0;cx.drawImage(SP.ship,Math.round(px-5.5)+jx,Math.round(py-6));if(dual)cx.drawImage(SP.ship,Math.round(px+DUAL_DX-5.5),Math.round(py-6))}drawShield()}
   drawLaser();drawSweep();drawIce();drawChal();drawDrop(fr);drawBossBoom();
   const X=camXf(),zx=x=>X?X.ax+(x-X.fx)*X.z:x,zy=y=>X?X.ay+(y-X.fy)*X.z:y;
   if(mir||cam){cx.setTransform(sc,0,0,sc,0,0);flipText=false}
