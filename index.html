@@ -783,8 +783,7 @@ function ghostDeathUpd(B,dt){const d=(performance.now()-B.dying.t0)/1000;shakeAm
     sfx(t=>{noise(t,90,.7,1.6);tone(t,28,'sawtooth',.25,1.4,400);noise(t+.05,2500,.3,.9);[60,55,48].forEach((m,i)=>tone(t+.1+i*.12,m,'square',.08,.4,1200))});
     const m=mult(),pts=award(25000*m);pop('FINAL BOSS DOWN +'+pts,120,120,'#a8f0ff');
     boss=null;
-    if(isFinal()){const nx=Object.keys(UNLOCK_REQ).find(k=>UNLOCK_REQ[k]===song.id);
-      if(nx)dropCas={x,y,vx:0,vy:-70,rot:0,id:nx,t0:performance.now(),caught:0};else finalPend=performance.now()+1200}}}
+    if(isFinal())finalPend=performance.now()+1200}} // no cassette drop: straight on to the Song Clear (any unlock shows after it)
 function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;beginClear();return}
   if(!dropCas)return;const D=dropCas;
   if(D.caught){if(performance.now()-D.caught>1100){dropCas=null;beginClear()}return}
