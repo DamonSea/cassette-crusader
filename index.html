@@ -794,7 +794,7 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
     for(const e of en){if(e.hp>0&&e.y<py-6&&e.y>-10&&Math.abs(e.x-x)<6.5){const k=laser.hit.get(e)||-1;if(now-k<.12)continue;laser.hit.set(e,now);
       e.hp--;e.rev=performance.now();
       if(e.hp>0)burst(e.x,e.y,'#ffffff',5);
-      else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}}}
+      else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);escortBonus(e,m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}}}
     for(const b of eb)if(Math.abs(b.x-x)<5&&b.y<py-4){b.y=999;burst(b.x,b.y,'#ffffff',2)}
     if(boss&&!boss.dying&&beat>=(boss.introTo||0)&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
       burst(x,B.y+8*B.s,'#ffffff',4);sfx(t=>tone(t,50,'square',.05,.04));if(B.hp<=0){killBoss();return}}}}
@@ -916,8 +916,15 @@ function diveSnd(){const n=performance.now();if(n-diveT<300)return;diveT=n;sfx(t
   o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+D);
   l.frequency.value=18;lg.gain.setValueAtTime(70,t);lg.gain.linearRampToValueAtTime(25,t+D);l.connect(lg);lg.connect(o.frequency);
   f.type='lowpass';f.frequency.value=3200;o.connect(f);env(f,t,.01,.045,D);o.start(t);l.start(t);o.stop(t+D+.05);l.stop(t+D+.05)})}
+// shoot a green boss while its two escorts are still flying with it
+function escortBonus(e,m){if(e.dv==='escort'&&e.st==='dive'&&en.some(f=>f.lead===e&&f.hp>0&&f.st==='dive')){const p=award(1000*m);pop('ESCORT BONUS +'+p,e.x,e.y-16,'#4ee39a');sfx(t=>{tone(t,84,'square',.05,.07,5000);tone(t+.07,91,'square',.05,.12,5000)})}}
 function launch(b,forced){const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
-  e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1}
+  e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1;
+  // each kind dives its own way: bees swoop and loop back up (now and then one plunges straight at you), flies zigzag, green bosses bring two flies along as escorts
+  e.dv=tut?null:e.type==='bee'?(Math.random()<.15?'kami':'loop'):e.type==='fly'?'zig':'escort';
+  if(e.dv==='kami')e.tx=px;
+  if(e.dv==='escort'){const es=en.filter(f=>f.st==='form'&&f.type==='fly').sort((a,c)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(c.x-e.x,c.y-e.y)).slice(0,2);
+    es.forEach((f,i)=>{f.st='dive';f.dv='esc';f.lead=e;f.ox=i?13:-13;f.oy=-11;f.b0=b})}}
 
 let py=296,boss=null,cap=null;
 const beamOn=()=>!!boss&&(!!cap||(beat>=boss.beamFrom&&beat<boss.beamTo));
@@ -1154,9 +1161,20 @@ function update(dt){
   for(const e of en){
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
+    else if(e.st==='dive'&&e.dv==='esc'){const L=e.lead;
+      if(!L||L.hp<=0||!en.includes(L)){e.dv='zig';e.sx=e.x;e.sy=e.y;e.b0=beat;e.tx=Math.max(20,Math.min(220,px));e.dir=e.x<120?-1:1} // leader shot down: the escort breaks off on its own
+      else if(L.st!=='dive'){e.st='ret';e.b0=L.b0;e.rx=e.x;e.ry=null}
+      else{e.x+=(L.x+e.ox-e.x)*.25;e.y+=(L.y+e.oy-e.y)*.25}} // tuck in behind the leader
+    else if(e.st==='dive'&&e.dv==='kami'){const u=(beat-e.b0)/2; // straight plunge at where you were
+      if(u>=1){e.st='ret';e.b0+=2;e.rx=e.x}
+      else{const h=Math.min(1,u*4);e.x=e.sx+(e.tx-e.sx)*u;e.y=e.sy-14*Math.sin(h*Math.PI)+(350-e.sy)*Math.max(0,(u-.25)/.75)**2}}
+    else if(e.st==='dive'&&e.dv==='loop'){const u=(beat-e.b0)/4,BY=272; // swoop down, loop-the-loop over you on the last beat, then fly back up
+      if(u>=1){e.st='ret';e.b0+=4;e.rx=e.x;e.ry=e.y}
+      else if(u<.75){const k=u/.75;e.x=e.sx+(e.tx-e.sx)*k+Math.sin(k*Math.PI)*34*e.dir;e.y=e.sy+(BY-e.sy)*k*k-24*Math.sin(Math.min(k*3,1)*Math.PI)}
+      else{const a=(u-.75)/.25*Math.PI*2;e.x=e.tx-Math.sin(a)*26*e.dir;e.y=BY-26+Math.cos(a)*26}}
     else if(e.st==='dive'){const u=(beat-e.b0)/4;
       if(u>=1){e.st='ret';e.b0+=4;e.rx=e.x}
-      else{e.x=e.sx+(e.tx-e.sx)*u+Math.sin(u*Math.PI*2)*36*e.dir;e.y=e.sy+(350-e.sy)*u*u-30*Math.sin(Math.min(u*3,1)*Math.PI)}}
+      else{e.x=e.sx+(e.tx-e.sx)*u+(e.dv==='zig'?Math.sin(u*Math.PI*4)*26:Math.sin(u*Math.PI*2)*36*e.dir);e.y=e.sy+(350-e.sy)*u*u-30*Math.sin(Math.min(u*3,1)*Math.PI)}}
     if(e.st==='ret'){const u=Math.min(1,(beat-e.b0)/2),[fx,fy]=homePos(e),y0=e.ry!=null?e.ry:-16;e.x=e.rx+(fx-e.rx)*u;e.y=y0+(fy-y0)*u;if(u>=1){e.st='form';e.ry=null}}
     if(dead<=0&&!shield()&&!cap&&e.st==='dive'&&Math.abs(e.y-py)<8){const hi=shipXs().findIndex(x=>Math.abs(e.x-x)<9);if(hi>=0){e.hp=0;burst(e.x,e.y,COL[e.type],16);die(hi,'rammed')}}
   }
@@ -1165,7 +1183,7 @@ function update(dt){
     for(const e of en){if(e.hp>0&&!s.dead&&Math.abs(s.x-e.x)<6.5&&Math.abs(s.y-e.y)<6){
       e.hp--;e.rev=performance.now();if(!s.p)s.dead=1;
       if(e.hp>0){burst(e.x,e.y,'#b77bff',6);sfx(t=>tone(t,60,'square',.08,.05))}
-      else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);
+      else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);escortBonus(e,m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);
         if(e.st==='dive'||m>1)pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}
       if(s.dead)break}}}
   updLaser(dt);if(state!=='play')return;
