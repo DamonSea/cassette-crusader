@@ -1426,9 +1426,9 @@ function draw(){
   if(state==='play'&&boss){cx.fillStyle='#ffffff1c';cx.fillRect(60,24,120,3);cx.fillStyle=song.c1;cx.fillRect(60,24,120*Math.max(0,boss.hp)/boss.max,3)}
   if(state==='play'&&cap&&!(tut&&TUT[tut.i].id==='safe')){const nd=boss?boss.need:4;txt(nd+' PERFECTS TO BREAK FREE',120,262,6,'#f4f1ff');for(let i=0;i<nd;i++){cx.fillStyle=i<cap.n?'#ffd23f':'#ffffff26';cx.fillRect(Math.round(120-(nd*12-4)/2)+i*12,268,8,6)}}
   // beat gauge
-  HF(tutA('gauge'));const gy=313;cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1);
+  HF(tutA('gauge'));const gy=313;const noGauge=state==='title'&&!isUnlocked(song);if(!noGauge){cx.fillStyle='#ffffff18';cx.fillRect(52,gy,136,1)}
   if(state==='play'&&!guides)txt(runBlind?'FLYING BLIND ×1.5':'FLYING BLIND',120,gy+3,6,'#ffffff38');
-  else if((state==='play'&&!leadUntil)||state==='title'){const SN=song.solo&&(soloAt(mbeat)||soloAt(mbeat+3))?[0,1,2,3].map(k=>Math.ceil(mbeat)+k).filter(n=>!soloAt(n)&&n-mbeat<=3).concat(soloNotes(mbeat,mbeat+3)):null,TK=SN?SN.map(n=>n-mbeat):[0,1,2,3].map(k=>Math.ceil(vbeat)+k-vbeat);for(const d of TK){if(d>3)continue;const o=d/3*64;
+  else if((state==='play'&&!leadUntil)||(state==='title'&&!noGauge)){const SN=song.solo&&(soloAt(mbeat)||soloAt(mbeat+3))?[0,1,2,3].map(k=>Math.ceil(mbeat)+k).filter(n=>!soloAt(n)&&n-mbeat<=3).concat(soloNotes(mbeat,mbeat+3)):null,TK=SN?SN.map(n=>n-mbeat):[0,1,2,3].map(k=>Math.ceil(vbeat)+k-vbeat);for(const d of TK){if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=1-d/3*.7;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-1,gy-3,2,7);cx.fillRect(Math.round(120+o)-1,gy-3,2,7)}
     if(!SN&&song.sub===2&&vbeat===mbeat)for(let k=0;k<4;k++){const d=Math.ceil(mbeat-.5)+.5+k-mbeat;if(d>3)continue;const o=d/3*64;
       cx.globalAlpha=.8-d/3*.6;cx.fillStyle='#3fe0d0';cx.fillRect(Math.round(120-o)-.5,gy-1,1,3);cx.fillRect(Math.round(120+o)-.5,gy-1,1,3)}
@@ -1482,7 +1482,7 @@ function draw(){
     // shelf tabs
     SHELVES.forEach((n,k)=>{const m=k?160:80,on=k===shelfOf(song),w=76,x=m-w/2,y=73;
       if(on){cx.fillStyle=song.c1;rrect(x,y,w,12,3);cx.fill();txt(n,m,y+8.5,5,'#1b0f3d')}else{cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(x+.5,y+.5,w-1,11,3);cx.stroke();txt(n,m,y+8.5,5,'#8a80c0')}});
-    if(frac<.6)txt('PRESS FIRE',120,268,14,'#3fe0d0');
+    if(frac<.6&&isUnlocked(song))txt('PRESS FIRE',120,268,14,'#3fe0d0');
 }
   if(state==='insert')drawInsert(fr);
   if(state==='clear')drawClear(fr);
