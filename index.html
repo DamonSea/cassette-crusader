@@ -1079,11 +1079,7 @@ function drawQueen(){const Q=queen,now=performance.now(),open=qOpen()&&!Q.dying&
     if(hurt){P(ex,-12,3,1,'#ff3a4a');continue}
     P(ex,-13,3,3,'#ff3a4a');P(ex+(d<0?0:2),-13,1,1,'#ffb0b0');
     if(laying){P(ex+1,-12,1,1,'#0f0f14')}
-    else if(mad){ // angry: the lid slants down toward her nose under a heavy V-shaped brow, pupils narrowed to slits
-      const LID=P2?'#8a2a1a':'#2a8a5c',BR='#120404';P(d<0?ex-2:ex+4,-17,1,2,BR); // brow tail sweeps up past the eye
-      for(let c=0;c<5;c++){const inner=d<0?c:4-c,dep=1+Math.round(inner*.6);P(ex-1+c,-14,1,dep,LID);P(ex-1+c,-16+Math.round(inner*.55),1,2,BR)}
-      P(ex+1,-12,1,2,'#0f0f14');if(P2){P(ex+(d<0?0:2),-11,1,1,'#ffd23f')}}
-    else P(ex-1,-14,5,laying?0:2,'#2a8a5c')}
+    else{P(ex-1,-14,5,laying?0:2,P2?'#8a2a1a':'#2a8a5c');if(mad){P(d<0?ex+2:ex-1,-15,2,1,'#0f2a1c');P(d<0?ex-1:ex+2,-14,2,1,'#0f2a1c')}}}
   // mandibles: clack shut on every beat, gape wide when she lays or shrieks
   const gape=laying?3:dead?2:Math.round((1-Math.min(1,bp*4))*1.5);
   P(-4-gape,-7,2,3,'#c9a86a');P(-5-gape,-5,2,1,'#8a6a3a');P(2+gape,-7,2,3,'#c9a86a');P(3+gape,-5,2,1,'#8a6a3a');
