@@ -579,7 +579,7 @@ function asmPos(p,u){if(u<2.5){const k=Math.min(1,Math.max(0,(u-p.d)/1.4));if(k<
   const bob=u<6.5?(pulse*1.5)*((p.fy-80)/40):0;if(u<6.5)return[p.fx+(p.fx-120)*.05*pulse,p.fy+bob];
   const t=u-6.5,dd=t*t*55*p.sp;return[p.fx+Math.cos(p.ang)*dd,p.fy+Math.sin(p.ang)*dd]}
 function asmTick(){if(!asm)return;if(state!=='play'){asm=null;return}const u=beat-asm.b0;
-  if(u>=ASM_B){if(asm.ghost)ghostIntroStart();if(asm.laugh){bossLaugh();emote('laugh',2.6)}}
+  if(u>=ASM_B){if(asm.ghost){asm.ghost=false;ghostIntroStart()}if(asm.laugh){asm.laugh=false;bossLaugh();emote('laugh',2.6)}}
   if(u>=ASM_B+3)asm=null}
 function drawAsm(fr){if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
   if(u>2.5&&u<6.5&&Math.floor(u*2)%2===0)txt(asm.name,120,160,8,'#ff5a4e')}
