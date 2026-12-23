@@ -566,6 +566,17 @@ const DANCES=[
  {name:'ACCORDION',desc:'squeeze in, stretch out',f:(e,b,c,r,hx)=>{const s0=Math.sin(b*Math.PI/2)*.28;return[(hx-120)*s0,Math.abs(s0)*-6*(r%2?1:-1)]}},
  {name:'THE SHIMMY',desc:'a jittery shake on every off-beat',f:(e,b,c,r)=>{const f=b%1,on=f>.5&&f<.8;return[on?Math.sin(b*Math.PI*24+e.i)*2.5:0,on?-1.5:0]}},
  {name:'HEADBANG',desc:'everyone dips hard on the beat, back rows a beat late',f:(e,b,c,r)=>{const t=b-r*.25,f=t-Math.floor(t);return[0,Math.max(0,1-f*3)*7*(Math.floor(t)%2?1:.6)]}}];
+// ---- equalizer: each column of bugs is a frequency band of the music; loud bands stretch their bar up, quiet ones squash it down ----
+const EQ_BASE=118;let eqAnN=null,eqBuf=null,eqTap=null,eqLev=Array(10).fill(.4),eqMix=0;
+function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*dt*1.5));if(eqMix<=0||!ac)return;
+  if(!eqAnN){eqAnN=ac.createAnalyser();eqAnN.fftSize=2048;eqAnN.smoothingTimeConstant=.6;eqBuf=new Uint8Array(eqAnN.frequencyBinCount)}
+  const src=song.file&&fileGain?fileGain:master;if(eqTap!==src){try{if(eqTap)eqTap.disconnect(eqAnN)}catch(e){}src.connect(eqAnN);eqTap=src}
+  eqAnN.getByteFrequencyData(eqBuf);const hz=ac.sampleRate/eqAnN.fftSize;let any=0;
+  for(let c=0;c<10;c++){const f0=50*Math.pow(160,c/10),f1=50*Math.pow(160,(c+1)/10);let sum=0,n=0;for(let i=Math.floor(f0/hz);i<=Math.ceil(f1/hz);i++){sum+=eqBuf[i]||0;n++}
+    let v=sum/n/255;any+=v;v=Math.min(1.2,Math.pow(v,1.5)*(1.2+c*c*.06));
+    eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
+  if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
+function eqY(e,y){if(eqMix<=0)return y;const c=Math.max(0,Math.min(9,Math.round((e.hx-120)/19+4.5))),s0=.25+eqLev[c]*1.15,ty=EQ_BASE-(EQ_BASE-y)*s0;return y+(ty-y)*eqMix}
 // ---- skull assembly: before a skull arrives, a swarm flies in and forms its face, holds it for a bar, then scatters as the skull drops in ----
 const ASM_B=7;let asm=null;
 function skullFace(kind){const R=kind.rows,cnt={};R.join('').split('').forEach(c=>{if(c!=='.'&&c!=='k')cnt[c]=(cnt[c]||0)+1});
@@ -584,8 +595,9 @@ function asmTick(){if(!asm)return;if(state!=='play'){asm=null;return}const u=bea
 function drawAsm(fr){if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
   if(u>2.5&&u<6.5&&Math.floor(u*2)%2===0)txt(asm.name,120,160,8,'#ff5a4e')}
 let dance=0,danceAuto=true,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
+SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
-function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
+function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid'&&shape!=='eq')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}return P}
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
@@ -603,7 +615,7 @@ function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1
 function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e.mb)/2)),k=dEase(u);e.hx=e.fx0+(e.tx-e.fx0)*k;e.hy=e.fy0+(e.ty-e.fy0)*k;
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy);return[120+dx+(e.hx-120)*spread,e.hy+dy+(e.hy-68)*.12*pulse+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=1-eqMix;return[120+dx+(e.hx-120)*(1+(spread-1)*q),eqY(e,e.hy)+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 function danceNow(){return danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
@@ -662,7 +674,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
     if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};if(asm)asm.ghost=true;else ghostIntroStart()}else{if(asm)asm.laugh=true;else{bossLaugh();emote('laugh',2.6)}}return}
-  const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
+  const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid'&&plan.shape!=='eq')P=fitShape(P);
   if(hasMod('infest'))P=thicken(P,.5);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -1352,7 +1364,7 @@ function update(dt){
   if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
-  asmTick();
+  asmTick();eqTick(dt);
   for(const e of en){morphTick(e);
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
