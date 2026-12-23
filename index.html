@@ -568,7 +568,23 @@ const DANCES=[
  {name:'HEADBANG',desc:'everyone dips hard on the beat, back rows a beat late',f:(e,b,c,r)=>{const t=b-r*.25,f=t-Math.floor(t);return[0,Math.max(0,1-f*3)*7*(Math.floor(t)%2?1:.6)]}}];
 let dance=0,danceAuto=true,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
-function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;forceShape=N[(i+d+N.length)%N.length];boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat))}
+function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
+  if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
+    ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}return P}
+// shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
+// extra slots are filled by bugs splitting off a neighbour, and extra bugs fly into a neighbour and merge away
+function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;forceShape=N[(i+d+N.length)%N.length];
+  const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
+  const P=shapePts(forceShape),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
+  for(const sameType of [true,false]){const cand=[];old.forEach((e,bi)=>{if(bugUsed[bi])return;P.forEach((p,si)=>{if(slotUsed[si]||(sameType&&p[2]!==e.type))return;cand.push([Math.hypot(e.hx-p[0],e.hy-p[1]),bi,si])})});
+    cand.sort((a,b)=>a[0]-b[0]);for(const [,bi,si] of cand){if(bugUsed[bi]||slotUsed[si])continue;bugUsed[bi]=slotUsed[si]=true;pairs.push([bi,si])}}
+  const arm=hasMod('armor')?1:0,b0=beat,go=(e,tx,ty)=>{e.fx0=e.hx;e.fy0=e.hy;e.tx=tx;e.ty=ty;e.mb=b0};
+  pairs.forEach(([bi,si])=>{const e=old[bi],p=P[si];go(e,p[0],p[1]);if(e.type!==p[2]){e.type=p[2];e.hp=Math.max(e.hp,(p[2]==='boss'?2:1)+arm);e.recol=b0}if(e.st==='in')e.st='form'});
+  P.forEach((p,si)=>{if(slotUsed[si])return;let near=old[0],bd=1e9;old.forEach(e=>{const dd=Math.hypot(e.hx-p[0],e.hy-p[1]);if(dd<bd){bd=dd;near=e}});
+    const e={type:p[2],hx:near.hx,hy:near.hy,hp:(p[2]==='boss'?2:1)+arm,st:'form',x:near.x,y:near.y,ent:'swoop',d:0,dur:2,i:en.length};go(e,p[0],p[1]);en.push(e)});
+  old.forEach((e,bi)=>{if(bugUsed[bi])return;let bd=1e9,t=P[0];P.forEach(p=>{const dd=Math.hypot(e.hx-p[0],e.hy-p[1]);if(dd<bd){bd=dd;t=p}});go(e,t[0],t[1]);e.merge=true})}
+function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e.mb)/2)),k=dEase(u);e.hx=e.fx0+(e.tx-e.fx0)*k;e.hy=e.fy0+(e.ty-e.fy0)*k;
+  if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance];
   const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy);return[120+dx+(e.hx-120)*spread,e.hy+dy+(e.hy-68)*.12*pulse+creep]}
 function danceNow(){return danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance}
@@ -1319,7 +1335,7 @@ function update(dt){
   if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
-  for(const e of en){
+  for(const e of en){morphTick(e);
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
     else if(e.st==='dive'&&e.dv==='esc'){const L=e.lead;
