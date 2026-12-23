@@ -2026,7 +2026,7 @@ function endPhase(k){const E=ending;E.phase=k;E.pt=performance.now();
   if(k==='choice')sfx(t=>[0,7].forEach((m,i)=>tone(t+i*.12,72+m,'square',.05,.12,4000)));
   if(k==='away'){const now=performance.now();E.bugs.forEach((b,i)=>{const q=endPos(b);b.sx=q[0];b.sy=q[1];b.tx=q[0]+(Math.random()-.5)*50;b.ty=-40;b.t0=now+i*.025;b.dur=1.6})}
   if(k==='laser'){E.lt=performance.now();rumble(1,1,2500);sfx(t=>{tone(t,36,'sawtooth',.22,3,700);noise(t,1600,.35,3);tone(t+.6,30,'square',.12,2.4,500)})}
-  if(k==='cut'){E.slide=0;E.st=performance.now();endSongPlay();st('sb_end_seen','1')} // the intro song comes back for the cutscene}
+  if(k==='cut'){E.slide=0;E.st=performance.now();endSongPlay();st('sb_end_seen','1')}}
 const END_DUR={sorry:4.2,peace:3.8,please:3.2,spareus:3.2,thx:2.8,heart:3.6,away:2.6,fadeS:1.1,laser:3.8,white:1.4};
 const END_NEXT={sorry:'peace',peace:'please',please:'spareus',spareus:'choice',thx:'heart',heart:'away',away:'fadeS',fadeS:'cut',laser:'white',white:'cut'};
 function endSlides(){const n=endName();return ending.choice==='spare'?[{pic:'home',text:'You showed mercy and the bugs returned to their home planet'},{pic:'earth',text:"With the empire's forces depleted, Super Earth is safe once again, thanks to you, "+n+'.'}]
