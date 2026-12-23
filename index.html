@@ -2006,7 +2006,7 @@ let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0;
 /* ---------- the ending: after Solo Flight's final boss the last bugs plead for their lives, and you shoot your answer ---------- */
 let ending=null,endSong=null;
 const endName=()=>(st('sb_name')||'pilot').toUpperCase();
-function finishFinal(){if(song.id==='solo'&&!labMode&&!hasMod('tutorial')&&!hasMod('endless'))startEnding();else beginClear()}
+function finishFinal(){if(song.id==='dnb'&&!labMode&&!hasMod('tutorial')&&!hasMod('endless'))startEnding();else beginClear()}
 function startEnding(){eb=[];shots=[];cap=null;laser=null;playing=false;stopFile(true); // the music stops: the ending plays in silence
   ending={t0:performance.now(),phase:'',pt:0,bugs:[],shots:[],sparks:[],seen:st('sb_end_seen')==='1',slide:-1};setState('ending');endPhase('sorry')}
 function endPts(k){const L={sorry:['SORRY'],please:['PLEASE'],spareus:['SPARE','US'],thx:['THX']}[k];if(L)return spellPts(L).map(p=>[p[0],p[1]+(L.length>1?34:52)]);
