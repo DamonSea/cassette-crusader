@@ -2358,7 +2358,7 @@ function drawCart(cy,k){greyCart(cy,k,coverHero)}
 // a save exists once you've started a run or begun a new game (older players with scores or unlocks count too)
 const hasSave=()=>st('sb_save')==='1'||!!st('sb_his')&&st('sb_his')!=='{}'||!!st('sb_unl')&&st('sb_unl')!=='[]';
 let mm={sel:0,confirm:null,t0:performance.now()};
-let labUnl=st('sb_lab')==='1',labMsg=0,kon=[],labPrevDev=false,menuDown=null;
+let menuHov=-1,menuGrow=[0,0,0],labUnl=st('sb_lab')==='1',labMsg=0,kon=[],labPrevDev=false,menuDown=null;
 function menuOpts(){const O=[{id:'new',label:'NEW GAME',on:true,x:66,y:232},{id:'cont',label:'CONTINUE',on:hasSave(),x:174,y:232}];if(labUnl)O.push({id:'lab',label:'BUG LAB',on:true,x:120,y:256});return O}
 // the Konami code on the title screen (up up down down left right left right B A; on a touchscreen swipe the arrows and tap twice) unlocks Bug lab
 function konPush(t){kon.push(t);kon=kon.slice(-10);const q=kon.join('');if(q==='uuddlrlrba'||q==='uuddlrlrtt'){kon=[];unlockLab();return true}return false}
@@ -2403,7 +2403,8 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   drawCart(112,1.85);
   // options
   const O=menuOpts(),blink=Math.floor(q*3)%2;
-  O.forEach((o,i)=>{const x=o.x,y=o.y,on=i===mm.sel&&!mm.confirm;txt(o.label,x,y,8,!o.on?'#3a3466':on?'#ffd23f':'#b9b0e6');
+  O.forEach((o,i)=>{const x=o.x,y=o.y,on=i===mm.sel&&!mm.confirm,want=i===menuHov&&o.on&&!mm.confirm?1:0;menuGrow[i]+=(want-menuGrow[i])*.25;const g=1+.18*menuGrow[i];
+    cx.save();cx.translate(x,y-4);cx.scale(g,g);cx.translate(-x,-(y-4));txt(o.label,x,y,8,!o.on?'#3a3466':on||want?'#ffd23f':'#b9b0e6');cx.restore();
     if(on&&blink){txt('>',x-41,y,8,'#ffd23f');txt('<',x+41,y,8,'#ffd23f')}});
   {const t2=(performance.now()-labMsg)/1000;if(labMsg&&t2<2.4&&Math.floor(t2*6)%2===0){cx.fillStyle='#05031acc';cx.fillRect(30,178,180,22);txt('BUG LAB UNLOCKED',120,193,8,'#3fe0d0')}}
   // are you sure?
@@ -2637,6 +2638,9 @@ const bf=document.getElementById('bf');
 bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');fire()});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>bf.addEventListener(t,()=>bf.classList.remove('on')));
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
+cv.addEventListener('pointermove',e=>{if(state!=='menu'||e.pointerType==='touch'){if(menuHov!==-1){menuHov=-1;cv.style.cursor=''}return}const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  let h=-1;if(!mm.confirm)menuOpts().forEach((o,i)=>{if(y>=o.y-14&&y<=o.y+6&&x>=o.x-48&&x<=o.x+48)h=i});if(h!==menuHov){menuHov=h;cv.style.cursor=h>=0&&menuOpts()[h].on?'pointer':''}});
+cv.addEventListener('pointerleave',()=>{menuHov=-1;cv.style.cursor=''});
 cv.addEventListener('pointerup',e=>{if(state!=='menu'||!menuDown)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,dx=x-menuDown.x,dy=y-menuDown.y,m0=menuDown;menuDown=null;
   if(Math.hypot(dx,dy)>16){konPush(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));return}if(!menuHit(m0.x,m0.y))konPush('t')});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
