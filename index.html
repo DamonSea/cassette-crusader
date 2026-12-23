@@ -588,8 +588,8 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','eye','mothership','disco ball','hand']);
-let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0,handMix=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(forceShape===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');handMix=mx(handMix,'hand');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','eye','mothership','disco ball','hand','clap','snap']);
+let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0,handMix=0,clapMix=0,snapMix=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(forceShape===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');handMix=mx(handMix,'hand');clapMix=mx(clapMix,'clap');snapMix=mx(snapMix,'snap');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
 const tickStep=(b,per)=>{const n=Math.floor(b/per),f=(b-n*per)/per*per,u=Math.min(1,f*4);return n+(u<1?u*1.15-(u>.8?(u-.8)*.75:0):1)};
@@ -605,6 +605,17 @@ function handPos(x,y){if(handMix<=0)return[x,y];const col=Math.round((x-120)/10+
     ny=y+(base-y)*fold;nx=x+(fold*((row-2)*.6))}
   const ax=120,ay=HAND_TOP+95,a=Math.sin(beat*Math.PI/4)*.13,wx=nx-ax,wy=ny-ay;nx=ax+wx*Math.cos(a)-wy*Math.sin(a);ny=ay+wx*Math.sin(a)+wy*Math.cos(a);
   return[x+(nx-x)*handMix,y+(ny-y)*handMix]}
+const clapK=()=>{const b=((beat%2)+2)%2,t=b-1;return t>=-.25&&t<0?dEase((t+.25)/.25):t>=0&&t<.7?1-dEase(t/.7):0}; // 1 = hands together, on beats 2 and 4
+function clapPos(x,y){if(clapMix<=0)return[x,y];const k=clapK(),side=x<120?1:-1,ax=120-side*65,ay=CLAP_TOP+85,a=side*k*.12,wx=x-ax,wy=y-ay;
+  let nx=ax+wx*Math.cos(a)-wy*Math.sin(a)+side*k*13,ny=ay+wx*Math.sin(a)+wy*Math.cos(a);return[x+(nx-x)*clapMix,y+(ny-y)*clapMix]}
+const snapT=()=>{const b=((beat%2)+2)%2;return b} // beats since the last snap (snaps on beats 1 and 3)
+function snapPos(x,y){if(snapMix<=0)return[x,y];const col=Math.round((x-120)/10+5),row=Math.round((y-SNAP_TOP)/10),t=snapT(),k=t<.08?t/.08:t<.35?1:t<.8?1-dEase((t-.35)/.45):0;let nx=x,ny=y;
+  if(col===5&&row<=2){const ax=120,ay=SNAP_TOP+32,a=k*1.9,wx=x-ax,wy=y-ay;nx=ax+wx*Math.cos(a)-wy*Math.sin(a);ny=ay+wx*Math.sin(a)+wy*Math.cos(a)}
+  else if(row<=5&&col<=4&&col>=2){nx=x+k*4;ny=y-k*6}
+  return[x+(nx-x)*snapMix,y+(ny-y)*snapMix]}
+function drawHandFx(){if(state!=='play')return;cx.fillStyle='#ffffff';
+  if(clapMix>.5){const b=((beat%2)+2)%2,t=b-1;if(t>=0&&t<.3){const u=t/.3,r0=6+u*10,r1=r0+6*(1-u);cx.globalAlpha=1-u;for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.42;cx.fillRect(Math.round(120+Math.cos(a)*r0),Math.round(CLAP_TOP+30+Math.sin(a)*r0),2,2);cx.fillRect(Math.round(120+Math.cos(a)*r1),Math.round(CLAP_TOP+30+Math.sin(a)*r1),2,2)}cx.globalAlpha=1}}
+  if(snapMix>.5){const t=snapT();if(t<.3){const u=t/.3,r0=4+u*12;cx.globalAlpha=1-u;for(let i=0;i<8;i++){const a=i/8*Math.PI*2;for(let j=0;j<3;j++){const r=r0+j*3;cx.fillRect(Math.round(124+Math.cos(a)*r),Math.round(SNAP_TOP+10+Math.sin(a)*r),1+(j===0),1+(j===0))}}cx.globalAlpha=1}}}
 function eyePos(x,y){if(eyeMix<=0)return[x,y];const c=EYE_C,dx=x-c[0],dy=y-c[1],f=beat%16,blink=f>=15?Math.sin((f-15)*Math.PI):0;let nx=x,ny=y;
   if(Math.hypot(dx,dy)<26){nx=x+eyeLook;ny=y+((py-200)/120)*5}ny=c[1]+(ny-c[1])*(1-blink*.88);return[x+(nx-x)*eyeMix,y+(ny-y)*eyeMix]}
 function ufoPos(x,y){if(ufoMix<=0)return[x,y];const row=Math.round((y-UFO_TOP)/10),col=Math.round((x-120)/10+7);let nx=x,ny=y;
@@ -748,6 +759,12 @@ SHAPES['disco ball']=L=>{const o=[];DISCO_ROWS.forEach(([lat,n],ri)=>{for(let k=
 // ---- the hand: it counts the beat on its fingers (index, middle, ring, pinky go up on beats 1 to 4, then fold), and waves from the wrist ----
 const HAND=[".....M.....","...I.M.R...","...I.M.R.K.","...I.M.R.K.","T..HHHHHHH.",".T.HHHHHHH.","..THHHHHHH.","...HHHHHHH.","....HHHHH..","....HHHHH.."],HAND_TOP=26;
 SHAPES.hand=L=>{const o=gridPts(HAND,HAND_TOP,10,{I:'fly',M:'fly',R:'fly',K:'fly',T:'fly',H:'bee'});[[5,0],[3,1],[7,1],[9,2]].forEach(([c,r])=>{const t=o.find(p=>Math.abs(p[0]-(120+(c-5)*10))<1&&Math.abs(p[1]-(HAND_TOP+r*10))<1);if(t)t[2]='boss'});return o}; // green fingertips
+// ---- clapping hands: two hands clap together on beats 2 and 4 (the backbeat) ----
+const CLAPL=["..FF.",".FFF.",".FFF.",".FFF.",".HHHT",".HHHT",".HHH.","..HH.","..HH."],CLAP_TOP=34;
+SHAPES.clap=L=>gridPts(CLAPL.map(r=>r+'...'+[...r].reverse().join('')),CLAP_TOP,10,{F:'fly',H:'bee',T:'boss'});
+// ---- snapping hand: thumb and middle finger snap on beats 1 and 3, with a spark ----
+const SNAP=[".....M.....",".....M.....","....TM.....","...T..KKK..","..T.HHHHHH.","..THHHHHHH.","...HHHHHHH.","....HHHHH..","....HHHHH.."],SNAP_TOP=30;
+SHAPES.snap=L=>gridPts(SNAP,SNAP_TOP,10,{M:'boss',T:'fly',K:'fly',H:'bee'});
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -769,7 +786,7 @@ function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const P=homePos0(e),S=scatterOff(e);return[P[0]+S[0],P[1]+S[1]]}
 function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceNow()];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix-eyeMix-ufoMix-discoMix-handMix),[hx0,hy0]=handPos(e.hx,e.hy),[ex0,ey0]=eyePos(hx0,hy0),[ux0,uy0]=ufoPos(ex0,ey0),[dx0,dy0]=discoPos(e,ux0,uy0),[fx0,fy0]=flowPos(dx0,dy0),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix-eyeMix-ufoMix-discoMix-handMix-clapMix-snapMix),[cl0,cl1]=clapPos(e.hx,e.hy),[sn0,sn1]=snapPos(cl0,cl1),[hx0,hy0]=handPos(sn0,sn1),[ex0,ey0]=eyePos(hx0,hy0),[ux0,uy0]=ufoPos(ex0,ey0),[dx0,dy0]=discoPos(e,ux0,uy0),[fx0,fy0]=flowPos(dx0,dy0),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
 function danceNow(){if(!danceAuto)return dance;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE());return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
@@ -1869,7 +1886,7 @@ function draw(){
       cx.drawImage(SP.shipRed,Math.round(B.x-5.5),yy-6)}
     if(stun)txt('STUNNED',B.x,B.y-10*B.s-12,6,'#ffd23f')}
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
-  drawAsm(fr);drawDisco();
+  drawAsm(fr);drawDisco();drawHandFx();
   // a rescued ship spinning down to dock beside you
   if(freed){const k=(performance.now()-freed.t0)/1000;cx.save();cx.translate(Math.round(freed.x),Math.round(freed.y));cx.rotate(k*9);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
