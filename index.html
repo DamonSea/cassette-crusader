@@ -588,8 +588,8 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug']);
-let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0;function giantTick(dt){shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius']);
+let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null;function giantTick(dt){if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
 const tickStep=(b,per)=>{const n=Math.floor(b/per),f=(b-n*per)/per*per,u=Math.min(1,f*4);return n+(u<1?u*1.15-(u>.8?(u-.8)*.75:0):1)};
@@ -598,6 +598,8 @@ function clkPos(x,y){if(clkMix<=0)return[x,y];const dx=x-CLK_C[0],dy=y-CLK_C[1],
   else{const am=-Math.PI/2+tickStep(beat,1)*Math.PI*2/16,am2=Math.atan2(dy,dx);let d=Math.abs(((am2-am)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);const k=d<.35?(1-d/.35)*pulse:0;nx=x+dx/r*k*6;ny=y+dy/r*k*6}
   return[x+(nx-x)*clkMix,y+(ny-y)*clkMix]}
 function shipPos(x,y){if(shipMix<=0)return[x,y];const lean=Math.max(-1,Math.min(1,((px-120)*.75-shipLag)/30));return[x+(shipLag+(y-60)*lean*.15)*shipMix,y+Math.sin(beat*Math.PI)*2*shipMix]}
+function flowPos(x,y){if(flowMix<=0||!flowKey)return[x,y];const F=FLOW[flowKey];let k=0,bd=1e9;F.slots.forEach(([sx,sy],i)=>{const d=(sx-x)**2+(sy-y)**2;if(d<bd){bd=d;k=i}});
+  const st=(Math.floor(beat)+dEase(Math.min(1,(beat%1)*2)))*F.spd,[nx,ny]=F.f(((k+st)%F.N+F.N)%F.N/F.N);return[x+(nx-x)*flowMix,y+(ny-y)*flowMix]}
 function orbPos(x,y){if(orbMix<=0)return[x,y];const dx=x-ORB_C[0],dy=(y-ORB_C[1])/ORB_SQ,r=Math.hypot(dx,dy);if(r<5)return[x,y-pulse*2*orbMix];
   let ri=1;for(let i=1;i<ORB_R.length;i++)if(Math.abs(r-ORB_R[i][0])<Math.abs(r-ORB_R[ri][0]))ri=i;
   const n=ORB_R[ri][1],st=Math.floor(beat)+dEase(Math.min(1,(beat%1)*2.5)),a=Math.atan2(dy,dx)+(ri%2?1:-1)*st*Math.PI*2/n,rr=r*(1+.04*pulse);
@@ -709,6 +711,12 @@ SHAPES.peace=L=>{const cx0=120,cy0=88,R=52,o=[[cx0,cy0,'boss']];for(let k=0;k<22
 SHAPES['big bee']=L=>gridPts(BA,36,12,{y:'bee',b:'boss',r:'fly'});
 SHAPES['big red bug']=L=>gridPts(FA.slice(0,7),40,12,{r:'fly',w:'bee'});
 SHAPES['big green bug']=L=>gridPts(GA,36,12,{g:'boss',y:'bee',p:'fly'});
+// flowing formations: the bugs stream round a closed path, a couple of slots per beat
+const FLOW={
+  'figure 8':{N:34,spd:2,f:u=>{const t=u*Math.PI*2,d=1+Math.sin(t)**2;return[120+96*Math.cos(t)/d,88+1.55*96*Math.sin(t)*Math.cos(t)/d]}},
+  // a mobius strip seen from the front: a twisted ribbon round an oval, so its two edges cross over each other and swap; one trip round both edges is one path
+  mobius:{N:48,spd:2,f:u=>{const t=u*Math.PI*4,w=17*Math.cos(t/2),bx=120+78*Math.cos(t),by=88+38*Math.sin(t),nx=Math.cos(t)*38,ny=Math.sin(t)*78,nl=Math.hypot(nx,ny);return[bx+nx/nl*w,by+ny/nl*w]}}};
+for(const k in FLOW){const F=FLOW[k];F.slots=Array.from({length:F.N},(_,i)=>F.f(i/F.N));SHAPES[k]=L=>F.slots.map(([x,y],i)=>[x,y,i%4===0?'boss':i%2?'fly':'bee'])}
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -730,7 +738,7 @@ function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const P=homePos0(e),S=scatterOff(e);return[P[0]+S[0],P[1]+S[1]]}
 function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceNow()];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix),[sx0,sy0]=shipPos(e.hx,e.hy),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix),[fx0,fy0]=flowPos(e.hx,e.hy),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
 function danceNow(){if(!danceAuto)return dance;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE());return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
