@@ -251,7 +251,7 @@ const mirror=h=>h.map(r=>r+[...r.slice(0,-1)].reverse().join('')),
   jawOpen=rows=>rows.slice(0,-4).concat(['.'.repeat(rows[0].length),'.'.repeat(rows[0].length)],rows.slice(-4)),
   WHITE={};'ybrwgpckmsqth'.split('').forEach(c=>WHITE[c]='w');
 const SKULLS=[['SKULL SHIP',["...k..............","...kk.............","....kk......sssss.","....kkk...ssswwwww",".....kkk.sswwwwwww","......kksswwwwwwww",".......kswwwwwwwww","..p....swwkkkkwwww",".ppp..sswkkkrrkwww","pkkpp.swkkkryyrkww","kpkkppswkkkrrrkwww",".kpkkpswwkkkkkwwmw","..kpkpsswwwwwwwmmm","...kkpksswwwwwwwww","....kpk.swwkwkwkwk",".....kk..swwwwwwww","......k...swkwkwkw","...........sssssss"]],['SKULL KING',["...........y...y.y","...........yy.yyyy","...........yyyyyyy","..........ymyyyymy","..........yyyyyyyy","..........sswwwwww","........ssswwwwwww",".......sswwkkkkwww","..ss..sswwkkkrrkww",".sbbs.swwkkkryyrkw","sbbbbsswwkkkrrrkww",".sbbs.swwwkkkkkwmw","..ss..sswwwwwwwmmm","......ssswwwwwwwww",".......sswwkwkwkwk","........sswwwwwwww",".........swkwkwkwk","..........ssssssss"]],['DEMON SKULL',["ss................",".sss..............","..ssss......hhhhh.","...sssss..hhhmmmmm",".....sssshhmmmmmmm","......sshmmmmmmmmm",".......hmmmmmmmmmm","..h....hmmkkkkmmmm",".hhh..hhmkkkyykmmm","hkkhh.hmkkkywwykmm","khkkhhhmkkkyyykmmm",".khkkhhmmkkkkkmmkm","..khkhhhmmmmmmmkkk","...kkhkhhmmmmmmmmm","....khk.hmmkmkmkmk",".....kk..hmmmmmmmm","......k...hmkmkmkm","...........hhhhhhh"]],['GHOST SKULL',["..........q...q...",".........qq..qq..q","..........qq.qqsqq","....t....qqqssqqqq","...ttt...qqsqqqqq.","..ttt...qsqqqqqqqq",".tt.....bqqqqqqqqq","tt.t...bqqkkkkqqqq","t.tt..bbqkkkggkqqq",".t.t..bqkkkgwwgkqq","t.tt.tbqkkkgggkqqq",".t..tbbqqkkkkkqqkq","...t.bbbqqqqqqqttt","....t.bbbqqqqqqqqq",".....t..bqqkqkqkqk","..........bqqqqqqq","...........bqkqkqk","............bbbbbb"]]].map(([name,half])=>{
-  const rows=mirror(half);return{name,img:[spr(rows),spr(jawOpen(rows))],flash:spr(jawOpen(rows),WHITE)}});
+  const rows=mirror(half);return{name,rows,img:[spr(rows),spr(jawOpen(rows))],flash:spr(jawOpen(rows),WHITE)}});
 const COL={bee:'#ffd23f',fly:'#ff4f5e',boss:'#4ee39a'},PTS={bee:50,fly:80,boss:150};let kills={bee:0,fly:0,boss:0};const kill=e=>{if(kills[e.type]!=null)kills[e.type]++;if(tut&&e.st==='dive')tut.divek=(tut.divek||0)+1};
 
 /* ---------- audio ---------- */
@@ -566,6 +566,23 @@ const DANCES=[
  {name:'ACCORDION',desc:'squeeze in, stretch out',f:(e,b,c,r,hx)=>{const s0=Math.sin(b*Math.PI/2)*.28;return[(hx-120)*s0,Math.abs(s0)*-6*(r%2?1:-1)]}},
  {name:'THE SHIMMY',desc:'a jittery shake on every off-beat',f:(e,b,c,r)=>{const f=b%1,on=f>.5&&f<.8;return[on?Math.sin(b*Math.PI*24+e.i)*2.5:0,on?-1.5:0]}},
  {name:'HEADBANG',desc:'everyone dips hard on the beat, back rows a beat late',f:(e,b,c,r)=>{const t=b-r*.25,f=t-Math.floor(t);return[0,Math.max(0,1-f*3)*7*(Math.floor(t)%2?1:.6)]}}];
+// ---- skull assembly: before a skull arrives, a swarm flies in and forms its face, holds it for a bar, then scatters as the skull drops in ----
+const ASM_B=7;let asm=null;
+function skullFace(kind){const R=kind.rows,cnt={};R.join('').split('').forEach(c=>{if(c!=='.'&&c!=='k')cnt[c]=(cnt[c]||0)+1});
+  const bone=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],eye=new Set();for(let y=6;y<=11;y++)for(let x=9;x<=14;x++){const c=R[y][x];if(c!=='.'&&c!=='k'&&c!==bone)eye.add(c)}
+  const P=[];for(let cy=0;cy<9;cy++)for(let cxl=0;cxl<18;cxl++){const cs=[R[cy*2][cxl*2],R[cy*2][cxl*2+1],R[cy*2+1][cxl*2],R[cy*2+1][cxl*2+1]];
+    const ne=cs.filter((c,i)=>eye.has(c)&&cy*2+(i>>1)>=6&&cy*2+(i>>1)<=11).length,solid=cs.filter(c=>c!=='.'&&c!=='k'),nb=solid.filter(c=>c===bone).length;
+    if(ne>=3)P.push([120+(cxl-8.5)*10,40+cy*10,'boss']);else if(solid.length>=3)P.push([120+(cxl-8.5)*10,40+cy*10,nb*2>=solid.length?'bee':'fly'])}return P}
+function startAsm(b,kind){const P=skullFace(kind),n=P.length;asm={b0:b,name:kind.name,pts:P.map(([fx,fy,type],i)=>{const side=fx<120?-1:1;
+  return{fx,fy,type,sx:120+side*150,sy:fy-50-Math.random()*40,d:Math.abs(fx-120)/90*.9+(fy-40)/80*.5+Math.random()*.25,ang:Math.atan2(fy-80,fx-120)+(Math.random()-.5)*.6,sp:.8+Math.random()*.5}})}}
+function asmPos(p,u){if(u<2.5){const k=Math.min(1,Math.max(0,(u-p.d)/1.4));if(k<=0)return null;const e=1-(1-k)**3;return[p.sx+(p.fx-p.sx)*e,p.sy+(p.fy-p.sy)*e-Math.sin(k*Math.PI)*18]}
+  const bob=u<6.5?(pulse*1.5)*((p.fy-80)/40):0;if(u<6.5)return[p.fx+(p.fx-120)*.05*pulse,p.fy+bob];
+  const t=u-6.5,dd=t*t*55*p.sp;return[p.fx+Math.cos(p.ang)*dd,p.fy+Math.sin(p.ang)*dd]}
+function asmTick(){if(!asm)return;if(state!=='play'){asm=null;return}const u=beat-asm.b0;
+  if(u>=ASM_B){if(asm.ghost)ghostIntroStart();if(asm.laugh){bossLaugh();emote('laugh',2.6)}}
+  if(u>=ASM_B+3)asm=null}
+function drawAsm(fr){if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
+  if(u>2.5&&u<6.5&&Math.floor(u*2)%2===0)txt(asm.name,120,160,8,'#ff5a4e')}
 let dance=0,danceAuto=true,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
@@ -594,7 +611,7 @@ function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   txt('<',38,fy+2,7,'#3fe0d0');txt('>',202,fy+2,7,'#3fe0d0');txt('FORMATION: '+(forceShape||'TRACK ORDER').toUpperCase(),120,fy+1,5,'#3fe0d0');txt('[-] [=]',120,fy+10,4,'#b9b0e6');
   txt((holdAdv?'ADVANCE HELD':'ADVANCE ON')+' [H]',72,fy-12,4,holdAdv?'#3fe0d0':'#ffffff66');cx.fillStyle='#0a0618cc';cx.fillRect(30,y-9,180,22);cx.strokeStyle='#ffd23f66';cx.strokeRect(30.5,y-8.5,179,21);
   txt('<',38,y+2,7,'#ffd23f');txt('>',202,y+2,7,'#ffd23f');txt(D.name,120,y+1,6,'#ffd23f');txt(danceAuto?'AUTO: NEW DANCE EVERY 4 BARS  [0]':D.desc.toUpperCase().slice(0,34),120,y+10,4,'#b9b0e6');
-  txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
+  txt('NEXT SKULL [K]',120,fy-20,4,'#ff5a4e');txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
 
 // where an enemy is while it flies in; it is off screen until its turn
 function fpos(e){const H=homePos(e);if(e.st!=='in')return H;const k=Math.min(1,(beat-stageB-e.d)/e.dur);if(k<=0)return[-99,-99];if(k>=1)return H;
@@ -639,12 +656,12 @@ function drawChal(){if(!chal||state!=='play')return;
 function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
-  if(level%3===0&&!forceShape){const t=level/3-1,hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
+  if(level%3===0&&!forceShape){const t=level/3-1;if(!tut){startAsm(b,SKULLS[t%4]);b=b+ASM_B;stageB=b}const hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));if(hasMod('infest'))add('bee',5,span(Math.min(10,6+2*t)));
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
-    if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};ghostIntroStart()}else{bossLaugh();emote('laugh',2.6)}return}
+    if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};if(asm)asm.ghost=true;else ghostIntroStart()}else{if(asm)asm.laugh=true;else{bossLaugh();emote('laugh',2.6)}}return}
   const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid')P=fitShape(P);
   if(hasMod('infest'))P=thicken(P,.5);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
@@ -1335,6 +1352,7 @@ function update(dt){
   if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
+  asmTick();
   for(const e of en){morphTick(e);
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
@@ -1681,6 +1699,7 @@ function draw(){
       cx.drawImage(SP.shipRed,Math.round(B.x-5.5),yy-6)}
     if(stun)txt('STUNNED',B.x,B.y-10*B.s-12,6,'#ffd23f')}
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
+  drawAsm(fr);
   // a rescued ship spinning down to dock beside you
   if(freed){const k=(performance.now()-freed.t0)/1000;cx.save();cx.translate(Math.round(freed.x),Math.round(freed.y));cx.rotate(k*9);cx.drawImage(SP.ship,-5.5,-6);cx.restore()}
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
@@ -2166,7 +2185,7 @@ function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
-  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
+  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
   if(k.length===1&&state!=='play'){devBuf=(devBuf+k).slice(-6);if(devBuf==='unlock'){devBuf='';toggleDev()}}
   if(state==='power'){e.preventDefault();endPower();return}
   if(lbEntry||lbView){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
@@ -2205,7 +2224,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='power'){endPower();return}
-  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>H-105&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>H-118&&y<H-105){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}}
+  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
   if(lbEntry||lbView){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     if(lbView&&y>=54&&y<=71){const i=Math.max(0,Math.min(2,Math.floor((x-12)/72)));if(i!==lbView.tab){lbView.tab=i;lbFetch(lbView.track,LB_TABS[i]);menuBlip()}return}
     if(lbEntry&&y>=148&&y<=200){const i=Math.max(0,Math.min(2,Math.round((x-120)/30)+1));lbEntry.pos=i;lbInput(y<174?'up':'down');return}
