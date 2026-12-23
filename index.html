@@ -588,7 +588,7 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','figure 8 glide','mobius glide']);
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius']);
 let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null;function giantTick(dt){if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
@@ -711,12 +711,11 @@ SHAPES.peace=L=>{const cx0=120,cy0=88,R=52,o=[[cx0,cy0,'boss']];for(let k=0;k<22
 SHAPES['big bee']=L=>gridPts(BA,36,12,{y:'bee',b:'boss',r:'fly'});
 SHAPES['big red bug']=L=>gridPts(FA.slice(0,7),40,12,{r:'fly',w:'bee'});
 SHAPES['big green bug']=L=>gridPts(GA,36,12,{g:'boss',y:'bee',p:'fly'});
-// flowing formations: the bugs stream round a closed path, a couple of slots per beat
+// flowing formations: the bugs stream round a closed path, always moving and surging forward on each beat
 const FLOW={
-  'figure 8':{N:34,spd:2,f:u=>{const t=u*Math.PI*2,d=1+Math.sin(t)**2;return[120+96*Math.cos(t)/d,88+1.55*96*Math.sin(t)*Math.cos(t)/d]}},
+  'figure 8':{N:34,spd:2,glide:true,f:u=>{const t=u*Math.PI*2,d=1+Math.sin(t)**2;return[120+96*Math.cos(t)/d,88+1.55*96*Math.sin(t)*Math.cos(t)/d]}},
   // a mobius strip seen from the front: a twisted ribbon round an oval, so its two edges cross over each other and swap; one trip round both edges is one path
-  mobius:{N:48,spd:2,f:u=>{const t=u*Math.PI*4,w=17*Math.cos(t/2),bx=120+78*Math.cos(t),by=88+38*Math.sin(t),nx=Math.cos(t)*38,ny=Math.sin(t)*78,nl=Math.hypot(nx,ny);return[bx+nx/nl*w,by+ny/nl*w]}}};
-FLOW['figure 8 glide']={...FLOW['figure 8'],glide:true};FLOW['mobius glide']={...FLOW.mobius,glide:true}; // glide: always moving, surging forward on each beat
+  mobius:{N:48,spd:2,glide:true,f:u=>{const t=u*Math.PI*4,w=17*Math.cos(t/2),bx=120+78*Math.cos(t),by=88+38*Math.sin(t),nx=Math.cos(t)*38,ny=Math.sin(t)*78,nl=Math.hypot(nx,ny);return[bx+nx/nl*w,by+ny/nl*w]}}};
 for(const k in FLOW){const F=FLOW[k];F.slots=Array.from({length:F.N},(_,i)=>F.f(i/F.N));SHAPES[k]=L=>F.slots.map(([x,y],i)=>[x,y,i%4===0?'boss':i%2?'fly':'bee'])}
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
