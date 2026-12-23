@@ -484,7 +484,7 @@ const TRACK_PLAN={
   neon:   {shapes:SHAPE_SEQ,ent:ENTRANCES},
   funk:   {shapes:['wave','ring','chevron','star','diamond','cassette','spiral','arrow','checker','invader','grid'],ent:['loop','swoop','cross','spiral']},
   chip:   {shapes:['invader','grid','checker','arrow','cassette','chevron','diamond','ring','wave','star','spiral'],ent:['swoop','rain','cross']},
-  dnb:    {shapes:['arrow','chevron','spiral','star','checker','wave','diamond','ring','invader','cassette','grid'],ent:['rain','burst','cross','spiral']},
+  dnb:    {shapes:['eq','figure 8','arrow','speaker','chevron','ship','spiral','peace','mobius','star','checker','wave','diamond','ring','invader','cassette','grid'],ent:['rain','burst','cross','spiral']},
   solo:   {shapes:['star','diamond','ring','cassette','wave','spiral','arrow','chevron','invader','checker','grid'],ent:['spiral','loop','burst','swoop']},
   swarm:  {shapes:['spiral','big bee','checker','big red bug','ring','star','wave','giant','invader','big green bug','chevron','diamond','arrow','cassette','grid'],ent:['spiral','burst','loop']},
   moon:   {shapes:['ring','diamond','star','wave','spiral','cassette','chevron','arrow','checker','invader','grid'],ent:['loop','spiral','swoop']},
@@ -738,8 +738,8 @@ function refreshDevPanel(){const P=document.getElementById('devp');if(!P||P.hidd
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
-function dropTick(){const on=dropOn||swarmPlus();if(!on||state!=='play'||boss||queen||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
-  const N=(labMode?SHAPE_NAMES():TRACK_PLAN.swarm.shapes).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
+function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
+  const N=(labMode?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
   F:["XXX","X..","XX.","X..","X.."],G:[".XX","X..","X.X","X.X",".XX"],H:["X.X","X.X","XXX","X.X","X.X"],I:["XXX",".X.",".X.",".X.","XXX"],J:["..X","..X","..X","X.X",".X."],
@@ -775,7 +775,7 @@ function setSpellHold(v){spellHold=v;if(spell&&!spell.go)spell.at=v?Infinity:bea
 function spellTick(){if(!spell)return;if(state!=='play'){spell=null;return}
   if(beat>=spell.at&&!spell.go){spell.go=true;const b0=beat;for(const e of en){if(!e.fin||e.hp<=0)continue;if(e.st==='in')e.st='form';e.fx0=e.hx;e.fy0=e.hy;e.tx=e.fin[0];e.ty=e.fin[1];e.mb=b0;if(e.spellOnly)e.merge=true;e.fin=null}}
   if(beat>=spell.at+2.2)spell=null}
-let stageShape=null;const curShp=()=>forceShape||stageShape,swarmPlus=()=>!labMode&&!!song&&song.id==='swarm'&&!tut;
+let stageShape=null;const curShp=()=>forceShape||stageShape,trackFX=()=>!labMode&&!tut&&song?TRACK_FX[song.id]:null;
 let dance=0,danceAuto=false,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
 const GIANT=[".....A...","......A..",".......HH","......H.H",".......HH","WWWW...BB","WWWWWW.BB",".WWWWWWBB","..WWWW.BB","...WW..BB","......L.B",".....L..B"],GIANT_TOP=28,GIANT_SP=10;
@@ -875,8 +875,11 @@ function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
 // the Twist, Checkerboard and Conga Line shake neighbouring bugs apart, which scrambles letters, so they never run while the swarm is spelling a word
 const NOWORD=new Set(['THE TWIST','CHECKERBOARD','CONGA LINE']),wordUp=()=>!!(typeof spell!=='undefined'&&spell&&!spell.go),okDance=i=>!(wordUp()&&NOWORD.has(DANCES[i].name));
-const SWARM_NODANCE=new Set(['THE TWIST','CHECKERBOARD','NO DANCE']);
-function danceNow(){if(swarmPlus()){const L=DANCES.map((d,i)=>i).filter(i=>!SWARM_NODANCE.has(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
+// tracks that use Bug lab features in real runs: which dances they cycle through (a new one every 4 bars), and drop morph
+const TRACK_FX={
+  swarm:{dances:['THE SWAY','THE WAVE','ROW HOP','CONGA LINE','SPIN CYCLE','SHOCKWAVE','MOONWALK','ACCORDION','THE SHIMMY','TWO STEP','HEADBANG'],drop:true},
+  dnb:  {dances:['THE WAVE','SHOCKWAVE','SPIN CYCLE','ACCORDION','HEADBANG'],drop:true,noDrop:['peace']}}; // the peace symbol is saved for the last formation before the ending
+function danceNow(){const fx=trackFX();if(fx){const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   cx.fillStyle='#0a0618cc';cx.fillRect(30,fy-9,180,22);cx.strokeStyle='#3fe0d066';cx.strokeRect(30.5,fy-8.5,179,21);
