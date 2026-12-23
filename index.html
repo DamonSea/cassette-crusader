@@ -486,7 +486,7 @@ const TRACK_PLAN={
   chip:   {shapes:['invader','grid','checker','arrow','cassette','chevron','diamond','ring','wave','star','spiral'],ent:['swoop','rain','cross']},
   dnb:    {shapes:['arrow','chevron','spiral','star','checker','wave','diamond','ring','invader','cassette','grid'],ent:['rain','burst','cross','spiral']},
   solo:   {shapes:['star','diamond','ring','cassette','wave','spiral','arrow','chevron','invader','checker','grid'],ent:['spiral','loop','burst','swoop']},
-  swarm:  {shapes:['spiral','checker','ring','star','wave','invader','chevron','diamond','arrow','cassette','grid'],ent:['spiral','burst','loop']},
+  swarm:  {shapes:['spiral','big bee','checker','ring','big red bug','star','wave','giant','invader','chevron','big green bug','diamond','arrow','cassette','grid'],ent:['spiral','burst','loop']},
   moon:   {shapes:['ring','diamond','star','wave','spiral','cassette','chevron','arrow','checker','invader','grid'],ent:['loop','spiral','swoop']},
   primate:{shapes:['checker','arrow','invader','chevron','star','diamond','wave','ring','spiral','cassette','grid'],ent:['burst','rain','cross']},
   final:  {shapes:['diamond','spiral','star','ring','checker','invader','arrow','wave','chevron','cassette','grid'],ent:['cross','burst','spiral','loop','rain','swoop']},
@@ -587,7 +587,7 @@ const DANCES=[
  {name:'HEADBANG',desc:'everyone dips hard on the beat, back rows a beat late',f:(e,b,c,r)=>{const t=b-r*.25,f=t-Math.floor(t);return[0,Math.max(0,1-f*3)*7*(Math.floor(t)%2?1:.6)]}}];
 // ---- equalizer: each column of bugs is a frequency band of the music; loud bands stretch their bar up, quiet ones squash it down ----
 const EQ_BASE=118;let eqAnN=null,eqBuf=null,eqTap=null,eqLev=Array(10).fill(.4),eqMix=0;
-function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*dt*1.5));if(eqMix<=0||!ac)return;
+function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(curShp()==='eq'?1:-1)*dt*1.5));if(eqMix<=0||!ac)return;
   if(!eqAnN){eqAnN=ac.createAnalyser();eqAnN.fftSize=2048;eqAnN.smoothingTimeConstant=.6;eqBuf=new Uint8Array(eqAnN.frequencyBinCount)}
   const src=song.file&&fileGain?fileGain:master;if(eqTap!==src){try{if(eqTap)eqTap.disconnect(eqAnN)}catch(e){}src.connect(eqAnN);eqTap=src}
   eqAnN.getByteFrequencyData(eqBuf);const hz=ac.sampleRate/eqAnN.fftSize;let any=0;
@@ -597,7 +597,7 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
 const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','eye','mothership','disco ball','hand','clap','snap','snap 2','clap 2','crown','sunset','monkey','tape','speaker','gamepad']);
-let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0,handMix=0,clapMix=0,snapMix=0,snap2Mix=0,clap2Mix=0,crownMix=0,sunMix=0,monkMix=0,tapeMix=0,spkMix=0,padMix=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(forceShape===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');handMix=mx(handMix,'hand');clapMix=mx(clapMix,'clap');snapMix=mx(snapMix,'snap');snap2Mix=mx(snap2Mix,'snap 2');clap2Mix=mx(clap2Mix,'clap 2');crownMix=mx(crownMix,'crown');sunMix=mx(sunMix,'sunset');monkMix=mx(monkMix,'monkey');tapeMix=mx(tapeMix,'tape');spkMix=mx(spkMix,'speaker');padMix=mx(padMix,'gamepad');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
+let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0,handMix=0,clapMix=0,snapMix=0,snap2Mix=0,clap2Mix=0,crownMix=0,sunMix=0,monkMix=0,tapeMix=0,spkMix=0,padMix=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(curShp()===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');handMix=mx(handMix,'hand');clapMix=mx(clapMix,'clap');snapMix=mx(snapMix,'snap');snap2Mix=mx(snap2Mix,'snap 2');clap2Mix=mx(clap2Mix,'clap 2');crownMix=mx(crownMix,'crown');sunMix=mx(sunMix,'sunset');monkMix=mx(monkMix,'monkey');tapeMix=mx(tapeMix,'tape');spkMix=mx(spkMix,'speaker');padMix=mx(padMix,'gamepad');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[curShp()])flowKey=curShp();flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[curShp()]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(curShp()==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(curShp()==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(curShp()==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
 const tickStep=(b,per)=>{const n=Math.floor(b/per),f=(b-n*per)/per*per,u=Math.min(1,f*4);return n+(u<1?u*1.15-(u>.8?(u-.8)*.75:0):1)};
@@ -738,8 +738,8 @@ function refreshDevPanel(){const P=document.getElementById('devp');if(!P||P.hidd
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
-function dropTick(){if(!dropOn||state!=='play'||boss||chal||spell||!en.length){if(!dropOn)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
-  const N=SHAPE_NAMES().filter(n=>n!==forceShape);morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
+function dropTick(){const on=dropOn||swarmPlus();if(!on||state!=='play'||boss||queen||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
+  const N=(labMode?SHAPE_NAMES():TRACK_PLAN.swarm.shapes).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
   F:["XXX","X..","XX.","X..","X.."],G:[".XX","X..","X.X","X.X",".XX"],H:["X.X","X.X","XXX","X.X","X.X"],I:["XXX",".X.",".X.",".X.","XXX"],J:["..X","..X","..X","X.X",".X."],
@@ -775,6 +775,7 @@ function setSpellHold(v){spellHold=v;if(spell&&!spell.go)spell.at=v?Infinity:bea
 function spellTick(){if(!spell)return;if(state!=='play'){spell=null;return}
   if(beat>=spell.at&&!spell.go){spell.go=true;const b0=beat;for(const e of en){if(!e.fin||e.hp<=0)continue;if(e.st==='in')e.st='form';e.fx0=e.hx;e.fy0=e.hy;e.tx=e.fin[0];e.ty=e.fin[1];e.mb=b0;if(e.spellOnly)e.merge=true;e.fin=null}}
   if(beat>=spell.at+2.2)spell=null}
+let stageShape=null;const curShp=()=>forceShape||stageShape,swarmPlus=()=>!labMode&&!!song&&song.id==='swarm'&&!tut;
 let dance=0,danceAuto=false,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
 const GIANT=[".....A...","......A..",".......HH","......H.H",".......HH","WWWW...BB","WWWWWW.BB",".WWWWWWBB","..WWWW.BB","...WW..BB","......L.B",".....L..B"],GIANT_TOP=28,GIANT_SP=10;
@@ -856,9 +857,9 @@ function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitSh
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
 // extra slots are filled by bugs splitting off a neighbour, and extra bugs fly into a neighbour and merge away
 function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;morphTo(N[(i+d+N.length)%N.length])}
-function morphTo(name){forceShape=name;
+function morphTo(name){if(labMode)forceShape=name;else stageShape=name;
   const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
-  const P=shapePts(forceShape),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
+  const P=shapePts(name),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
   for(const sameType of [true,false]){const cand=[];old.forEach((e,bi)=>{if(bugUsed[bi])return;P.forEach((p,si)=>{if(slotUsed[si]||(sameType&&p[2]!==e.type))return;cand.push([Math.hypot(e.hx-p[0],e.hy-p[1]),bi,si])})});
     cand.sort((a,b)=>a[0]-b[0]);for(const [,bi,si] of cand){if(bugUsed[bi]||slotUsed[si])continue;bugUsed[bi]=slotUsed[si]=true;pairs.push([bi,si])}}
   const arm=hasMod('armor')?1:0,b0=beat,go=(e,tx,ty)=>{e.fx0=e.hx;e.fy0=e.hy;e.tx=tx;e.ty=ty;e.mb=b0};
@@ -874,7 +875,8 @@ function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
 // the Twist, Checkerboard and Conga Line shake neighbouring bugs apart, which scrambles letters, so they never run while the swarm is spelling a word
 const NOWORD=new Set(['THE TWIST','CHECKERBOARD','CONGA LINE']),wordUp=()=>!!(typeof spell!=='undefined'&&spell&&!spell.go),okDance=i=>!(wordUp()&&NOWORD.has(DANCES[i].name));
-function danceNow(){if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
+const SWARM_NODANCE=new Set(['THE TWIST','CHECKERBOARD','NO DANCE']);
+function danceNow(){if(swarmPlus()){const L=DANCES.map((d,i)=>i).filter(i=>!SWARM_NODANCE.has(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   cx.fillStyle='#0a0618cc';cx.fillRect(30,fy-9,180,22);cx.strokeStyle='#3fe0d066';cx.strokeRect(30.5,fy-8.5,179,21);
@@ -925,7 +927,7 @@ function drawChal(){if(!chal||state!=='play')return;
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
 function spawnWave(b){spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
-function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;chal=null;
+function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
   if(level%3===0&&!forceShape&&song&&song.id==='swarm'){spawnQueen(b,level/3-1);return} // the Hive Queen is Swarm Song's boss, every boss stage
@@ -935,7 +937,7 @@ function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;cha
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
     if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};if(asm)asm.ghost=true;else ghostIntroStart()}else{if(asm)asm.laugh=true;else{bossLaugh();emote('laugh',2.6)}}return}
-  const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(!NOFIT.has(plan.shape))P=fitShape(P);
+  const plan=stagePlan(level);stageShape=plan.shape;let P=SHAPES[plan.shape](level);if(!NOFIT.has(plan.shape))P=fitShape(P);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}
