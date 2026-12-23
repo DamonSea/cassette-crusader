@@ -627,8 +627,6 @@ function themePos(x,y){let nx=x,ny=y;
   if(ekgMix>0){const head=(((beat%1)+1)%1)*380-130,ey=y+ekg((head-x)/2.2);ny+=(ey-y)*ekgMix}
   return[nx,ny]}
 function drawThemeFx(){if(state!=='play')return;
-  if(crownMix>.5){const n=Math.floor(beat),b=beat-n,k=b<.4?1-b/.4:0;CROWN.forEach((r,y)=>[...r].forEach((ch,c)=>{if(ch!=='G')return;const x0=120+(c-6)*CROWN_SP,side=c<6?0:c>6?1:2;if(!(side===2||side===n%2))return;
-    const [x,yy]=crownT(x0,CROWN_TOP+y*CROWN_SP);cx.globalAlpha=k*.85;cx.fillStyle='#fffbe0';cx.beginPath();cx.arc(x,yy,6+4*k,0,Math.PI*2);cx.fill();cx.globalAlpha=k*.35;cx.beginPath();cx.moveTo(x,yy);cx.lineTo(x-8,yy+60);cx.lineTo(x+8,yy+60);cx.fill();cx.globalAlpha=1}))}
   if(ekgMix>.5){const head=(((beat%1)+1)%1)*380-130;if(head>15&&head<225){cx.fillStyle='#7dff7d';cx.globalAlpha=.8;cx.fillRect(Math.round(head),86,3,20);cx.globalAlpha=1}}}
 function drawHandFx(){drawThemeFx();if(clap2Mix>.5&&state==='play'){const b=((beat%2)+2)%2,t=b-1;if(t>=0&&t<.32){const u=t/.32;cx.fillStyle='#ffffff';cx.globalAlpha=1-u;
     for(let i=0;i<9;i++){const a=-Math.PI/2+(i-4)*.36,r0=8+u*14;for(let j=0;j<2;j++){const r=r0+j*5;cx.fillRect(Math.round(120+Math.cos(a)*r),Math.round(CL2_TOP+20+Math.sin(a)*r),2-j,2-j)}}cx.globalAlpha=1}}if(snap2Mix>.5&&state==='play'){const t=((beat%2)+2)%2;if(t<.35){const u=t/.35,[sx,sy]=SN2P(2.5,0),r0=3+u*16;cx.fillStyle='#ffffff';cx.globalAlpha=1-u;
@@ -797,7 +795,7 @@ SHAPES['snap 2']=L=>SN2.map(([a,,t])=>[...SN2P(a[0],a[1]),t]);
 const CL2=["....M...","..R.M.I.","P.R.M.I.","P.R.M.I.","HHHHHHH.","HHHHHHHT",".HHHHHT.","..HHH..."],CL2_TOP=34,CL2_SP=9,CL2_GAP=14;
 SHAPES['clap 2']=L=>{const o=[],T={M:'fly',R:'fly',I:'fly',P:'fly',H:'bee',T:'boss'};CL2.forEach((r,y)=>[...r].forEach((ch,c)=>{if(!T[ch])return;const lx=120-CL2_GAP-(7-c)*CL2_SP;o.push([lx,CL2_TOP+y*CL2_SP,T[ch]]);o.push([240-lx,CL2_TOP+y*CL2_SP,T[ch]])}));
   [[4,0],[2,1],[6,1],[0,2]].forEach(([c,r])=>{const lx=120-CL2_GAP-(7-c)*CL2_SP,ty=CL2_TOP+r*CL2_SP;o.forEach(p=>{if((Math.abs(p[0]-lx)<1||Math.abs(p[0]-(240-lx))<1)&&Math.abs(p[1]-ty)<1)p[2]='boss'})});return o}; // green fingertips
-// ---- crown (Dark Duchess): leans like it's riding a motorbike, and its jewels flash like headlights ----
+// ---- crown (Dark Duchess): leans like it's riding a motorbike and bumps on the beat ----
 const CROWN=["G.....G.....G","YY...YYY...YY","YYY.YYGYY.YYY","YYYYYYYYYYYYY","YYGYYYGYYYGYY","RRRRRRRRRRRRR"],CROWN_TOP=44,CROWN_SP=10;
 SHAPES.crown=L=>gridPts(CROWN,CROWN_TOP,CROWN_SP,{Y:'bee',G:'boss',R:'fly'});
 const crownT=(x,y)=>{const a=Math.sin(beat*Math.PI/4)*.09,b=((beat%1)+1)%1,bump=b<.2?Math.sin(b/.2*Math.PI)*3:0,ax=120,ay=CROWN_TOP+70,wx=x-ax,wy=y-ay;return[ax+wx*Math.cos(a)-wy*Math.sin(a),ay+wx*Math.sin(a)+wy*Math.cos(a)-bump]};
