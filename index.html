@@ -619,12 +619,21 @@ let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 function dropTick(){if(!dropOn||state!=='play'||boss||chal||spell||!en.length){if(!dropOn)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
   const N=SHAPE_NAMES().filter(n=>n!==forceShape);morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
-const FONT={W:["X...X","X...X","X.X.X","XX.XX","X...X"],A:[".X.","X.X","XXX","X.X","X.X"],V:["X.X","X.X","X.X","X.X",".X."],E:["XXX","X..","XX.","X..","XXX"],
+const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
+  F:["XXX","X..","XX.","X..","X.."],G:[".XX","X..","X.X","X.X",".XX"],H:["X.X","X.X","XXX","X.X","X.X"],I:["XXX",".X.",".X.",".X.","XXX"],J:["..X","..X","..X","X.X",".X."],
+  K:["X.X","X.X","XX.","X.X","X.X"],L:["X..","X..","X..","X..","XXX"],M:["X...X","XX.XX","X.X.X","X...X","X...X"],N:["X..X","XX.X","X.XX","X..X","X..X"],O:[".X.","X.X","X.X","X.X",".X."],
+  P:["XX.","X.X","XX.","X..","X.."],Q:[".X.","X.X","X.X","XX.",".XX"],R:["XX.","X.X","XX.","X.X","X.X"],S:[".XX","X..",".X.","..X","XX."],T:["XXX",".X.",".X.",".X.",".X."],
+  U:["X.X","X.X","X.X","X.X","XXX"],V:["X.X","X.X","X.X","X.X",".X."],W:["X...X","X...X","X.X.X","XX.XX","X...X"],X:["X.X","X.X",".X.","X.X","X.X"],Y:["X.X","X.X",".X.",".X.",".X."],Z:["XXX","..X",".X.","X..","XXX"],
+  '!':["X","X","X",".","X"],'?':["XX.","..X",".X.","...",".X."],' ':[".","."  ,".",".","."],
   0:["XXX","X.X","X.X","X.X","XXX"],1:[".X.","XX.",".X.",".X.","XXX"],2:["XX.","..X",".X.","X..","XXX"],3:["XX.","..X",".X.","..X","XX."],4:["X.X","X.X","XXX","..X","..X"],
   5:["XXX","X..","XX.","..X","XX."],6:[".XX","X..","XXX","X.X","XXX"],7:["XXX","..X",".X.",".X.",".X."],8:["XXX","X.X","XXX","X.X","XXX"],9:["XXX","X.X","XXX","..X","XX."]};
-function textPts(lines,top,sp){const o=[];lines.forEach((t,li)=>{const ws=[...t].map(c=>FONT[c][0].length),W=ws.reduce((a,b)=>a+b,0)+ws.length-1;let x=0;
+// what the swarm can spell: taunts, music words and the classic WAVE number (lines must stay under ~20 font columns to fit the screen)
+const PHRASES=[()=>['WAVE',String(level)],()=>['U','SUCK'],()=>['GAME','OVER?'],()=>['NICE','TRY'],()=>['LOL'],()=>['GG','EZ'],()=>['HI','MOM'],()=>['OOPS'],()=>['NOPE'],()=>['BOO!'],
+  ()=>['ROCK','ON'],()=>['DROP','BEAT'],()=>['BZZZ'],()=>['MISS','ME?'],()=>['RUN'],()=>['BYE'],()=>['TAPE','DECK'],()=>['FIRE','AWAY'],()=>['PLAY','ME'],()=>['NO','MERCY'],()=>['SWARM'],()=>['WE','R','BUGS']];
+let lastPhrase=-1;function pickPhrase(){let i;do i=Math.random()*PHRASES.length|0;while(i===lastPhrase&&PHRASES.length>1);lastPhrase=i;return PHRASES[i]()}
+function textPts(lines,top,sp){const o=[],wOf=t=>[...t].reduce((a,c)=>a+FONT[c][0].length+1,-1);sp=Math.min(sp,205/Math.max(...lines.map(wOf)));lines.forEach((t,li)=>{const ws=[...t].map(c=>FONT[c][0].length),W=ws.reduce((a,b)=>a+b,0)+ws.length-1;let x=0;
   [...t].forEach((c,ci)=>{FONT[c].forEach((r,y)=>[...r].forEach((ch,dx)=>{if(ch==='X')o.push([120+(x+dx-(W-1)/2)*sp,top+li*6*sp+y*sp])}));x+=ws[ci]+1})});return o}
-function startSpell(b){const T=textPts(['WAVE',String(level)],30,10),A=en.slice(),used=T.map(()=>0),pairs=[];
+function startSpell(b){const L=pickPhrase(),T=textPts(L,L.length>2?24:30,L.length>2?9:10),A=en.slice(),used=T.map(()=>0),pairs=[];
   const cand=[];A.forEach((e,ai)=>T.forEach((t,ti)=>cand.push([Math.hypot(e.hx-t[0],e.hy-t[1]),ai,ti])));cand.sort((a,b)=>a[0]-b[0]);const got=A.map(()=>-1);
   for(const [,ai,ti] of cand){if(got[ai]>=0||used[ti])continue;got[ai]=ti;used[ti]=1}
   A.forEach((e,ai)=>{let ti=got[ai];if(ti<0){let bd=1e9;T.forEach((t,j)=>{const d=Math.hypot(e.hx-t[0],e.hy-t[1]);if(d<bd){bd=d;ti=j}})}e.fin=[e.hx,e.hy];e.hx=T[ti][0];e.hy=T[ti][1]});
@@ -676,7 +685,7 @@ function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   txt('<',38,fy+2,7,'#3fe0d0');txt('>',202,fy+2,7,'#3fe0d0');txt('FORMATION: '+(forceShape||'TRACK ORDER').toUpperCase(),120,fy+1,5,'#3fe0d0');txt('[-] [=]',120,fy+10,4,'#b9b0e6');
   txt((holdAdv?'ADVANCE HELD':'ADVANCE ON')+' [H]',72,fy-12,4,holdAdv?'#3fe0d0':'#ffffff66');cx.fillStyle='#0a0618cc';cx.fillRect(30,y-9,180,22);cx.strokeStyle='#ffd23f66';cx.strokeRect(30.5,y-8.5,179,21);
   txt('<',38,y+2,7,'#ffd23f');txt('>',202,y+2,7,'#ffd23f');txt(D.name,120,y+1,6,'#ffd23f');txt(danceAuto?'AUTO: NEW DANCE EVERY 4 BARS  [0]':D.desc.toUpperCase().slice(0,34),120,y+10,4,'#b9b0e6');
-  txt('NEXT SKULL [K]',120,fy-20,4,'#ff5a4e');txt((dropOn?'DROP MORPH ON':'DROP MORPH OFF')+' [M]',60,fy-28,4,dropOn?'#ffd23f':'#ffffff66');txt((spellOn?'SPELL ON':'SPELL OFF')+' [N]',180,fy-28,4,spellOn?'#ffd23f':'#ffffff66');txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
+  txt('NEXT SKULL [K]',120,fy-20,4,'#ff5a4e');txt((dropOn?'DROP MORPH ON':'DROP MORPH OFF')+' [M]',60,fy-28,4,dropOn?'#ffd23f':'#ffffff66');txt((spellOn?'SPELL ON [B]':'SPELL OFF')+' [N]',180,fy-28,4,spellOn?'#ffd23f':'#ffffff66');txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
 
 // where an enemy is while it flies in; it is off screen until its turn
 function fpos(e){const H=homePos(e);if(e.st!=='in')return H;const k=Math.min(1,(beat-stageB-e.d)/e.dur);if(k<=0)return[-99,-99];if(k>=1)return H;
@@ -719,7 +728,7 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
 function spawnWave(b){spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
-function toggleSpell(){spellOn=!spellOn;if(spellOn&&state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
+function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
@@ -2252,7 +2261,7 @@ function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
-  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='m'){dropOn=!dropOn;return}if(k==='n'){toggleSpell();return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
+  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='m'){dropOn=!dropOn;return}if(k==='n'){toggleSpell();return}if(k==='b'){spellOn=false;return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
   if(k.length===1&&state!=='play'){devBuf=(devBuf+k).slice(-6);if(devBuf==='unlock'){devBuf='';toggleDev()}}
   if(state==='power'){e.preventDefault();endPower();return}
   if(lbEntry||lbView){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
