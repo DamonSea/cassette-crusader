@@ -836,9 +836,6 @@ SHAPES['clap 2']=L=>{const o=[],T={M:'fly',R:'fly',I:'fly',P:'fly',H:'bee',T:'bo
 const CROWN=["G.....G.....G","YY...YYY...YY","YYY.YYGYY.YYY","YYYYYYYYYYYYY","YYGYYYGYYYGYY","RRRRRRRRRRRRR"],CROWN_TOP=44,CROWN_SP=10;
 SHAPES.crown=L=>gridPts(CROWN,CROWN_TOP,CROWN_SP,{Y:'bee',G:'boss',R:'fly'});
 const crownT=(x,y)=>{const a=Math.sin(beat*Math.PI/4)*.09,b=((beat%1)+1)%1,bump=b<.2?Math.sin(b/.2*Math.PI)*3:0,ax=120,ay=CROWN_TOP+70,wx=x-ax,wy=y-ay;return[ax+wx*Math.cos(a)-wy*Math.sin(a),ay+wx*Math.sin(a)+wy*Math.cos(a)-bump]};
-// ---- neon sunset (Neon Drive): the striped synthwave sun over a horizon, sinking and rising with the beat ----
-SHAPES.sunset=L=>{const o=[],R=58,cy=104;for(let r=0;r<7;r++){const y=cy-R+r*9.6;if([4,6].includes(r))continue;const h=Math.sqrt(Math.max(0,R*R-(y-cy)**2));for(let x=-h+4;x<=h-4;x+=10)o.push([120+x,y,r<3?'bee':'fly'])}
-  for(let x=-100;x<=100;x+=12.5)o.push([120+x,cy+6,'boss']);return o};
 // ---- monkey face (Primate Pulse): bobs its head and hoots, mouth popping open on the beat ----
 const MONKEY=["...BBBBB...","..BBBBBBB..","BBBFFBFFBBB","BBFGFFFGFBB",".BFFFFFFFB.","..FFFFFFF..","..FF.F.FF..","...FMMMF...","....BBB...."],MONKEY_TOP=28;
 SHAPES.monkey=L=>gridPts(MONKEY,MONKEY_TOP,10,{B:'fly',F:'bee',G:'boss',M:'fly'});
