@@ -1001,7 +1001,7 @@ function onBeat(b){
 /* in-game modifier menu (title / game-over screens): up/down to move, fire to toggle, back to close */
 let modMenu=null;
 // mods menu order: Tutorial first, then easiest to hardest by multiplier (ties in rough order of difficulty), Endless last
-const MOD_EASE=['quake','surf','mirror','closeup','nogreat','infest','armor','double','fragile','avalanche','silent','blind','onelife'];
+const MOD_EASE=['quake','surf','tuning','mirror','flips','closeup','nogreat','infest','armor','double','signal','fragile','avalanche','silent','blind','onelife'];
 const MM_ROWS=()=>['tutorial'].concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless').sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
 const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
@@ -1009,7 +1009,7 @@ function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square
 function modNav(d){if(!modMenu)return;const n=MM_ROWS().length;modMenu.sel=(modMenu.sel+d+n)%n;sfx(t=>tone(t,76,'square',.03,.04,3000))}
 function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
   const on=modOn(k);sfx(t=>{tone(t,on?79:67,'square',.06,.07,3500);if(on)tone(t+.06,84,'square',.05,.08,4000)})}
-function mmLayout(){const R=MM_ROWS(),dy=R.length>14?15:R.length>11?16:19,DH=24,H0=60+R.length*dy+DH;return{R,dy,DH,H0,Y0:Math.round((H-H0)/2)}}
+function mmLayout(){const R=MM_ROWS(),dy=R.length>16?13:R.length>14?15:R.length>11?16:19,DH=24,H0=Math.min(H-4,60+R.length*dy+DH);return{R,dy,DH,H0,Y0:Math.round((H-H0)/2)}}
 function drawModMenu(){const{R,dy,DH,H0,Y0}=mmLayout(),X0=24,W0=192;
   cx.fillStyle='#05031af0';cx.fillRect(0,0,W,H);
   cx.fillStyle='#0b0726';rrect(X0,Y0,W0,H0,6);cx.fill();cx.strokeStyle=song.c1;cx.lineWidth=1;rrect(X0+.5,Y0+.5,W0-1,H0-1,6);cx.stroke();
@@ -1091,6 +1091,45 @@ function drawLB(){
       txt(ch,x,175,16,on?(bl?'#ffd23f':'#fff3b0'):'#f4f1ff');if(on){txt('\u25b2',x,154,6,'#ffd23f');txt('\u25bc',x,196,6,'#ffd23f')}});
     if(E.sending)txt('SENDING...',120,218,6,'#3fe0d0');else if(E.msg)txt(E.msg,120,218,5,'#ff5a4e');
     else txt('\u25c0 \u25b6 OR TYPE    FIRE '+(E.pos>=2?'SEND':'NEXT'),120,218,5,'#8a80c0');cx.globalAlpha=1}}
+/* ---------- the old-TV signal effects: Escapism's own weak signal, and the Channel Flips and Your Signal mods ---------- */
+let sigBuf=null,sigTmp=null,sigNoise=[],sigLev=0;
+function sigInit(){if(sigNoise.length)return;for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=120;c.height=160;const g=c.getContext('2d'),d=g.createImageData(120,160);
+  for(let j=0;j<d.data.length;j+=4){const v=Math.random()*255|0,w=Math.random()<.04?255:v;d.data[j]=d.data[j+1]=d.data[j+2]=w;d.data[j+3]=255}g.putImageData(d,0,0);sigNoise.push(c)}
+  sigBuf=document.createElement('canvas');sigTmp=document.createElement('canvas')}
+function sigMiss(){if(hasMod('signal'))sigLev=Math.min(1,sigLev+.22)}
+function sigHit(perfect){if(hasMod('signal'))sigLev=Math.max(0,sigLev-(perfect?.12:.04))}
+function sigSnow(a){if(a<=0)return;cx.save();cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.globalAlpha=Math.min(1,a);
+  const n=sigNoise[(Math.random()*sigNoise.length)|0],ox=-(Math.random()*20|0)*sc,oy=-(Math.random()*20|0)*sc;cx.drawImage(n,ox,oy,cv.width+20*sc,cv.height+20*sc);cx.restore()}
+function sigGrab(){if(sigBuf.width!==cv.width||sigBuf.height!==cv.height){sigBuf.width=sigTmp.width=cv.width;sigBuf.height=sigTmp.height=cv.height}const g=sigBuf.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(cv,0,0)}
+// horizontal tearing: bands of the picture slide sideways
+function sigTear(amt){if(amt<=0)return;sigGrab();cx.save();cx.setTransform(1,0,0,1,0,0);const bands=3+(amt*6|0);
+  for(let i=0;i<bands;i++){const h=(4+Math.random()*26)*sc,y=Math.random()*(cv.height-h),dx=(Math.random()-.5)*amt*40*sc;cx.drawImage(sigBuf,0,y,cv.width,h,dx,y,cv.width,h)}cx.restore()}
+// colour fringes: red and blue copies of the picture pulled apart
+function sigChroma(px2){if(px2<=0)return;sigGrab();const t=sigTmp.getContext('2d');cx.save();cx.setTransform(1,0,0,1,0,0);
+  for(const[c,dx]of[['#ff0000',-px2],['#0040ff',px2]]){t.globalCompositeOperation='source-over';t.clearRect(0,0,cv.width,cv.height);t.drawImage(sigBuf,0,0);t.globalCompositeOperation='multiply';t.fillStyle=c;t.fillRect(0,0,cv.width,cv.height);t.globalCompositeOperation='destination-in';t.drawImage(sigBuf,0,0);
+    cx.globalCompositeOperation='screen';cx.globalAlpha=.7;cx.drawImage(sigTmp,dx*sc,0)}cx.restore()}
+// the dark rolling bar of a TV losing vertical hold
+function sigRoll(a,speed){if(a<=0)return;const y=((performance.now()/1000*speed)%1)*(H+40)-20;const g=cx.createLinearGradient(0,y-18,0,y+18);g.addColorStop(0,'#0000');g.addColorStop(.5,'rgba(0,0,0,'+(.6*a)+')');g.addColorStop(1,'#0000');cx.fillStyle=g;cx.fillRect(0,y-18,W,36);
+  cx.globalAlpha=.25*a;cx.fillStyle='#fff';cx.fillRect(0,y+17,W,1);cx.globalAlpha=1}
+function sigBars(){const C=['#c0c0c0','#c0c000','#00c0c0','#00c000','#c000c0','#c00000','#0000c0'];C.forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(i*W/7,0,W/7+1,H*.68)});
+  const D=['#0000c0','#131313','#c000c0','#131313','#00c0c0','#131313','#c0c0c0'];D.forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(i*W/7,H*.68,W/7+1,H*.08)});cx.fillStyle='#00214c';cx.fillRect(0,H*.76,W*.18,H);cx.fillStyle='#fff';cx.fillRect(W*.18,H*.76,W*.18,H);cx.fillStyle='#32006a';cx.fillRect(W*.36,H*.76,W*.18,H);cx.fillStyle='#131313';cx.fillRect(W*.54,H*.76,W,H)}
+function sigOSD(t,col){cx.fillStyle='#0008';cx.fillRect(160,30,70,16);txt(t,195,42,8,col||'#7dff7d')}
+function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=hasMod('signal'),tu=hasMod('tuning');if(state!=='play'||paused||!(esc||fl||ys||tu))return;sigInit();const b=mbeat,bar=Math.floor(b/4),bp2=b-bar*4,now=performance.now()/1000;
+  cx.save();cx.setTransform(sc,0,0,sc,0,0);
+  if(esc){ // Escapism: every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
+    const ph=(b%32)/4,k=ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0,j=k*(.85+.15*Math.sin(now*23));
+    if(k>0){sigTear(j*.9);sigRoll(j,.6);sigSnow(j*.55)}}
+  if(tu){ // Tuning: a light haze of static, and for 2 bars out of every 8 the picture loses the station, smearing and splitting into colour fringes, then locks back in
+    const ph=(b%32)/4,hunting=ph>=5&&ph<7,u=hunting?(ph-5)/2:0;sigSnow(.06+(hunting?.25+.15*Math.sin(now*9):0));
+    if(hunting){const wob=Math.abs(Math.sin(u*Math.PI*3));sigChroma(1+wob*4);sigTear(.25+wob*.5)}}
+  if(fl){ // Channel Flips: on beat one of some bars the picture cuts to snow, colour bars or another channel
+    const r=((bar*7)%5),cut=bp2<1&&r<2&&bar>1;
+    if(cut){const kind=bar%3;if(kind===0){sigSnow(1)}else if(kind===1){sigBars();sigOSD('CH 03')}else{sigBars();sigSnow(.45);sigOSD('NO SIGNAL','#ff5a4e')}}
+    else if(bp2<1.15&&r<2&&bar>1)sigTear(.6)}
+  if(ys){ // Your Signal: misses add interference, it slowly settles, Perfects tune it back in
+    sigLev=Math.max(0,sigLev-.0015);const k=sigLev;if(k>0){sigTear(k*.8);sigSnow(k*.6);sigRoll(k,.5);if(k>.3)sigChroma(k*3)}
+    cx.fillStyle='#0009';cx.fillRect(8,H-24,44,14);txt('SIGNAL',30,H-20,4,'#8a80c0');for(let i=0;i<5;i++){cx.fillStyle=i<Math.round((1-k)*5)?'#7dff7d':'#2a2a3a';cx.fillRect(12+i*8,H-15-i,6,3+i)}}
+  cx.restore()}
 function fire(){if(lbEntry||lbView){lbInput('fire');return}
 
   if(dying)return;
@@ -1109,10 +1148,10 @@ function fire(){if(lbEntry||lbView){lbInput('fire');return}
   if(tut&&tut.i<TUT.findIndex(x=>x.id==='fire'))return;
   if(frozen){crackIce();return}
   const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000;
-  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;combo=0;jam=.2;if(tut)tut.miss++;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
+  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;sigMiss();combo=0;jam=.2;if(tut)tut.miss++;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
     if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
   firedBeat=tb;combo++;best=Math.max(best,combo);
-  if(tut)tut.hits++;if(err<=55){stats.p++;if(tut)tut.perf++}else stats.g++;
+  if(tut)tut.hits++;if(err<=55){stats.p++;sigHit(1);if(tut)tut.perf++}else{stats.g++;sigHit(0)}
   if(cap&&tut&&TUT[tut.i].id==='safe'){pop('WAIT FOR IT',px,py-12,'#3fe0d0');return}
   if(cap){if(err<=55){cap.n++;pop('BREAK '+cap.n+'/'+boss.need,px,py-12,'#ffd23f');sfx(t0=>tone(t0,84+cap.n*2,'square',.07,.08));if(cap.n>=boss.need)breakFree()}
     else pop('NEED PERFECT',px,py-12,'#3fe0d0');return}
@@ -1432,6 +1471,9 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a
   quake:{mult:1.1,tag:'eq',name:'Earthquake',code:'QUAK',col:'#ffb84f',desc:'the screen shakes hard on every beat, shot and explosion'},
   advance:{mult:1.25,tag:'ci',name:'Closing In',code:'CLOS',col:'#ff6b6b',desc:'the swarm creeps down toward you on every beat until you clear the stage'},
   avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
+  tuning:{mult:1.2,tag:'tn',name:'Tuning',code:'TUNE',col:'#ffb347',desc:'a haze of static, and every few bars the picture loses the station, smearing into colour fringes until it locks back in'},
+  flips:{mult:1.2,tag:'cf',name:'Channel Flips',code:'CHAN',col:'#d8d8e8',desc:'on the first beat of some bars the picture cuts to static, colour bars or another channel for a beat'},
+  signal:{mult:1.3,tag:'ys',name:'Your Signal',code:'SIGN',col:'#7dff7d',desc:'every miss adds static to the picture; Perfects tune it back in'},
   closeup:{mult:1.25,tag:'cu',name:'Spotlight',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
   tutorial:{mult:1,tag:'tu',name:'Tutorial',code:'TUT',col:'#3fe0d0',desc:'a guided run that teaches the basics one at a time (Neon Drive only)'},
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
@@ -1440,8 +1482,8 @@ const MOD_SHORT={tutorial:'Learn the basics. Neon Drive only.',blind:'Beat guide
   fragile:'Every miss costs you a ship.',silent:'Bugs only visible on beat.',mirror:'Flipped upside down.',
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'More bugs on screen.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
-  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',endless:'The fun will never end.'};
-const MOD_LIST=['tutorial','nogreat','onelife','fragile','silent','mirror','double','surf','infest','armor','avalanche','quake','closeup','endless'];
+  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',tuning:'The picture drifts off the station every few bars.',flips:'The picture cuts to another channel for a beat.',signal:'Misses add static. Perfects tune it back in.',endless:'The fun will never end.'};
+const MOD_LIST=['tutorial','nogreat','onelife','fragile','silent','mirror','double','surf','tuning','flips','signal','infest','armor','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -1993,7 +2035,7 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;pauseTick();
   if(soloAt(mbeat)){const ln=soloNotes(mbeat-2,mbeat+1e-6).pop();pulse=ln===undefined?0:Math.max(0,1-(mbeat-ln)*2.5)}
   { const surfOn=state==='play'?hasMod('surf'):state==='title'&&selMods.includes('surf'),want=surfOn?surfPick(Math.floor(mbeat)):fx;
     if(scr.dataset.fx!==want)scr.dataset.fx=want;fxFrame(want) }
-  pollPad();if(state==='play'&&!paused)runSecs+=dt;update(dying?dt*.3:dt);draw();if((lbEntry||lbView)||(state==='title'&&!modMenu)){cx.save();cx.setTransform(sc,0,0,sc,0,0);if(state==='title'&&!modMenu&&!lbView)drawLbBtn();drawLB();cx.restore()}if(devMsg){cx.save();cx.setTransform(sc,0,0,sc,0,0);drawDevMsg();cx.restore()}fxTrail(scr.dataset.fx);marquee();requestAnimationFrame(loop)}
+  pollPad();if(state==='play'&&!paused)runSecs+=dt;update(dying?dt*.3:dt);draw();applySignal();if((lbEntry||lbView)||(state==='title'&&!modMenu)){cx.save();cx.setTransform(sc,0,0,sc,0,0);if(state==='title'&&!modMenu&&!lbView)drawLbBtn();drawLB();cx.restore()}if(devMsg){cx.save();cx.setTransform(sc,0,0,sc,0,0);drawDevMsg();cx.restore()}fxTrail(scr.dataset.fx);marquee();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 /* ---------- input ---------- */
