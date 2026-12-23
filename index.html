@@ -138,6 +138,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 .screen[data-fx=news]{background:#efe8d6}
 .screen[data-fx=news] canvas{filter:url(#fx-news)}
 .screen[data-fx=news] .fx{background-image:var(--noise),linear-gradient(160deg,#fff4d61a,#c8b48a33);background-size:128px 128px,100% 100%;mix-blend-mode:multiply;box-shadow:inset 0 0 26px #7a5a2a44}
+#namein{position:absolute;left:14%;width:72%;top:56%;height:9%;z-index:5;box-sizing:border-box;font:400 clamp(11px,3.4vw,18px)/1 "Press Start 2P",monospace;text-align:center;color:#ffd23f;background:#1b1440;border:2px solid #ffd23f;border-radius:6px;outline:none;caret-color:#ffd23f;padding:0 6px}
 .dev{margin:0 0 22px;padding:14px 14px 6px;border:1px solid #4a3a9a;border-radius:12px;background:#1a1048}
 .dev h2{margin:0 0 10px;font-size:15px;letter-spacing:.04em}
 .dev section{margin:0 0 12px}.dev h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700}
@@ -158,7 +159,7 @@ body.lab .side>:not(#devp){display:none}body.lab .dev{margin:0}
   <div class="cab">
     <button class="fsb" id="fsb" aria-label="Full screen" title="Full screen">&#x26F6;</button>
     <div class="marquee" id="mq"><span class="w1">CASSETTE</span> <span class="w2">CRUSADER</span></div>
-    <div class="screen" id="scr"><canvas id="cv" aria-label="Game screen"></canvas><div class="fx"><span class="osd">PLAY &#9654;<br><br>SP</span></div></div>
+    <div class="screen" id="scr"><canvas id="cv" aria-label="Game screen"></canvas><input id="namein" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name" enterkeyhint="done" hidden><div class="fx"><span class="osd">PLAY &#9654;<br><br>SP</span></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <filter id="fx-gb" color-interpolation-filters="sRGB">
         <feColorMatrix type="matrix" values=".36 .66 .15 0 0  .36 .66 .15 0 0  .36 .66 .15 0 0  0 0 0 1 0"/>
@@ -950,7 +951,7 @@ function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;cha
   const ord=en.map((e,i)=>i).sort((a,b)=>Math.atan2(en[a].hy-90,en[a].hx-120)-Math.atan2(en[b].hy-90,en[b].hx-120));ord.forEach((ei,r)=>{const e=en[ei];e.i=r;
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
-function setState(v){if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over'){overSel=0;lbChecked=false;lbEntry=null}if(v!=='over'&&v!=='title'){lbEntry=null;lbView=null}if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
+function setState(v){if(v==='title'&&pendCadet&&!st('sb_name')&&!labMode){pendCadet=false;setTimeout(()=>{if(state==='title'&&!lbEntry)cadetOpen('cadet')},700)}if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over'){overSel=0;lbChecked=false;lbEntry=null}{const I=document.getElementById('namein');if(I&&!(lbEntry&&lbEntry.phase==='type'))I.hidden=true}if(v!=='over'&&v!=='title'){lbEntry=null;lbView=null}if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
 function start(){runT0=performance.now();runSecs=0;lbEntry=null;lbView=null;endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;queen=null;cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(selMods);deaths=0;stageDeaths=0;noHit=0;if(selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
@@ -1519,27 +1520,37 @@ function lbFetch(track,board,force){const k=track+'|'+board,c=lbCache[k];if(c&&!
     .then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{e.rows=rows;e.busy=false;e.at=performance.now()}).catch(()=>{e.err=true;e.busy=false});return e}
 function lbPost(row){const ac2=new AbortController();setTimeout(()=>ac2.abort(),7000);
   return fetch(LB_URL,{method:'POST',headers:Object.assign(lbH(),{Prefer:'return=minimal'}),body:JSON.stringify(row),signal:ac2.signal}).then(r=>{if(!r.ok)throw r.status})}
-// after the tally: does this run make the top 10? (never for the tutorial, very short runs or zero scores)
+// after the tally: does this run make the top 10? (never for the tutorial, very short runs or zero scores). Posts under the saved name; asks for it first if there isn't one
+const NAME_OK=/[^A-Za-z0-9 ._'!?-]/g,cleanName=v=>v.replace(NAME_OK,'').replace(/\s+/g,' ').trim().slice(0,12);
+let pendCadet=false;
 function lbCheck(){lbChecked=true;if(labMode||runMods.includes('tutorial')||score<=0||runSecs<15)return;
   const board=lbBoardOf(runMods),mult=board==='off'?1:Math.max(1,Math.round(BL()*100)/100),row={track:song.id,board,score:Math.round(score),stage:Math.max(1,level),secs:Math.round(runSecs),mult};
   const c=lbFetch(song.id,board,true),wait=()=>{if(state!=='over')return;if(c.busy){setTimeout(wait,150);return}if(c.err)return;
-    const rows=c.rows||[],rank=rows.filter(r=>!lbBetter(board,row,r)).length+1;if(rank>10)return;
-    const ini=(st('sb_ini')||'AAA').toUpperCase().replace(/[^A-Z0-9]/g,'').padEnd(3,'A').slice(0,3);
-    lbEntry={row,rank,ch:ini.split(''),pos:0,t0:performance.now(),sending:false,msg:''};sfx(t=>[0,4,7,12].forEach((m,i)=>tone(t+i*.08,79+m,'square',.05,.12,6000)))};wait()}
+    const rows=c.rows||[],rank=rows.filter(r=>!lbBetter(board,row,r)).length+1;if(rank>10)return;sfx(t=>[0,4,7,12].forEach((m,i)=>tone(t+i*.08,79+m,'square',.05,.12,6000)));
+    const nm=st('sb_name');if(nm)lbSendAs(row,rank,nm);else cadetOpen('cadet',{row,rank})};wait()}
+// the commander asks your name: once after the tutorial, or the first time a run makes the board; also used to change it from the leaderboard
+function cadetOpen(mode,o){o=o||{};const L1=mode==='rename'?["WHAT'S YOUR NAME, CADET?"]:['IMPRESSIVE PERFORMANCE.',"WHAT'S YOUR NAME, CADET?"];
+  lbEntry={kind:'cadet',mode,row:o.row||null,rank:o.rank||0,lines:L1,t0:performance.now(),phase:'ask',name:'',msg:'',back:o.back||null};const I=document.getElementById('namein');I.value=st('sb_name')||'';I.hidden=true}
+const cadetLen=E=>E.lines.reduce((a,l)=>a+l.length,0),cadetDone=E=>(performance.now()-E.t0)/1000>.3+cadetLen(E)*.035;
+function cadetType(){const E=lbEntry,I=document.getElementById('namein');E.phase='type';I.hidden=false;setTimeout(()=>{try{I.focus();I.select()}catch(e){}},30)}
+function cadetSubmit(){const E=lbEntry,I=document.getElementById('namein');const nm=cleanName(I.value)||'Cadet';I.hidden=true;I.blur();st('sb_name',nm);E.name=nm;E.phase='reply';E.t0=performance.now();
+  E.lines=E.mode==='rename'?['AH, '+nm+'.',"IT'S A HEROIC NAME."]:['AH, '+nm+'.',"IT'S A HEROIC NAME.",'','WE WILL WATCH YOUR','CAREER WITH GREAT','INTEREST.'];sfx(t=>[0,7,12].forEach((m,i)=>tone(t+i*.07,79+m,'square',.05,.1,5000)))}
+function cadetFinish(){const E=lbEntry;if(E.row){lbSendAs(E.row,E.rank,E.name);return}lbEntry=null;if(E.mode==='rename'&&E.back)lbOpen(E.back.track,E.back.tab)}
+function lbSendAs(row,rank,nm){row.initials=nm;lbEntry={kind:'send',row,rank,t0:performance.now(),msg:'',name:nm};
+  lbPost(row).then(()=>{lbMine={track:row.track,board:row.board,initials:nm,score:row.score,secs:row.secs};lbEntry=null;delete lbCache[row.track+'|'+row.board];
+      lbOpen(row.track,LB_TABS.indexOf(row.board));sfx(t=>[0,7,12,16].forEach((m,i)=>tone(t+i*.07,84+m,'square',.05,.14,6000)))})
+    .catch(()=>{if(lbEntry&&lbEntry.kind==='send')lbEntry.msg="COULDN'T SEND. FIRE TO RETRY, BACK TO SKIP"})}
 function lbOpen(track,tab){lbView={track:track||song.id,tab:tab==null?LB_TABS.indexOf(lbBoardOf(menuMods?menuMods():[])):tab,t0:performance.now()};if(lbView.tab<0)lbView.tab=0;lbFetch(lbView.track,LB_TABS[lbView.tab]);menuBlip()}
-function lbSend(){const E=lbEntry;if(E.sending)return;E.sending=true;E.row.initials=E.ch.join('');st('sb_ini',E.row.initials);
-  lbPost(E.row).then(()=>{lbMine={track:E.row.track,board:E.row.board,initials:E.row.initials,score:E.row.score,secs:E.row.secs};lbEntry=null;delete lbCache[E.row.track+'|'+E.row.board];
-      lbOpen(E.row.track,LB_TABS.indexOf(E.row.board));sfx(t=>[0,7,12,16].forEach((m,i)=>tone(t+i*.07,84+m,'square',.05,.14,6000)))})
-    .catch(()=>{E.sending=false;E.msg='COULDN\'T SEND. FIRE TO RETRY, BACK TO SKIP'})}
 // one input path for both screens: left/right/up/down, fire, back, typed characters
 function lbInput(a){
-  if(lbEntry){const E=lbEntry;if(E.sending)return true;
-    if(a==='back'){if(E.msg){lbEntry=null;return true}if(E.pos>0){E.pos--;menuBlip()}return true}
-    if(a==='left'||a==='right'||a==='up'||a==='down'){const d=a==='right'||a==='up'?1:-1,i=LB_CH.indexOf(E.ch[E.pos]);E.ch[E.pos]=LB_CH[(i+d+LB_CH.length)%LB_CH.length];sfx(t=>tone(t,74,'square',.03,.03,5000));return true}
-    if(a.startsWith('char:')){E.ch[E.pos]=a.slice(5).toUpperCase();if(E.pos<2)E.pos++;sfx(t=>tone(t,79,'square',.04,.05,5000));return true}
-    if(a==='fire'){if(E.msg||E.pos>=2){E.msg='';lbSend()}else{E.pos++;sfx(t=>tone(t,79,'square',.04,.05,5000))}return true}
+  if(lbEntry){const E=lbEntry;
+    if(E.kind==='send'){if(!E.msg)return true;if(a==='back'){lbEntry=null;return true}if(a==='fire'){lbSendAs(E.row,E.rank,E.name)}return true}
+    if(E.phase==='ask'){if(a==='fire'){if(cadetDone(E))cadetType();else E.t0=-1e9}return true}
+    if(E.phase==='type'){if(a==='fire')cadetSubmit();return true}
+    if(E.phase==='reply'){if(a==='fire'){if(cadetDone(E))cadetFinish();else E.t0=-1e9}return true}
     return true}
   if(lbView){if(a==='left'||a==='right'){lbView.tab=(lbView.tab+(a==='right'?1:-1)+3)%3;lbFetch(lbView.track,LB_TABS[lbView.tab]);menuBlip();return true}
+    if(a==='rename'){const back={track:lbView.track,tab:lbView.tab};lbView=null;cadetOpen('rename',{back});return true}
     if(a==='fire'||a==='back'){lbView=null;menuBlip();return true}return true}
   return false}
 const LB_BTN={x:74,y:233,w:92,h:14};
@@ -1556,19 +1567,21 @@ function drawLB(){
     else c.rows.forEach((r,i)=>{const y=86+i*16,mine=lbMine&&lbMine.track===V.track&&lbMine.board===b&&lbMine.initials===r.initials&&lbMine.score===r.score&&lbMine.secs===r.secs;
       if(mine){cx.fillStyle='#3fe0d033';cx.fillRect(14,y-7,212,14)}
       const col=i===0?'#ffd23f':i===1?'#e6e6f0':i===2?'#e0a060':'#c8c0f0';
-      txt(String(i+1).padStart(2,' '),30,y,6,col,'right');txt(r.initials,44,y,7,mine?'#3fe0d0':col,'left');
-      if(b==='endless'){txt(mmss(r.secs),226,y,6,col,'right');txt(String(r.score),150,y,5,'#8a80c0','right')}
-      else{txt(String(r.score),226,y,6,col,'right');if(b==='on')txt('\u00d7'+Number(r.mult).toFixed(1),128,y,5,'#8a80c0','right')}});
-    txt('\u25c0 \u25b6 BOARD    FIRE CLOSE',120,H-14,5,'#8a80c0');cx.globalAlpha=1;return}
-  if(lbEntry){const E=lbEntry,t=(performance.now()-E.t0)/1000,bl=Math.floor(t*4)%2;
-    cx.globalAlpha=Math.min(1,t/.2);cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1;
-    for(let i=0,S='NEW TOP 10!';i<S.length;i++){if(S[i]===' ')continue;txt(S[i],120+(i-(S.length-1)/2)*12,86+Math.sin(t*6-i*.6)*3,12,'hsl('+((t*200+i*30)%360)+',100%,66%)')}
-    txt(LB_NAME[E.row.board]+' BOARD   #'+E.rank,120,108,6,'#ffd23f');txt(E.row.board==='endless'?'SURVIVED '+mmss(E.row.secs):String(E.row.score),120,122,7,'#f4f1ff');
-    txt('ENTER YOUR INITIALS',120,146,6,'#8a80c0');
-    E.ch.forEach((ch,i)=>{const x=120+(i-1)*30,on=i===E.pos&&!E.sending;cx.fillStyle=on?'#ffd23f22':'#1b1440';rrect(x-11,160,22,28,3);cx.fill();
-      txt(ch,x,175,16,on?(bl?'#ffd23f':'#fff3b0'):'#f4f1ff');if(on){txt('\u25b2',x,154,6,'#ffd23f');txt('\u25bc',x,196,6,'#ffd23f')}});
-    if(E.sending)txt('SENDING...',120,218,6,'#3fe0d0');else if(E.msg)txt(E.msg,120,218,5,'#ff5a4e');
-    else txt('\u25c0 \u25b6 OR TYPE    FIRE '+(E.pos>=2?'SEND':'NEXT'),120,218,5,'#8a80c0');cx.globalAlpha=1}}
+      txt(String(i+1).padStart(2,' '),28,y,6,col,'right');txt(r.initials,36,y,6,mine?'#3fe0d0':col,'left');
+      if(b==='endless'){txt(mmss(r.secs),226,y,6,col,'right');txt(String(r.score),184,y,5,'#8a80c0','right')}
+      else{txt(String(r.score),226,y,6,col,'right');if(b==='on')txt('\u00d7'+Number(r.mult).toFixed(1),178,y,5,'#8a80c0','right')}});
+    txt('\u25c0 \u25b6 BOARD   N NAME   FIRE CLOSE',120,H-14,5,'#8a80c0');cx.globalAlpha=1;return}
+  if(lbEntry){const E=lbEntry,now=performance.now(),t=(now-E.t0)/1000,bl=Math.floor(now/250)%2;
+    cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);
+    if(E.row){for(let i=0,S='NEW TOP 10!';i<S.length;i++){if(S[i]===' ')continue;txt(S[i],120+(i-(S.length-1)/2)*12,46+Math.sin(now/1000*6-i*.6)*3,12,'hsl('+((now/5+i*30)%360)+',100%,66%)')}
+      txt(LB_NAME[E.row.board]+' BOARD   #'+E.rank,120,66,6,'#ffd23f');txt(E.row.board==='endless'?'SURVIVED '+mmss(E.row.secs):String(E.row.score),120,80,7,'#f4f1ff')}
+    if(E.kind==='send'){txt(E.msg?'':'POSTING AS',120,150,6,'#8a80c0');txt(E.name,120,168,9,'#3fe0d0');if(E.msg)txt(E.msg,120,200,5,'#ff5a4e');else txt('SENDING...',120,200,6,'#3fe0d0');return}
+    if(E.phase==='ask'&&cadetDone(E))cadetType(); // the name box appears as soon as the question has typed out
+    // the commander's lines type out a letter at a time
+    let n=Math.max(0,Math.floor((t-.3)/.035)),y=E.row?112:96;for(const l of E.lines){const k=Math.min(l.length,n);n-=l.length;if(l)txt(l.slice(0,k),120,y,7,'#f4f1ff');y+=14;if(n<0)break}
+    if(E.phase==='type')txt('TYPE YOUR NAME, THEN FIRE',120,H-40,5,'#8a80c0');
+    else if(cadetDone(E)&&bl)txt('FIRE TO CONTINUE',120,H-40,6,'#ffd23f');
+    return}}
 /* ---------- the old-TV signal effects: Escapism's own weak signal, and the Channel Flips and Your Signal mods ---------- */
 let escArm=false,sigBuf=null,sigTmp=null,sigNoise=[],sigLev=0;
 function sigInit(){if(sigNoise.length)return;for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=120;c.height=160;const g=c.getContext('2d'),d=g.createImageData(120,160);
@@ -1987,7 +2000,7 @@ const BL=()=>multOf(runMods),hiKey=()=>keyFor(song.id,runMods),menuKey=x=>keyFor
   if(n)st('sb_his',JSON.stringify(HI));st('sb_mig_ci','1')}catch(e){}})();
 function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0;
-function beginClear(){const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
+function beginClear(){if(hasMod('tutorial')&&!labMode)pendCadet=true;const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
   clr={t0:performance.now(),base:score,bonus,total,acc,rank:acc>=.92?'S':acc>=.8?'A':acc>=.65?'B':'C',newHi:total>hiOf(hiKey()),flaw,blind:runBlind,sx:px,shown:0,slam:false,fw:0,ticks:0};
   if(!hasMod('endless')&&!hasMod('tutorial')){if(typeof cabUnlockCheck==='function')cabUnlockCheck(song.id);recordRank(song.id,clr.rank)} // the tutorial never unlocks anything
   won=true;score=total;if(clr.newHi){HI[hiKey()]=total;st('sb_his',JSON.stringify(HI))}
@@ -2607,7 +2620,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
   if(state==='power'){e.preventDefault();endPower();return}
   if(lbEntry||lbView){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
     const A={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',escape:'back',backspace:'back',enter:'fire',' ':'fire'}[k];
-    if(A)lbInput(A);else if(lbEntry&&/^[a-z0-9]$/.test(k))lbInput('char:'+k);else if(lbView&&(k==='a'||k==='d'))lbInput(k==='a'?'left':'right');else if(lbView&&(k==='j'||k==='l'))lbInput('back');return}
+    if(A)lbInput(A);else if(lbView&&k==='n')lbInput('rename');else if(lbView&&(k==='a'||k==='d'))lbInput(k==='a'?'left':'right');else if(lbView&&(k==='j'||k==='l'))lbInput('back');return}
   if(state==='title'&&!modMenu&&k==='l'){e.preventDefault();lbOpen();return}
   if(state==='title'&&!modMenu&&k==='t'&&HALF(song)){e.preventDefault();toggleFast();return}
   if(state==='menu'&&!e.repeat){const kt={arrowup:'u',arrowdown:'d',arrowleft:'l',arrowright:'r',b:'b',a:'a'}[k]||'x';if(konPush(kt)){e.preventDefault();return}}
@@ -2650,7 +2663,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(false){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-146&&y<H-138){forceDive(['zig','hop','kami','escort'][diveCyc++%4]);return}if(y>=H-138&&y<H-130){if(x<90)cycleEnt();else if(x<150)scatB=beat;else toggleDense();return}if(y>=H-130&&y<H-122){if(x<120)dropOn=!dropOn;else toggleSpell();return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
   if(lbEntry||lbView){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     if(lbView&&y>=54&&y<=71){const i=Math.max(0,Math.min(2,Math.floor((x-12)/72)));if(i!==lbView.tab){lbView.tab=i;lbFetch(lbView.track,LB_TABS[i]);menuBlip()}return}
-    if(lbEntry&&y>=148&&y<=200){const i=Math.max(0,Math.min(2,Math.round((x-120)/30)+1));lbEntry.pos=i;lbInput(y<174?'up':'down');return}
+    if(lbView&&y>=H-24&&x>=86&&x<=150){lbInput('rename');return}
+    if(lbEntry&&lbEntry.phase==='type')return;
     lbInput('fire');return}
   if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}const R=tabRect();if(HALF(song)&&x>=R.x-3&&x<=R.x+R.w+3&&y>=R.y-4&&y<=R.y+R.h+4){toggleFast();return}}
   if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>=212&&y<=28){togglePause();return}}
@@ -2712,6 +2726,7 @@ function cabUnlockCheck(id){const C=CABS.find(c=>c[3]===id);if(!C||bestRank[id])
 setCab(st('sb_cab')||'purple');
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
+{const I=document.getElementById('namein');I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(lbEntry&&lbEntry.phase==='type')cadetSubmit()}});I.addEventListener('input',()=>{const v=I.value.replace(NAME_OK,'');if(v!==I.value)I.value=v})}
 if(document.fonts)document.fonts.load('10px "Press Start 2P"');
 }
 </script>
