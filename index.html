@@ -576,6 +576,13 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     let v=sum/n/255;any+=v;v=Math.min(1.2,Math.pow(v,1.5)*(1.2+c*c*.06));
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
+// giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
+let giantMix=0;function giantTick(dt){giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5))}
+function giantPos(e,x,y){if(giantMix<=0)return[x,y];const dx=x-120,ad=Math.abs(dx),row=(y-GIANT_TOP)/GIANT_SP,f=.5-.5*Math.cos(beat*Math.PI*2);let nx=x,ny=y+Math.sin(beat*Math.PI)*1.5;
+  if(ad>=25&&row>=4.5&&row<=9.5){const hx=Math.sign(dx)*22,hy=GIANT_TOP+6.5*GIANT_SP,wx=dx-hx,wy=y-hy,a=-Math.sign(dx)*f*.55,s0=1-f*.35;
+    nx=120+hx+(wx*Math.cos(a)-wy*Math.sin(a))*s0;ny=hy+(wx*Math.sin(a)+wy*Math.cos(a))+Math.sin(beat*Math.PI)*1.5}
+  else if(row<1.5){nx=x+Math.sin(beat*Math.PI*2+Math.sign(dx))*2*(2-row)}
+  return[x+(nx-x)*giantMix,y+(ny-y)*giantMix]}
 function eqY(e,y){if(eqMix<=0)return y;const c=Math.max(0,Math.min(9,Math.round((e.hx-120)/19+4.5))),s0=.25+eqLev[c]*1.15,ty=EQ_BASE-(EQ_BASE-y)*s0;return y+(ty-y)*eqMix}
 // ---- skull assembly: before a skull arrives, a swarm flies in and forms its face, holds it for a bar, then scatters as the skull drops in ----
 const ASM_B=7;let asm=null;
@@ -594,10 +601,13 @@ function asmTick(){if(!asm)return;if(state!=='play'){asm=null;return}const u=bea
   if(u>=ASM_B+3)asm=null}
 function drawAsm(fr){if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
   if(u>2.5&&u<6.5&&Math.floor(u*2)%2===0)txt(asm.name,120,160,8,'#ff5a4e')}
+let godMode=false;
 let dance=0,danceAuto=true,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
+const GIANT=[".....A...","......A..",".......HH","......H.H",".......HH","WWWW...BB","WWWWWW.BB",".WWWWWWBB","..WWWW.BB","...WW..BB","......L.B",".....L..B"],GIANT_TOP=28,GIANT_SP=10;
+SHAPES.giant=L=>{const o=[],T={A:'boss',H:'boss',W:'bee',B:'fly',L:'fly'};GIANT.forEach((r,y)=>{const row=r+[...r].reverse().join('');[...row].forEach((ch,x)=>{if(T[ch])o.push([120+(x-8.5)*GIANT_SP,GIANT_TOP+y*GIANT_SP,T[ch]])})});return o}; // the whole swarm as one huge insect
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
-function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid'&&shape!=='eq')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
+function shapePts(shape){let P=SHAPES[shape](level);if(shape!=='grid'&&shape!=='eq'&&shape!=='giant')P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}return P}
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
@@ -615,7 +625,7 @@ function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1
 function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e.mb)/2)),k=dEase(u);e.hx=e.fx0+(e.tx-e.fx0)*k;e.hy=e.fy0+(e.ty-e.fy0)*k;
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=1-eqMix;return[120+dx+(e.hx-120)*(1+(spread-1)*q),eqY(e,e.hy)+dy*q+(e.hy-68)*.12*pulse*q+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix),[gx,gy]=giantPos(e,e.hx,eqY(e,e.hy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 function danceNow(){return danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
@@ -674,7 +684,7 @@ function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
     boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
     if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};if(asm)asm.ghost=true;else ghostIntroStart()}else{if(asm)asm.laugh=true;else{bossLaugh();emote('laugh',2.6)}}return}
-  const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid'&&plan.shape!=='eq')P=fitShape(P);
+  const plan=stagePlan(level);let P=SHAPES[plan.shape](level);if(plan.shape!=='grid'&&plan.shape!=='eq'&&plan.shape!=='giant')P=fitShape(P);
   if(hasMod('infest'))P=thicken(P,.5);
   // types: shapes that don't set them get bosses on top, flies in the middle band, bees below
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -1293,7 +1303,7 @@ function drawDying(){const t=(performance.now()-dying.t0)/1000;
   if(t<.3&&!dying.eat){cx.globalAlpha=1-t/.3;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H)}
   cx.globalAlpha=Math.min(1,Math.max(0,(t-(dying.eat?2.5:1.4))/1.1))*.92;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
 let deathCause='shot',deathBoss='';
-function die(hi,cause){frozen=null;if(tut){burst(px,py,'#ff5a4e',14);pop('HIT!',px,py-14,'#ff5a4e');inv=1.4;sfx(t=>noise(t,500,.3,.25));return}if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
+function die(hi,cause){frozen=null;if(godMode){burst(px,py,'#ff5a4e',8);pop('HIT!',px,py-14,'#ff5a4e');inv=.6;return}if(tut){burst(px,py,'#ff5a4e',14);pop('HIT!',px,py-14,'#ff5a4e');inv=1.4;sfx(t=>noise(t,500,.3,.25));return}if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
     rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
   deathCause=cause||'shot';deathBoss=boss?boss.kind.name:'';
@@ -1364,7 +1374,7 @@ function update(dt){
   if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
-  asmTick();eqTick(dt);
+  asmTick();eqTick(dt);giantTick(dt);if(godMode&&lives<3)lives=3;
   for(const e of en){morphTick(e);
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
