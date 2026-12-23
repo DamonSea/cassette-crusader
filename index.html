@@ -872,8 +872,8 @@ function homePos(e){const P=homePos0(e),S=scatterOff(e);return[P[0]+S[0],P[1]+S[
 function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceNow()];
   const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix-eyeMix-ufoMix-discoMix-handMix-clapMix-snapMix-snap2Mix-clap2Mix-crownMix-sunMix-monkMix-tapeMix-spkMix-padMix),[tm0,tm1]=themePos(e.hx,e.hy),[cm0,cm1]=clap2Pos(tm0,tm1),[cl0,cl1]=clapPos(cm0,cm1),[sn0,sn1]=snapPos(cl0,cl1),[sq0,sq1]=snap2Pos(sn0,sn1),[hx0,hy0]=handPos(sq0,sq1),[ex0,ey0]=eyePos(hx0,hy0),[ux0,uy0]=ufoPos(ex0,ey0),[dx0,dy0]=discoPos(e,ux0,uy0),[fx0,fy0]=flowPos(dx0,dy0),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
-// the Twist and Checkerboard shake neighbouring bugs apart, which scrambles letters, so they never run while the swarm is spelling a word
-const NOWORD=new Set(['THE TWIST','CHECKERBOARD']),wordUp=()=>!!(typeof spell!=='undefined'&&spell&&!spell.go),okDance=i=>!(wordUp()&&NOWORD.has(DANCES[i].name));
+// the Twist, Checkerboard and Conga Line shake neighbouring bugs apart, which scrambles letters, so they never run while the swarm is spelling a word
+const NOWORD=new Set(['THE TWIST','CHECKERBOARD','CONGA LINE']),wordUp=()=>!!(typeof spell!=='undefined'&&spell&&!spell.go),okDance=i=>!(wordUp()&&NOWORD.has(DANCES[i].name));
 function danceNow(){if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
