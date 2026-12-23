@@ -588,8 +588,8 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','eye','mothership','disco ball','eye','mothership','disco ball']);
-let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(forceShape===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug','figure 8','mobius','eye','mothership','disco ball','hand']);
+let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0,flowMix=0,flowKey=null,eyeMix=0,ufoMix=0,discoMix=0,eyeLook=0,handMix=0;function giantTick(dt){const mx=(v,n)=>Math.max(0,Math.min(1,v+(forceShape===n?1:-1)*dt*1.5));eyeMix=mx(eyeMix,'eye');handMix=mx(handMix,'hand');ufoMix=mx(ufoMix,'mothership');discoMix=mx(discoMix,'disco ball');eyeLook+=(Math.max(-22,Math.min(22,(px-120)*.3))-eyeLook)*Math.min(1,dt*4);if(FLOW[forceShape])flowKey=forceShape;flowMix=Math.max(0,Math.min(1,flowMix+(FLOW[forceShape]?1:-1)*dt*1.5));shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
 const tickStep=(b,per)=>{const n=Math.floor(b/per),f=(b-n*per)/per*per,u=Math.min(1,f*4);return n+(u<1?u*1.15-(u>.8?(u-.8)*.75:0):1)};
@@ -600,6 +600,11 @@ function clkPos(x,y){if(clkMix<=0)return[x,y];const dx=x-CLK_C[0],dy=y-CLK_C[1],
 function shipPos(x,y){if(shipMix<=0)return[x,y];const lean=Math.max(-1,Math.min(1,((px-120)*.75-shipLag)/30));return[x+(shipLag+(y-60)*lean*.15)*shipMix,y+Math.sin(beat*Math.PI)*2*shipMix]}
 function flowPos(x,y){if(flowMix<=0||!flowKey)return[x,y];const F=FLOW[flowKey];let k=0,bd=1e9;F.slots.forEach(([sx,sy],i)=>{const d=(sx-x)**2+(sy-y)**2;if(d<bd){bd=d;k=i}});
   const tick=Math.floor(beat)+dEase(Math.min(1,(beat%1)*2)),st=(F.glide?beat*.5+tick*.5:tick)*F.spd,[nx,ny]=F.f(((k+st)%F.N+F.N)%F.N/F.N);return[x+(nx-x)*flowMix,y+(ny-y)*flowMix]}
+function handPos(x,y){if(handMix<=0)return[x,y];const col=Math.round((x-120)/10+5),row=Math.round((y-HAND_TOP)/10);let nx=x,ny=y;
+  const fing={3:0,5:1,7:2,9:3}[col];if(fing!=null&&row<4){const bb=((beat%4)+4)%4,since=bb-fing,k=bb>=3.8?1-dEase((bb-3.8)/.2):since>=0?dEase(Math.min(1,since*4)):0,fold=1-k,base=HAND_TOP+37;
+    ny=y+(base-y)*fold;nx=x+(fold*((row-2)*.6))}
+  const ax=120,ay=HAND_TOP+95,a=Math.sin(beat*Math.PI/4)*.13,wx=nx-ax,wy=ny-ay;nx=ax+wx*Math.cos(a)-wy*Math.sin(a);ny=ay+wx*Math.sin(a)+wy*Math.cos(a);
+  return[x+(nx-x)*handMix,y+(ny-y)*handMix]}
 function eyePos(x,y){if(eyeMix<=0)return[x,y];const c=EYE_C,dx=x-c[0],dy=y-c[1],f=beat%16,blink=f>=15?Math.sin((f-15)*Math.PI):0;let nx=x,ny=y;
   if(Math.hypot(dx,dy)<26){nx=x+eyeLook;ny=y+((py-200)/120)*5}ny=c[1]+(ny-c[1])*(1-blink*.88);return[x+(nx-x)*eyeMix,y+(ny-y)*eyeMix]}
 function ufoPos(x,y){if(ufoMix<=0)return[x,y];const row=Math.round((y-UFO_TOP)/10),col=Math.round((x-120)/10+7);let nx=x,ny=y;
@@ -740,6 +745,9 @@ SHAPES.mothership=L=>gridPts(UFO,UFO_TOP,10,{G:'boss',R:'fly',Y:'bee'});
 // ---- the disco ball (Solo Flight): a sphere of bugs spinning round, the back of the ball dimmed, sparkles on the beat ----
 const DISCO_C=[120,92],DISCO_R=52,DISCO_ROWS=[[0,13],[24,11],[-24,11],[48,9],[-48,9],[70,5],[-70,5]].map(([lat,n])=>[lat*Math.PI/180,n]);
 SHAPES['disco ball']=L=>{const o=[];DISCO_ROWS.forEach(([lat,n],ri)=>{for(let k=0;k<n;k++){const lon=(k+.5)/n*Math.PI*2;o.push([DISCO_C[0]+DISCO_R*Math.cos(lat)*Math.sin(lon),DISCO_C[1]-DISCO_R*Math.sin(lat),ri%3===0?'bee':ri%3===1?'fly':'boss'])}});return o};
+// ---- the hand: it counts the beat on its fingers (index, middle, ring, pinky go up on beats 1 to 4, then fold), and waves from the wrist ----
+const HAND=[".....M.....","...I.M.R...","...I.M.R.K.","...I.M.R.K.","T..HHHHHHH.",".T.HHHHHHH.","..THHHHHHH.","...HHHHHHH.","....HHHHH..","....HHHHH.."],HAND_TOP=26;
+SHAPES.hand=L=>{const o=gridPts(HAND,HAND_TOP,10,{I:'fly',M:'fly',R:'fly',K:'fly',T:'fly',H:'bee'});[[5,0],[3,1],[7,1],[9,2]].forEach(([c,r])=>{const t=o.find(p=>Math.abs(p[0]-(120+(c-5)*10))<1&&Math.abs(p[1]-(HAND_TOP+r*10))<1);if(t)t[2]='boss'});return o}; // green fingertips
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
@@ -761,7 +769,7 @@ function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const P=homePos0(e),S=scatterOff(e);return[P[0]+S[0],P[1]+S[1]]}
 function homePos0(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceNow()];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix-eyeMix-ufoMix-discoMix),[ex0,ey0]=eyePos(e.hx,e.hy),[ux0,uy0]=ufoPos(ex0,ey0),[dx0,dy0]=discoPos(e,ux0,uy0),[fx0,fy0]=flowPos(dx0,dy0),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix-flowMix-eyeMix-ufoMix-discoMix-handMix),[hx0,hy0]=handPos(e.hx,e.hy),[ex0,ey0]=eyePos(hx0,hy0),[ux0,uy0]=ufoPos(ex0,ey0),[dx0,dy0]=discoPos(e,ux0,uy0),[fx0,fy0]=flowPos(dx0,dy0),[sx0,sy0]=shipPos(fx0,fy0),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 const NODANCE=()=>DANCES.findIndex(d=>d.name==='NO DANCE');
 function danceNow(){if(!danceAuto)return dance;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE());return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
