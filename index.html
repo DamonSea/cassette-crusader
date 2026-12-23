@@ -718,7 +718,8 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>.6)txt(String(chal.hits)+' / '+chal.total,120,92,10,'#ffd23f');
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
-function spawnWave(b){spawnWave0(b);if(spellOn&&!boss&&!chal&&!forceShape&&!tut&&en.length)startSpell(b)}
+function spawnWave(b){spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
+function toggleSpell(){spellOn=!spellOn;if(spellOn&&state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
@@ -2251,7 +2252,7 @@ function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
-  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='m'){dropOn=!dropOn;return}if(k==='n'){spellOn=!spellOn;return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
+  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='m'){dropOn=!dropOn;return}if(k==='n'){toggleSpell();return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
   if(k.length===1&&state!=='play'){devBuf=(devBuf+k).slice(-6);if(devBuf==='unlock'){devBuf='';toggleDev()}}
   if(state==='power'){e.preventDefault();endPower();return}
   if(lbEntry||lbView){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
@@ -2290,7 +2291,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='power'){endPower();return}
-  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-130&&y<H-122){if(x<120)dropOn=!dropOn;else spellOn=!spellOn;return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
+  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-130&&y<H-122){if(x<120)dropOn=!dropOn;else toggleSpell();return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
   if(lbEntry||lbView){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     if(lbView&&y>=54&&y<=71){const i=Math.max(0,Math.min(2,Math.floor((x-12)/72)));if(i!==lbView.tab){lbView.tab=i;lbFetch(lbView.track,LB_TABS[i]);menuBlip()}return}
     if(lbEntry&&y>=148&&y<=200){const i=Math.max(0,Math.min(2,Math.round((x-120)/30)+1));lbEntry.pos=i;lbInput(y<174?'up':'down');return}
