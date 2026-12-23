@@ -694,7 +694,7 @@ function sideNav(d){if(lbInput(d<0?'left':'right'))return;if(state==='over')over
 function navTrack(d){const L=shelfList(shelfOf(song)),p=Math.max(0,L.indexOf(sel));pick(L[(p+d+L.length)%L.length],true)}
 function switchShelf(k){if(k===undefined)k=1-shelfOf(song);if(k===shelfOf(song))return;const L=shelfList(k);if(!L.length)return;
   const j=SONGS.findIndex(x=>x.id===shelfLast[k]);pick(L.includes(j)?j:L[0],true);sfx(t=>{tone(t,76,'square',.04,.05,3500);tone(t+.05,83,'square',.04,.07,3500)})}
-function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];loadFile(song);st('sb_song',song.id);shelfLast[shelfOf(song)]=song.id;st('sb_shelf',JSON.stringify(shelfLast));level=1;
+function pick(i,preview){onLoaded=null;if(i!==sel){slideDir=i>sel?1:-1;slideT=performance.now()}sel=(i+SONGS.length)%SONGS.length;song=SONGS[sel];if(typeof syncDbl==='function')syncDbl();loadFile(song);st('sb_song',song.id);shelfLast[shelfOf(song)]=song.id;st('sb_shelf',JSON.stringify(shelfLast));level=1;
   const c=document.querySelector('.cab');c.style.setProperty('--c1',song.c1);c.style.setProperty('--c2',song.c2);
   renderTracks();
   if(state==='over')setState('title');
@@ -1002,12 +1002,27 @@ function onBeat(b){
 let modMenu=null;
 // mods menu order: Tutorial first, then easiest to hardest by multiplier (ties in rough order of difficulty), Endless last
 const MOD_EASE=['quake','surf','tuning','mirror','flips','closeup','nogreat','infest','armor','double','signal','fragile','avalanche','silent','blind','onelife'];
-const MM_ROWS=()=>['tutorial'].concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless').sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
+const MM_ROWS=()=>['tutorial'].concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless'&&!(k==='double'&&HALF(song))).sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
 const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
 function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square',.05,.06,2400))}
 function modNav(d){if(!modMenu)return;const n=MM_ROWS().length;modMenu.sel=(modMenu.sel+d+n)%n;sfx(t=>tone(t,76,'square',.03,.04,3000))}
-function toggleMod(k){if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
+/* the tempo tab: Forever Time, Primate Pulse and Escapism have a half-beat feel, so their cassettes carry a little sliding tab
+   that flips between the song's tempo and double it (70 / 140 on Primate Pulse). At the fast setting the swarm and your beat both run
+   on the half beats; it's the same thing as the Double Time mod (so it counts as that mod: ×1.3, the Mods On board), which is
+   why Double Time itself is hidden on these three tapes. Each tape remembers its own setting. */
+const HALF=s=>s&&s.sub===2;let fastTab={},dblPref=null;try{fastTab=JSON.parse(st('sb_fast')||'{}')||{}}catch(e){}
+function syncDbl(){try{selMods}catch(e){return} // not loaded yet
+  if(dblPref===null)dblPref=st('sb_dblpref')!==null?st('sb_dblpref')==='1':(!HALF(song)&&selMods.includes('double'));const want=HALF(song)?!!fastTab[song.id]:dblPref,has=selMods.includes('double');if(want!==has){selMods=want?selMods.concat('double'):selMods.filter(x=>x!=='double');st('sb_mods',JSON.stringify(selMods))}}
+function toggleFast(){if(!HALF(song))return;fastTab[song.id]=!fastTab[song.id];st('sb_fast',JSON.stringify(fastTab));syncDbl();tabT=performance.now();
+  sfx(t=>{noise(t,5000,.03,.12);tone(t,fastTab[song.id]?86:74,'square',.05,.06,6000)});if(document.getElementById('tracks').children.length)renderTracks()}
+let tabT=0;const TAB={w:38,h:10},tabRect=()=>({x:30+180-TAB.w-14,y:98-6,w:TAB.w,h:TAB.h});
+function drawTempoTab(X,Y,Wd){if(!HALF(song))return;const f=!!fastTab[song.id],x=X+Wd-TAB.w-14,y=Y-6,u=Math.min(1,(performance.now()-tabT)/120),k=f?u:1-u;
+  const lo=String(Math.round(song.bpm)),hi=String(Math.round(song.bpm*2));
+  cx.fillStyle='#0c0724';rrect(x-1,y-1,TAB.w+2,TAB.h+2,3);cx.fill();cx.fillStyle=mix(song.c1,'#160f38',.6);rrect(x,y,TAB.w,TAB.h,2);cx.fill();
+  const kx=x+1+Math.round(k*(TAB.w/2-1));cx.fillStyle=song.c1;rrect(kx,y+1,TAB.w/2-1,TAB.h-2,2);cx.fill();cx.fillStyle='#ffffff44';cx.fillRect(kx+1,y+1,TAB.w/2-3,1);
+  txt(lo,x+TAB.w/4+.5,y+TAB.h-2,5,f?'#8a80c0':'#1b0f3d');txt(hi,x+TAB.w*3/4,y+TAB.h-2,5,f?'#1b0f3d':'#8a80c0')}
+function toggleMod(k){if(k==='double'&&!HALF(song)){dblPref=!selMods.includes('double');st('sb_dblpref',dblPref?'1':'0')}if(k==='blind')setGd(!guides);else{selMods=selMods.includes(k)?selMods.filter(x=>x!==k):selMods.concat(k);st('sb_mods',JSON.stringify(selMods));if(document.getElementById('tracks').children.length)renderTracks()}
   const on=modOn(k);sfx(t=>{tone(t,on?79:67,'square',.06,.07,3500);if(on)tone(t+.06,84,'square',.05,.08,4000)})}
 function mmLayout(){const R=MM_ROWS(),dy=R.length>16?13:R.length>14?15:R.length>11?16:19,DH=24,H0=Math.min(H-4,60+R.length*dy+DH);return{R,dy,DH,H0,Y0:Math.round((H-H0)/2)}}
 function drawModMenu(){const{R,dy,DH,H0,Y0}=mmLayout(),X0=24,W0=192;
@@ -1351,7 +1366,7 @@ function drawCassette(fr,spin){
   const r1x=WX+14,r2x=WX+WW-14,ry=WY+WH/2,ang=spin!=null?spin:(playing?beat*Math.PI/2:0);
   cx.fillStyle='#4a2e1a';cx.fillRect(r1x,ry+6,r2x-r1x,2);
   reel(r1x,ry,ang);reel(r2x,ry,ang+.4);
-  const info=song.file?(song.err?'ERROR':song.buf?Math.round(song.bpm)+' BPM':'LOADING'):song.bpm+' BPM';
+  const tb2=HALF(song)&&fastTab[song.id]?2:1,info=song.file?(song.err?'ERROR':song.buf?Math.round(song.bpm*tb2)+' BPM':'LOADING'):song.bpm+' BPM';
   txt(info,X+Wd/2,ry+3,6,song.err?'#ff5a4e':'#f4ecd8');
   // difficulty pips on the label
   for(let i=0;i<5;i++){cx.fillStyle=i<diff(song)?song.c1:'#d8ceb4';cx.fillRect(Math.round(X+Wd/2-24+i*10),LY+LH-6,7,4)}
@@ -1359,6 +1374,7 @@ function drawCassette(fr,spin){
   const BY=Y+Hd-30;cx.fillStyle=edge;cx.beginPath();cx.moveTo(X+34,BY);cx.lineTo(X+Wd-34,BY);cx.lineTo(X+Wd-26,Y+Hd-2);cx.lineTo(X+26,Y+Hd-2);cx.closePath();cx.fill();
   cx.fillStyle='#120c2a';[X+48,X+Wd-52].forEach(a=>cx.fillRect(a,Y+Hd-12,4,6));cx.fillRect(X+Wd/2-6,Y+Hd-10,12,4);
   txt((menuMods().length?'BEST '+multStr(multOf(menuMods()))+' ':'BEST ')+hiOf(menuKey(song)),X+Wd/2,BY+12,6,'#f4ecd8');
+  drawTempoTab(X,Y,Wd);
   // modifier stickers on the shell's lower corners (up to 5 each side)
   menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<5?X+4:X+Wd-26,sy=Y+Hd-41+(i%5)*7.5,ang=(i%2?-1:1)*.06;
     cx.save();cx.translate(sx+11,sy+4);cx.rotate(ang);cx.fillStyle=M.col;rrect(-11,-4,22,9,2);cx.fill();cx.fillStyle='#1b0f3d';cx.font='5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(M.code,0,3);cx.restore()});
@@ -2062,6 +2078,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
     if(down(PB.left))lbInput('left');if(down(PB.right))lbInput('right');if(down(PB.up))lbInput('up');if(down(PB.down))lbInput('down');if(flick&&flick!==padStick)lbInput(flick<0?'left':'right');if(fy&&fy!==padStick)lbInput(fy<0?'up':'down');
     if(down(PB.cross))lbInput('fire');if(down(PB.circle)||down(8))lbInput('back');padStick=flick||fy;padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&down(8)){lbOpen();padPrev=g.buttons.map((_,i)=>b(i));return}
+  if(state==='title'&&!modMenu&&HALF(song)&&(down(10)||down(11))){toggleFast();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,ax=g.axes&&g.axes.length?g.axes[0]:0,fy=ay>.6||ax>.6?1:ay<-.6||ax<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&down(PB.circle)){toMainMenu();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='over'&&!modMenu&&overDone()&&down(PB.circle)){overBack();padPrev=g.buttons.map((_,i)=>b(i));return}
@@ -2107,6 +2124,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
     const A={arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',escape:'back',backspace:'back',enter:'fire',' ':'fire'}[k];
     if(A)lbInput(A);else if(lbEntry&&/^[a-z0-9]$/.test(k))lbInput('char:'+k);else if(lbView&&(k==='a'||k==='d'))lbInput(k==='a'?'left':'right');else if(lbView&&(k==='j'||k==='l'))lbInput('back');return}
   if(state==='title'&&!modMenu&&k==='l'){e.preventDefault();lbOpen();return}
+  if(state==='title'&&!modMenu&&k==='t'&&HALF(song)){e.preventDefault();toggleFast();return}
   if(state==='menu'){if(['arrowup','w','arrowleft','a'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(-1)}else if(['arrowdown','s','arrowright','d'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(1)}
     else if(k==='escape'||k==='backspace'){e.preventDefault();menuBack()}else if([' ','j','enter'].includes(k)){e.preventDefault();if(!e.repeat)menuSelect()}return}
   if(state==='title'&&!modMenu&&(k==='escape'||k==='backspace')){e.preventDefault();toMainMenu();return}
@@ -2142,7 +2160,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
     if(lbView&&y>=54&&y<=71){const i=Math.max(0,Math.min(2,Math.floor((x-12)/72)));if(i!==lbView.tab){lbView.tab=i;lbFetch(lbView.track,LB_TABS[i]);menuBlip()}return}
     if(lbEntry&&y>=148&&y<=200){const i=Math.max(0,Math.min(2,Math.round((x-120)/30)+1));lbEntry.pos=i;lbInput(y<174?'up':'down');return}
     lbInput('fire');return}
-  if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}}
+  if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}const R=tabRect();if(HALF(song)&&x>=R.x-3&&x<=R.x+R.w+3&&y>=R.y-4&&y<=R.y+R.h+4){toggleFast();return}}
   if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>=212&&y<=28){togglePause();return}}
   if(state==='menu'){const r=cv.getBoundingClientRect();menuHit((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,L=mmLayout(),i=Math.floor((y-(L.Y0+32))/L.dy);
