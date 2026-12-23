@@ -346,22 +346,6 @@ const SONGS=[
    if([3,6,11,14].includes(i))ch.forEach(m=>tone(t,m+24,'square',.022,.07,1900));
    if(lv>=2&&i===0)[ch[1],ch[3]].forEach(m=>tone(t,m+24,'triangle',.05,sp*14));
    if(lv>=3&&i%8===6)tone(t,81,'square',.03,.05,3000)}},
- {id:'chip',name:'Pixel Overture',style:'Chiptune',bpm:124,c1:'#3fe0d0',c2:'#9dff6b',
-  play(s,t,sp,lv){const i=s%16,b=Math.floor(s/16)%4,
-   M=[[72,76,79,76,84,79,76,79],[69,72,76,72,81,76,72,76],[65,69,72,69,77,72,69,72],[67,71,74,79,83,79,74,71]],R=[48,45,41,43];
-   if(i%2===0){tone(t,M[b][i/2],'square',.05,sp*1.7);tone(t,R[b]-12+(i%4===2?12:0),'triangle',.3,sp*1.8)}
-   if(i===0||i===8){kick(t,.7);noise(t,180,.25,.05)}if(i===4||i===12)noise(t,2500,.32,.09);
-   if(i%4===2)noise(t,10000,.06,.02);
-   if(lv>=2&&i%2===1)tone(t,M[b][(i-1)/2]+12,'square',.018,sp*.7);
-   if(lv>=3&&i===0)tone(t,M[b][4]+12,'triangle',.06,sp*12)}},
- {id:'dnb',name:'Liquid Velocity',style:'Drum & bass',bpm:160,c1:'#4fc1ff',c2:'#b77bff',
-  play(s,t,sp,lv){const i=s%16,[r,q]=[[41,'n'],[37,'M'],[44,'M'],[39,'M']][Math.floor(s/16)%4],ch=chordOf(r,q);
-   if(i===0||i===10)kick(t);if(i===4||i===12)snare(t,.55);if(i===7||i===15)noise(t,2000,.1,.05);
-   if(i%2===0)noise(t,9000,.07,.025);else if(lv>=2)noise(t,11000,.035,.015);
-   if(i===0)reese(t,r-12,sp*7.5);if(i===8)reese(t,r-12+(i===8&&Math.floor(s/16)%2?3:0),sp*7.5);
-   if(i===0)ch.slice(0,3).forEach(m=>tone(t,m+24,'triangle',.035,sp*15));
-   if(lv>=2&&(i===6||i===14))tone(t,ch[2]+24,'square',.025,sp*.8,2200);
-   if(lv>=3&&i%4===3)tone(t,ch[(i>>2)%3]+36,'sine',.03,sp*.6)}},
  {id:'solo',name:'Solo Flight',style:'Disco rock',bpm:116,c1:'#ff6a3d',c2:'#ffe14d',solo:1,
   /* disco rock on a 24-bar cycle: 4 bars of groove, 11 bars with the hook, a 1-bar build, then an 8-bar guitar solo */
   play(s,t,sp,lv){const i=s%16,bar=Math.floor(s/16),cb=bar%24,P=[64,67,69,71,74,76,79,81,83,86,88,91];
@@ -388,6 +372,22 @@ const SONGS=[
     const lk=soloLicks(sb,r),k=lk.findIndex(x=>x[0]===i);
     if(k>=0){const[st,n,bd,vb]=lk[k],nx=k+1<lk.length?lk[k+1][0]:16;lead(t,n,sp*Math.max(1.6,(nx-st)*.95),.36,bd||0,!!vb)}}}}
 ,
+ {id:'chip',name:'Pixel Overture',style:'Chiptune',bpm:124,c1:'#3fe0d0',c2:'#9dff6b',
+  play(s,t,sp,lv){const i=s%16,b=Math.floor(s/16)%4,
+   M=[[72,76,79,76,84,79,76,79],[69,72,76,72,81,76,72,76],[65,69,72,69,77,72,69,72],[67,71,74,79,83,79,74,71]],R=[48,45,41,43];
+   if(i%2===0){tone(t,M[b][i/2],'square',.05,sp*1.7);tone(t,R[b]-12+(i%4===2?12:0),'triangle',.3,sp*1.8)}
+   if(i===0||i===8){kick(t,.7);noise(t,180,.25,.05)}if(i===4||i===12)noise(t,2500,.32,.09);
+   if(i%4===2)noise(t,10000,.06,.02);
+   if(lv>=2&&i%2===1)tone(t,M[b][(i-1)/2]+12,'square',.018,sp*.7);
+   if(lv>=3&&i===0)tone(t,M[b][4]+12,'triangle',.06,sp*12)}},
+ {id:'dnb',name:'Liquid Velocity',style:'Drum & bass',bpm:160,c1:'#4fc1ff',c2:'#b77bff',
+  play(s,t,sp,lv){const i=s%16,[r,q]=[[41,'n'],[37,'M'],[44,'M'],[39,'M']][Math.floor(s/16)%4],ch=chordOf(r,q);
+   if(i===0||i===10)kick(t);if(i===4||i===12)snare(t,.55);if(i===7||i===15)noise(t,2000,.1,.05);
+   if(i%2===0)noise(t,9000,.07,.025);else if(lv>=2)noise(t,11000,.035,.015);
+   if(i===0)reese(t,r-12,sp*7.5);if(i===8)reese(t,r-12+(i===8&&Math.floor(s/16)%2?3:0),sp*7.5);
+   if(i===0)ch.slice(0,3).forEach(m=>tone(t,m+24,'triangle',.035,sp*15));
+   if(lv>=2&&(i===6||i===14))tone(t,ch[2]+24,'square',.025,sp*.8,2200);
+   if(lv>=3&&i%4===3)tone(t,ch[(i>>2)%3]+36,'sine',.03,sp*.6)}},
  {id:'swarm',name:'Swarm Song',style:'The Empire',bpm:120,lead:15,file:'swarm_song.mp3',phase:.542,len:226,loop:[0,226],sub:1,dif:3,
   note:'120 BPM · 3:46',short:'120 BPM  3:46',c1:'#ffdd55',c2:'#7fd8ff',play(){}},
  {id:'moon',name:'Forever Time',style:'Future Fighters',bpm:78.26,file:'moon_colony.mp3',phase:.410,len:255.6,loop:[40.2031,64.7367],sub:2,dif:3,
@@ -967,9 +967,11 @@ let comboBest={};try{comboBest=JSON.parse(st('sb_cbest')||'{}')||{}}catch(e){}
 let endT=0,endBest=+(st('sb_endbest')||0)||0;
 const multNum=m=>multStr(m).slice(1); // 1.3 rather than ×1.3
 const curMult=()=>multOf(selMods.concat(guides?[]:['blind'])); // what the selected mods (and Flying Blind) are worth right now
-const UNLOCK_REQ={funk:'neon',chip:'funk',dnb:'chip',solo:'dnb'},RANKS='CBAS'; // the Campaign ladder: any Song Clear unlocks the next
+const UNLOCK_REQ={funk:'neon',solo:'funk',chip:'solo',dnb:'chip'},RANKS='CBAS'; // the Campaign ladder, slowest to fastest: any Song Clear unlocks the next
 let unlocked=[],bestRank={},pendQ=[],giftNeon=false,tutNext=false,ngFlow=false;
 try{unlocked=JSON.parse(st('sb_unl')||'[]')||[]}catch(e){}try{bestRank=JSON.parse(st('sb_rank')||'{}')||{}}catch(e){}
+// the ladder was reordered by BPM: anything whose new requirement you've already cleared opens up
+{let ch=false;for(const k in UNLOCK_REQ)if(bestRank[UNLOCK_REQ[k]]&&!unlocked.includes(k)){unlocked.push(k);ch=true}if(ch)st('sb_unl',JSON.stringify(unlocked))}
 // saves from before Swarm Song needed Neon Drive keep it if they'd already played
 if(!unlocked.includes('swarm')&&(unlocked.length||Object.keys(bestRank).length)){unlocked.push('swarm');st('sb_unl',JSON.stringify(unlocked))}
 // dev unlock: type UNLOCK (or tap the marquee 7 times fast) to open every tape for testing; do it again to turn it off. Saved in this browser only, your real unlocks are untouched
