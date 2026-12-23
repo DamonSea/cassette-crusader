@@ -1107,7 +1107,7 @@ function drawLB(){
     if(E.sending)txt('SENDING...',120,218,6,'#3fe0d0');else if(E.msg)txt(E.msg,120,218,5,'#ff5a4e');
     else txt('\u25c0 \u25b6 OR TYPE    FIRE '+(E.pos>=2?'SEND':'NEXT'),120,218,5,'#8a80c0');cx.globalAlpha=1}}
 /* ---------- the old-TV signal effects: Escapism's own weak signal, and the Channel Flips and Your Signal mods ---------- */
-let sigBuf=null,sigTmp=null,sigNoise=[],sigLev=0;
+let escArm=false,sigBuf=null,sigTmp=null,sigNoise=[],sigLev=0;
 function sigInit(){if(sigNoise.length)return;for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=120;c.height=160;const g=c.getContext('2d'),d=g.createImageData(120,160);
   for(let j=0;j<d.data.length;j+=4){const v=Math.random()*255|0,w=Math.random()<.04?255:v;d.data[j]=d.data[j+1]=d.data[j+2]=w;d.data[j+3]=255}g.putImageData(d,0,0);sigNoise.push(c)}
   sigBuf=document.createElement('canvas');sigTmp=document.createElement('canvas')}
@@ -1133,7 +1133,8 @@ function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=h
   cx.save();cx.setTransform(sc,0,0,sc,0,0);
   const fst=esc&&song.file?ac.currentTime-songT0-18:-9,fmute=fst<-.15||fst>1.65?1:fst<0?-fst/.15:fst>1.5?(fst-1.5)/.15:0; // the weak signal steps aside for the 0:18 flicker
   if(esc){ // Escapism: every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
-    const ph=(b%32)/4,k=(ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0)*fmute,j=k*(.85+.15*Math.sin(now*23));
+    const ph=(b%32)/4,et=ac.currentTime-songT0;escArm=et>=30&&(escArm||ph<4); // no weak signal for the first 30 seconds, then it starts on the next clean cycle
+    const k=!escArm?0:(ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0)*fmute,j=k*(.85+.15*Math.sin(now*23));
     if(k>0){sigTear(j*.9);sigRoll(j,.6);sigSnow(j*.55)}}
   if(esc&&song.file){ // Escapism: one tuning flicker at 0:18, about a second and a half
     const st=fst;if(st>=0&&st<1.5){const u=st/1.5,wob=Math.abs(Math.sin(u*Math.PI*3)),fade=Math.sin(u*Math.PI);sigSnow((.25+.15*Math.sin(now*9))*fade+.06);sigChroma(1+wob*4*fade);sigTear((.25+wob*.5)*fade)}}
