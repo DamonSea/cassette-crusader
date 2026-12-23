@@ -577,8 +577,8 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock']);
-let giantMix=0,orbMix=0,clkMix=0;function giantTick(dt){clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe']);
+let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0;function giantTick(dt){shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
 const tickStep=(b,per)=>{const n=Math.floor(b/per),f=(b-n*per)/per*per,u=Math.min(1,f*4);return n+(u<1?u*1.15-(u>.8?(u-.8)*.75:0):1)};
@@ -586,6 +586,7 @@ function clkPos(x,y){if(clkMix<=0)return[x,y];const dx=x-CLK_C[0],dy=y-CLK_C[1],
   let nx=x,ny=y;if(r<CLK_R-6){const minute=Math.abs(dx)<3&&dy<0,a0=Math.atan2(dy,dx),a=a0+(minute?tickStep(beat,1)*Math.PI*2/16:tickStep(beat,16)*Math.PI*2/12);nx=CLK_C[0]+Math.cos(a)*r;ny=CLK_C[1]+Math.sin(a)*r}
   else{const am=-Math.PI/2+tickStep(beat,1)*Math.PI*2/16,am2=Math.atan2(dy,dx);let d=Math.abs(((am2-am)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);const k=d<.35?(1-d/.35)*pulse:0;nx=x+dx/r*k*6;ny=y+dy/r*k*6}
   return[x+(nx-x)*clkMix,y+(ny-y)*clkMix]}
+function shipPos(x,y){if(shipMix<=0)return[x,y];const lean=Math.max(-1,Math.min(1,((px-120)*.75-shipLag)/30));return[x+(shipLag+(y-60)*lean*.15)*shipMix,y+Math.sin(beat*Math.PI)*2*shipMix]}
 function orbPos(x,y){if(orbMix<=0)return[x,y];const dx=x-ORB_C[0],dy=(y-ORB_C[1])/ORB_SQ,r=Math.hypot(dx,dy);if(r<5)return[x,y-pulse*2*orbMix];
   let ri=1;for(let i=1;i<ORB_R.length;i++)if(Math.abs(r-ORB_R[i][0])<Math.abs(r-ORB_R[ri][0]))ri=i;
   const n=ORB_R[ri][1],st=Math.floor(beat)+dEase(Math.min(1,(beat%1)*2.5)),a=Math.atan2(dy,dx)+(ri%2?1:-1)*st*Math.PI*2/n,rr=r*(1+.04*pulse);
@@ -611,9 +612,28 @@ function asmPos(p,u){if(u<2.5){const k=Math.min(1,Math.max(0,(u-p.d)/1.4));if(k<
 function asmTick(){if(!asm)return;if(state!=='play'){asm=null;return}const u=beat-asm.b0;
   if(u>=ASM_B){if(asm.ghost){asm.ghost=false;ghostIntroStart()}if(asm.laugh){asm.laugh=false;bossLaugh();emote('laugh',2.6)}}
   if(u>=ASM_B+3)asm=null}
-function drawAsm(fr){if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
+function drawAsm(fr){{const t=(performance.now()-dropFlash)/1000;if(t<.35){cx.fillStyle='rgba(255,255,255,'+(.5*(1-t/.35)).toFixed(3)+')';cx.fillRect(0,0,W,H)}}if(!asm)return;const u=beat-asm.b0;for(const p of asm.pts){const q=asmPos(p,u);if(!q||q[0]<-12||q[0]>252||q[1]<-12||q[1]>H+12)continue;cx.drawImage(SP[p.type][fr],Math.round(q[0]-4.5),Math.round(q[1]-4))}
   if(u>2.5&&u<6.5&&Math.floor(u*2)%2===0)txt(asm.name,120,160,8,'#ff5a4e')}
-let godMode=false;
+let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
+// drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
+function dropTick(){if(!dropOn||state!=='play'||boss||chal||spell||!en.length){if(!dropOn)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
+  const N=SHAPE_NAMES().filter(n=>n!==forceShape);morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
+// spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
+const FONT={W:["X...X","X...X","X.X.X","XX.XX","X...X"],A:[".X.","X.X","XXX","X.X","X.X"],V:["X.X","X.X","X.X","X.X",".X."],E:["XXX","X..","XX.","X..","XXX"],
+  0:["XXX","X.X","X.X","X.X","XXX"],1:[".X.","XX.",".X.",".X.","XXX"],2:["XX.","..X",".X.","X..","XXX"],3:["XX.","..X",".X.","..X","XX."],4:["X.X","X.X","XXX","..X","..X"],
+  5:["XXX","X..","XX.","..X","XX."],6:[".XX","X..","XXX","X.X","XXX"],7:["XXX","..X",".X.",".X.",".X."],8:["XXX","X.X","XXX","X.X","XXX"],9:["XXX","X.X","XXX","..X","XX."]};
+function textPts(lines,top,sp){const o=[];lines.forEach((t,li)=>{const ws=[...t].map(c=>FONT[c][0].length),W=ws.reduce((a,b)=>a+b,0)+ws.length-1;let x=0;
+  [...t].forEach((c,ci)=>{FONT[c].forEach((r,y)=>[...r].forEach((ch,dx)=>{if(ch==='X')o.push([120+(x+dx-(W-1)/2)*sp,top+li*6*sp+y*sp])}));x+=ws[ci]+1})});return o}
+function startSpell(b){const T=textPts(['WAVE',String(level)],30,10),A=en.slice(),used=T.map(()=>0),pairs=[];
+  const cand=[];A.forEach((e,ai)=>T.forEach((t,ti)=>cand.push([Math.hypot(e.hx-t[0],e.hy-t[1]),ai,ti])));cand.sort((a,b)=>a[0]-b[0]);const got=A.map(()=>-1);
+  for(const [,ai,ti] of cand){if(got[ai]>=0||used[ti])continue;got[ai]=ti;used[ti]=1}
+  A.forEach((e,ai)=>{let ti=got[ai];if(ti<0){let bd=1e9;T.forEach((t,j)=>{const d=Math.hypot(e.hx-t[0],e.hy-t[1]);if(d<bd){bd=d;ti=j}})}e.fin=[e.hx,e.hy];e.hx=T[ti][0];e.hy=T[ti][1]});
+  const arm=hasMod('armor')?1:0;T.forEach((t,ti)=>{if(used[ti])return;let near=A[0],bd=1e9;A.forEach(e=>{const d=Math.hypot(e.fin[0]-t[0],e.fin[1]-t[1]);if(d<bd){bd=d;near=e}});
+    en.push({type:near.type,hx:t[0],hy:t[1],hp:(near.type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:near.ent,d:near.d,dur:near.dur,i:en.length,fin:near.fin,spellOnly:true})});
+  spell={at:b+7}}
+function spellTick(){if(!spell)return;if(state!=='play'){spell=null;return}
+  if(beat>=spell.at&&!spell.go){spell.go=true;const b0=beat;for(const e of en){if(!e.fin||e.hp<=0)continue;if(e.st==='in')e.st='form';e.fx0=e.hx;e.fy0=e.hy;e.tx=e.fin[0];e.ty=e.fin[1];e.mb=b0;if(e.spellOnly)e.merge=true;e.fin=null}}
+  if(beat>=spell.at+2.2)spell=null}
 let dance=0,danceAuto=true,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
 const GIANT=[".....A...","......A..",".......HH","......H.H",".......HH","WWWW...BB","WWWWWW.BB",".WWWWWWBB","..WWWW.BB","...WW..BB","......L.B",".....L..B"],GIANT_TOP=28,GIANT_SP=10;
@@ -623,13 +643,19 @@ SHAPES.orbit=L=>{const o=[];ORB_R.forEach(([r,n,t],i)=>{for(let k=0;k<n;k++){con
 const CLK_C=[120,90],CLK_R=52; // clock: 12 yellow hour marks, a red minute hand (pointing up) and a green hour hand (pointing right)
 SHAPES.clock=L=>{const o=[[CLK_C[0],CLK_C[1],'boss']];for(let k=0;k<12;k++){const a=k/12*Math.PI*2-Math.PI/2;o.push([CLK_C[0]+Math.cos(a)*CLK_R,CLK_C[1]+Math.sin(a)*CLK_R,k%3?'bee':'fly'])}
   for(let k=1;k<=4;k++)o.push([CLK_C[0],CLK_C[1]-k*10,'fly']);for(let k=1;k<=3;k++)o.push([CLK_C[0]+k*10,CLK_C[1],'boss']);return o};
+function gridPts(rows,top,sp,map){const o=[],w=rows[0].length;rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(map[ch])o.push([120+(x-(w-1)/2)*sp,top+y*sp,map[ch]])}));return o}
+SHAPES.ship=L=>gridPts(SHIP_ROWS,28,10,{w:'bee',r:'fly',c:'boss'}); // your own ship, built out of bugs
+SHAPES.heart=L=>gridPts(["..RR...RR..",".RYYR.RYYR.","RYYYYRYYYYR","RYYYYYYYYYR",".RYYYYYYYR.","..RYYYYYR..","...RYYYR...","....RYR....",".....R....."],32,10,{R:'fly',Y:'bee'});
+SHAPES.note=L=>gridPts(["....RRR..","....RRRR.","....R.RRR","....R..RR","....R...R","....R....","....R....",".GGGR....","GGGGG....","GGGGG....",".GGG....."],28,10,{R:'fly',G:'boss'});
+SHAPES.globe=L=>gridPts(["...YYYYY...",".YY.GG..YY.",".Y.GGGG..Y.","Y..GGG..G.Y","Y...G..GG.Y","Y......GGGY","Y.GG...GG.Y",".YGGG....Y.",".YY.GG..YY.","...YYYYY..."],32,10,{Y:'bee',G:'boss'});
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}return P}
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
 // extra slots are filled by bugs splitting off a neighbour, and extra bugs fly into a neighbour and merge away
-function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;forceShape=N[(i+d+N.length)%N.length];
+function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;morphTo(N[(i+d+N.length)%N.length])}
+function morphTo(name){forceShape=name;
   const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
   const P=shapePts(forceShape),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
   for(const sameType of [true,false]){const cand=[];old.forEach((e,bi)=>{if(bugUsed[bi])return;P.forEach((p,si)=>{if(slotUsed[si]||(sameType&&p[2]!==e.type))return;cand.push([Math.hypot(e.hx-p[0],e.hy-p[1]),bi,si])})});
@@ -642,7 +668,7 @@ function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1
 function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e.mb)/2)),k=dEase(u);e.hx=e.fx0+(e.tx-e.fx0)*k;e.hy=e.fy0+(e.ty-e.fy0)*k;
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
 function homePos(e){const spread=1+.06*pulse,c=Math.round((e.hx-120)/19+4.5),r=Math.round((e.hy-34)/17),D=DANCES[danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance];
-  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix),[cx0,cy0]=clkPos(e.hx,e.hy),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
+  const [dx,dy]=D.f(e,beat,c,r,e.hx,e.hy),q=Math.max(0,1-eqMix-giantMix-orbMix-clkMix-shipMix),[sx0,sy0]=shipPos(e.hx,e.hy),[cx0,cy0]=clkPos(sx0,sy0),[ox,oy]=orbPos(cx0,cy0),[gx,gy]=giantPos(e,ox,eqY(e,oy));return[gx+dx*q+(e.hx-120)*(spread-1)*q,gy+dy*q+(e.hy-68)*.12*pulse*q+creep]}
 function danceNow(){return danceAuto?Math.floor(Math.max(0,beat-stageB)/16)%DANCES.length:dance}
 function setDance(i){danceAuto=false;dance=(i+DANCES.length)%DANCES.length;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
@@ -650,7 +676,7 @@ function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   txt('<',38,fy+2,7,'#3fe0d0');txt('>',202,fy+2,7,'#3fe0d0');txt('FORMATION: '+(forceShape||'TRACK ORDER').toUpperCase(),120,fy+1,5,'#3fe0d0');txt('[-] [=]',120,fy+10,4,'#b9b0e6');
   txt((holdAdv?'ADVANCE HELD':'ADVANCE ON')+' [H]',72,fy-12,4,holdAdv?'#3fe0d0':'#ffffff66');cx.fillStyle='#0a0618cc';cx.fillRect(30,y-9,180,22);cx.strokeStyle='#ffd23f66';cx.strokeRect(30.5,y-8.5,179,21);
   txt('<',38,y+2,7,'#ffd23f');txt('>',202,y+2,7,'#ffd23f');txt(D.name,120,y+1,6,'#ffd23f');txt(danceAuto?'AUTO: NEW DANCE EVERY 4 BARS  [0]':D.desc.toUpperCase().slice(0,34),120,y+10,4,'#b9b0e6');
-  txt('NEXT SKULL [K]',120,fy-20,4,'#ff5a4e');txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
+  txt('NEXT SKULL [K]',120,fy-20,4,'#ff5a4e');txt((dropOn?'DROP MORPH ON':'DROP MORPH OFF')+' [M]',60,fy-28,4,dropOn?'#ffd23f':'#ffffff66');txt((spellOn?'SPELL ON':'SPELL OFF')+' [N]',180,fy-28,4,spellOn?'#ffd23f':'#ffffff66');txt((freezeDive?'DIVES OFF':'DIVES ON')+' [G]',168,fy-12,4,freezeDive?'#3fe0d0':'#ffffff66')}
 
 // where an enemy is while it flies in; it is off screen until its turn
 function fpos(e){const H=homePos(e);if(e.st!=='in')return H;const k=Math.min(1,(beat-stageB-e.d)/e.dur);if(k<=0)return[-99,-99];if(k>=1)return H;
@@ -692,7 +718,8 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>.6)txt(String(chal.hits)+' / '+chal.total,120,92,10,'#ffd23f');
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
-function spawnWave(b){en=[];stageB=b;cap=null;stageDeaths=deaths;chal=null;
+function spawnWave(b){spawnWave0(b);if(spellOn&&!boss&&!chal&&!forceShape&&!tut&&en.length)startSpell(b)}
+function spawnWave0(b){en=[];stageB=b;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
   if(level%3===0&&!forceShape){const t=level/3-1;if(!tut){startAsm(b,SKULLS[t%4]);b=b+ASM_B;stageB=b}const hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
@@ -1025,7 +1052,7 @@ function diveSnd(){const n=performance.now();if(n-diveT<300)return;diveT=n;sfx(t
   f.type='lowpass';f.frequency.value=3200;o.connect(f);env(f,t,.01,.045,D);o.start(t);l.start(t);o.stop(t+D+.05);l.stop(t+D+.05)})}
 // shoot a green boss while its two escorts are still flying with it
 function escortBonus(e,m){if(e.dv==='escort'&&e.st==='dive'&&en.some(f=>f.lead===e&&f.hp>0&&f.st==='dive')){const p=award(1000*m);pop('ESCORT BONUS +'+p,e.x,e.y-16,'#4ee39a');sfx(t=>{tone(t,84,'square',.05,.07,5000);tone(t+.07,91,'square',.05,.12,5000)})}}
-function launch(b,forced){if(freezeDive&&!forced)return;const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
+function launch(b,forced){if((freezeDive||spell)&&!forced)return;const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
   e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1;
   // each kind dives its own way: red flies hop down on the beat, hunting you one step at a time (now and then one plunges straight at you), bees zigzag, green bosses bring two flies along as escorts
   e.dv=tut?null:e.type==='fly'?(Math.random()<.15?'kami':'hop'):e.type==='bee'?'zig':'escort';
@@ -1374,7 +1401,7 @@ function update(dt){
   quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);updCombo();updShield(dt);if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
   if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
-    creep=holdAdv?0:Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
+    creep=holdAdv||spell?0:Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
    const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
   shakeAmt*=Math.exp(-dt*5);
@@ -1391,7 +1418,7 @@ function update(dt){
   if(dead<=0&&!cap&&!frozen&&!(tut&&TUT[tut.i].id==='you'))px=Math.max(10,Math.min(230-(dual?DUAL_DX:0),px+Math.max(-1,Math.min(1,held.r-held.l+padDir))*125*dt));
   {const ty=296-hyperLift();if(!cap&&dead<=0&&Math.abs(py-ty)>.05)py+=(ty-py)*Math.min(1,dt*(py>ty?4:6))}
   // enemies
-  asmTick();eqTick(dt);giantTick(dt);if(godMode&&lives<3)lives=3;
+  asmTick();eqTick(dt);giantTick(dt);dropTick();spellTick();if(godMode&&lives<3)lives=3;
   for(const e of en){morphTick(e);
     if(e.st==='cs'){const u=(beat-e.cb)/e.cd;if(u<0){e.x=e.y=-99;continue}if(u>=1){e.hp=0;continue}[e.x,e.y]=crPt(CPATHS[e.path],u,e.mir);continue}
     if(e.st==='in'||e.st==='form'){[e.x,e.y]=fpos(e);if(e.st==='in'&&beat>=stageB+e.d+e.dur)e.st='form'}
@@ -2224,7 +2251,7 @@ function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
-  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
+  if(state==='play'){if(k==='-'){setShape(-1);return}if(k==='='){setShape(1);return}if(k==='h'){holdAdv=!holdAdv;return}if(k==='m'){dropOn=!dropOn;return}if(k==='n'){spellOn=!spellOn;return}if(k==='k'){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}if(k==='['||k===','){setDance(danceNow()-1);return}if(k===']'||k==='.'){setDance(danceNow()+1);return}if(k==='0'){danceAuto=true;return}if(k==='g'){freezeDive=!freezeDive;return}}
   if(k.length===1&&state!=='play'){devBuf=(devBuf+k).slice(-6);if(devBuf==='unlock'){devBuf='';toggleDev()}}
   if(state==='power'){e.preventDefault();endPower();return}
   if(lbEntry||lbView){e.preventDefault();if(e.repeat&&!['arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
@@ -2263,7 +2290,7 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
   if(state==='power'){endPower();return}
-  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
+  if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>H-78&&y<H-53&&x>30&&x<210){if(x<70)setDance(danceNow()-1);else if(x>170)setDance(danceNow()+1);else danceAuto=true;return}if(y>=H-103&&y<H-80&&x>30&&x<210){if(x<70)setShape(-1);else if(x>170)setShape(1);return}if(y>=H-110&&y<H-103){if(x<120)holdAdv=!holdAdv;else freezeDive=!freezeDive;return}if(y>=H-130&&y<H-122){if(x<120)dropOn=!dropOn;else spellOn=!spellOn;return}if(y>=H-122&&y<H-110&&x>70&&x<170){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat));return}}
   if(lbEntry||lbView){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
     if(lbView&&y>=54&&y<=71){const i=Math.max(0,Math.min(2,Math.floor((x-12)/72)));if(i!==lbView.tab){lbView.tab=i;lbFetch(lbView.track,LB_TABS[i]);menuBlip()}return}
     if(lbEntry&&y>=148&&y<=200){const i=Math.max(0,Math.min(2,Math.round((x-120)/30)+1));lbEntry.pos=i;lbInput(y<174?'up':'down');return}
