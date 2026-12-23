@@ -1134,6 +1134,8 @@ function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=h
   if(esc){ // Escapism: every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
     const ph=(b%32)/4,k=ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0,j=k*(.85+.15*Math.sin(now*23));
     if(k>0){sigTear(j*.9);sigRoll(j,.6);sigSnow(j*.55)}}
+  if(esc&&song.file){ // Escapism: one tuning flicker at 0:18, about a second and a half
+    const st=ac.currentTime-songT0-18;if(st>=0&&st<1.5){const u=st/1.5,wob=Math.abs(Math.sin(u*Math.PI*3)),fade=Math.sin(u*Math.PI);sigSnow((.25+.15*Math.sin(now*9))*fade+.06);sigChroma(1+wob*4*fade);sigTear((.25+wob*.5)*fade)}}
   if(tu){ // Tuning: a light haze of static, and for 2 bars out of every 8 the picture loses the station, smearing and splitting into colour fringes, then locks back in
     const ph=(b%32)/4,hunting=ph>=5&&ph<7,u=hunting?(ph-5)/2:0;sigSnow(.06+(hunting?.25+.15*Math.sin(now*9):0));
     if(hunting){const wob=Math.abs(Math.sin(u*Math.PI*3));sigChroma(1+wob*4);sigTear(.25+wob*.5)}}
