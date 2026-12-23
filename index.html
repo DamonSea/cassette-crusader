@@ -2072,13 +2072,29 @@ function drawEnding(){const E=ending;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H)
   if(E.phase==='fadeS'){cx.globalAlpha=cl(t/1);cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   if(E.phase==='white'){cx.globalAlpha=cl(t/1.1);cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   cx.setTransform(sc,0,0,sc,0,0)}
+// the bugs' own homeworld: a hive planet covered in honeycomb, green and violet, with glowing nest lights and a ring
+let bugWorld=null;
+function makeBugWorld(){const N=60,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),R=N/2-1,h=(x,y)=>{const v=Math.sin(x*12.9898+y*78.233)*43758.5453;return v-Math.floor(v)};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=x-N/2+.5,dy=y-N/2+.5,d=Math.hypot(dx,dy);if(d>R)continue;
+    // honeycomb cells in axial hex coordinates
+    const sz=5.2,q=(dx*Math.sqrt(3)/3-dy/3)/sz,r=(dy*2/3)/sz;let rx=Math.round(q),ry=Math.round(r),rz=Math.round(-q-r);const xd=Math.abs(rx-q),yd=Math.abs(ry-r),zd=Math.abs(rz+q+r);if(xd>yd&&xd>zd)rx=-ry-rz;else if(yd>zd)ry=-rx-rz;
+    const fx=q-rx,fy=r-ry,edge=Math.max(Math.abs(fx),Math.abs(fy),Math.abs(fx+fy))>.42,cellN=h(rx,ry),violet=Math.sin(rx*.9+ry*1.3)+Math.cos(ry*.7-rx*.4)>.6;
+    let col=edge?(violet?[46,26,78]:[30,64,40]):violet?(cellN>.5?[122,79,176]:[100,62,150]):(cellN>.5?[91,191,90]:[63,154,79]);
+    if(!edge&&cellN>.9&&Math.max(Math.abs(fx),Math.abs(fy),Math.abs(fx+fy))<.2)col=[255,210,63]; // nest lights
+    const lit=Math.max(.35,Math.min(1.15,1-(dx*.55+dy*.65)/R*.6)),rim=d>R-1.5?.7:1;g.fillStyle=`rgb(${col.map(v=>Math.min(255,v*lit*rim)|0).join(',')})`;g.fillRect(x,y,1,1)}
+  return c}
+function drawBugWorld(cx0,cy0,u,s){if(!bugWorld)bugWorld=makeBugWorld();const N=60,sz=N*s,t=u||0;
+  const ring=(front)=>{cx.save();cx.translate(cx0,cy0);cx.rotate(-.35);cx.strokeStyle=front?'#e0c8ffcc':'#9c7ad8aa';cx.lineWidth=3*s/1.4;cx.beginPath();cx.ellipse(0,0,sz*.78,sz*.2,0,front?0:Math.PI,front?Math.PI:Math.PI*2);cx.stroke();cx.restore()};
+  ring(false);cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(bugWorld,Math.round(cx0-sz/2),Math.round(cy0-sz/2+Math.sin(t*1.4)*2),sz,sz);cx.restore();ring(true);
+  // a small moon drifting round
+  const a=t*.6,mx=cx0+Math.cos(a)*sz*.95,my=cy0-sz*.35+Math.sin(a)*sz*.18;if(Math.sin(a)<0||true){cx.fillStyle='#c9a7ff';cx.beginPath();cx.arc(Math.round(mx),Math.round(my),3,0,Math.PI*2);cx.fill();cx.fillStyle='#8a6cc0';cx.fillRect(Math.round(mx),Math.round(my),2,2)}}
 function drawEndSlide(fr){const E=ending,S=endSlides(),sl=S[E.slide],u=(performance.now()-E.st)/1000,cl=x=>Math.max(0,Math.min(1,x)),len=slideLen(sl),fade=Math.min(cl(u/.5),cl((len-u)/.5)),k=1-(1-cl(u/3))**3;
   cx.fillStyle=E.choice==='exterminate'&&E.slide===0?'#0a0620':'#000';cx.fillRect(0,0,W,H);
   if(E.choice==='exterminate'&&E.slide===0&&u<.6){cx.globalAlpha=1-u/.6;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
   for(const st0 of stars){cx.globalAlpha=(.25+st0.s*.2)*fade;cx.fillStyle='#cfc8ff';cx.fillRect(st0.x|0,st0.y|0,1,1)}
   cx.globalAlpha=fade;
   if(sl.pic==='home'){ // the swarm heads home to their own world
-    drawWorld(120-42,110-42,3,1);for(let i=0;i<14;i++){const a=cl((u-i*.12)/2.6);if(a>=1)continue;const sx=120+Math.cos(i*2.1)*150,sy=260+Math.sin(i*1.3)*30,x=sx+(120-sx)*a,y=sy+(110-sy)*a,s=1-a*.7;
+    drawBugWorld(120,110,u,1.4);for(let i=0;i<14;i++){const a=cl((u-i*.12)/2.6);if(a>=1)continue;const sx=120+Math.cos(i*2.1)*150,sy=260+Math.sin(i*1.3)*30,x=sx+(120-sx)*a,y=sy+(110-sy)*a,s=1-a*.7;
       cx.save();cx.translate(x,y);cx.scale(s,s);cx.drawImage(SP[['bee','fly','boss'][i%3]][fr],-4.5,-4);cx.restore()}}
   else if(sl.pic==='atoms'){ // nothing left but drifting specks
     for(let i=0;i<40;i++){const x=(i*53.7+u*(6+i%5))%240,y=(i*97.3+Math.sin(u+i)*6)%190+20,tw=.4+.6*Math.abs(Math.sin(u*2+i));cx.globalAlpha=fade*tw*.8;cx.fillStyle=i%3?'#ffd23f':'#ff5a4e';cx.fillRect(x|0,y|0,1,1)}cx.globalAlpha=fade}
