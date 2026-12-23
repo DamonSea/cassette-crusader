@@ -1131,11 +1131,12 @@ function sigBars(){const C=['#c0c0c0','#c0c000','#00c0c0','#00c000','#c000c0','#
 function sigOSD(t,col){cx.fillStyle='#0008';cx.fillRect(160,30,70,16);txt(t,195,42,8,col||'#7dff7d')}
 function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=hasMod('signal'),tu=hasMod('tuning');if(state!=='play'||paused||!(esc||fl||ys||tu))return;sigInit();const b=mbeat,bar=Math.floor(b/4),bp2=b-bar*4,now=performance.now()/1000;
   cx.save();cx.setTransform(sc,0,0,sc,0,0);
+  const fst=esc&&song.file?ac.currentTime-songT0-18:-9,fmute=fst<-.15||fst>1.65?1:fst<0?-fst/.15:fst>1.5?(fst-1.5)/.15:0; // the weak signal steps aside for the 0:18 flicker
   if(esc){ // Escapism: every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
-    const ph=(b%32)/4,k=ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0,j=k*(.85+.15*Math.sin(now*23));
+    const ph=(b%32)/4,k=(ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0)*fmute,j=k*(.85+.15*Math.sin(now*23));
     if(k>0){sigTear(j*.9);sigRoll(j,.6);sigSnow(j*.55)}}
   if(esc&&song.file){ // Escapism: one tuning flicker at 0:18, about a second and a half
-    const st=ac.currentTime-songT0-18;if(st>=0&&st<1.5){const u=st/1.5,wob=Math.abs(Math.sin(u*Math.PI*3)),fade=Math.sin(u*Math.PI);sigSnow((.25+.15*Math.sin(now*9))*fade+.06);sigChroma(1+wob*4*fade);sigTear((.25+wob*.5)*fade)}}
+    const st=fst;if(st>=0&&st<1.5){const u=st/1.5,wob=Math.abs(Math.sin(u*Math.PI*3)),fade=Math.sin(u*Math.PI);sigSnow((.25+.15*Math.sin(now*9))*fade+.06);sigChroma(1+wob*4*fade);sigTear((.25+wob*.5)*fade)}}
   if(tu){ // Tuning: a light haze of static, and for 2 bars out of every 8 the picture loses the station, smearing and splitting into colour fringes, then locks back in
     const ph=(b%32)/4,hunting=ph>=5&&ph<7,u=hunting?(ph-5)/2:0;sigSnow(.06+(hunting?.25+.15*Math.sin(now*9):0));
     if(hunting){const wob=Math.abs(Math.sin(u*Math.PI*3));sigChroma(1+wob*4);sigTear(.25+wob*.5)}}
