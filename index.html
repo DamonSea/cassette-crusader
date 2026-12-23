@@ -1183,7 +1183,7 @@ function ghostDeathUpd(B,dt){const d=(performance.now()-B.dying.t0)/1000;shakeAm
     const m=mult(),pts=award(25000*m);pop('FINAL BOSS DOWN +'+pts,120,120,'#a8f0ff');
     boss=null;
     if(isFinal())finalPend=performance.now()+1200}} // straight on to the Song Clear (any unlock shows after it)
-function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;beginClear()}}
+function updDrop(dt){if(finalPend&&performance.now()>=finalPend){finalPend=0;finishFinal()}}
 function drawBossBoom(){if(!bossBoom)return;const t=(performance.now()-bossBoom.t0)/1000;if(t>1.4){bossBoom=null;return}
   for(let i=0;i<3;i++){const u=(t-i*.12)/.9;if(u<=0||u>=1)continue;cx.globalAlpha=(1-u)*.9;cx.strokeStyle=i?'#a8f0ff':'#ffffff';cx.lineWidth=2;cx.beginPath();cx.arc(bossBoom.x,bossBoom.y,8+u*110,0,6.283);cx.stroke()}
   if(t<.25){cx.globalAlpha=(1-t/.25)*.85;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H)}cx.globalAlpha=1}
@@ -1437,7 +1437,7 @@ function killBoss(){if(isFrost(boss)){if(!boss.dying)ghostDeathStart(boss);retur
   for(let i=0;i<6;i++)burst(B.x+(Math.random()-.5)*44*B.s,B.y+(Math.random()-.5)*18*B.s,[song.c1,song.c2,'#f4f1ff'][i%3],26);
   pop('BOSS DOWN +'+pts,120,130,'#ffd23f');sfx(t=>{noise(t,200,.6,.9);tone(t,40,'sawtooth',.2,.8,600)});
   en.forEach(e=>{kill(e);award(PTS[e.type]*m);burst(e.x,e.y,COL[e.type],12)});en=[];eb=[];cap=null;boss=null;
-  if(isFinal())beginClear()}
+  if(isFinal())finishFinal()}
 function breakFree(){if(tut)tut.freed=true;shieldPop();shSkip=performance.now()+1100;cap=null;boss.beamTo=beat;boss.stunTo=beat+4;boss.angryTo=beat+8;inv=1;const pts=award(2000*mult());
   pop('BREAK FREE +'+pts,120,210,'#ffd23f');burst(px,py,'#3fe0d0',24);sfx(t=>{tone(t,76,'square',.08,.15);tone(t+.08,83,'square',.08,.2)})}
 // songs with a quiet intro (lead: the music beat where the drums come in) hold the first wave until then
@@ -1625,7 +1625,7 @@ function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=h
     sigLev=Math.max(0,sigLev-.0015);const k=sigLev;if(k>0){sigTear(k*.8);sigSnow(k*.6);sigRoll(k,.5);if(k>.3)sigChroma(k*3)}
     cx.fillStyle='#0009';cx.fillRect(8,H-24,44,14);txt('SIGNAL',30,H-20,4,'#8a80c0');for(let i=0;i<5;i++){cx.fillStyle=i<Math.round((1-k)*5)?'#7dff7d':'#2a2a3a';cx.fillRect(12+i*8,H-15-i,6,3+i)}}
   cx.restore()}
-function fire(){if(lbEntry||lbView){lbInput('fire');return}
+function fire(){if(lbEntry||lbView){lbInput('fire');return}if(state==='ending'){endFire();return}
 
   if(dying)return;
   if(state==='power'){endPower();return}
@@ -1737,6 +1737,7 @@ function endGame(){hyper=null;warp=1;{const L=(DEATH_LINES[deathCause]||DEATH_LI
 let newHi=false,won=false;
 
 function update(dt){
+  if(state==='ending'){for(const s of stars){s.y+=s.s*dt*(14+pulse*20);if(s.y>H){s.y=0;s.x=Math.random()*W}}updEnding(dt);return}
   const calm=['power','menu','boot','unlock'].includes(state)||(tut&&!tut.music); // title screen, intro and the deck handover: stars just drift, no beat
   for(const s of stars){s.y+=s.s*dt*(calm?20:14+pulse*30)*warp;if(s.y>H){s.y=0;s.x=Math.random()*W}}
   parts=parts.filter(p=>(p.t+=dt)<.6);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
@@ -2000,6 +2001,90 @@ const BL=()=>multOf(runMods),hiKey=()=>keyFor(song.id,runMods),menuKey=x=>keyFor
   if(n)st('sb_his',JSON.stringify(HI));st('sb_mig_ci','1')}catch(e){}})();
 function award(p){const v=Math.round(p*BL());score+=v;return v}
 let stats={p:0,g:0,m:0},warp=1,clr=null,outT=0;
+/* ---------- the ending: after Solo Flight's final boss the last bugs plead for their lives, and you shoot your answer ---------- */
+let ending=null,endSong=null;
+const endName=()=>(st('sb_name')||'pilot').toUpperCase();
+function finishFinal(){if(song.id==='solo'&&!labMode&&!hasMod('tutorial')&&!hasMod('endless'))startEnding();else beginClear()}
+function startEnding(){eb=[];shots=[];cap=null;laser=null;ending={t0:performance.now(),phase:'',pt:0,bugs:[],shots:[],sparks:[],seen:st('sb_end_seen')==='1',slide:-1};setState('ending');endPhase('sorry')}
+function endPts(k){const L={sorry:['SORRY'],please:['PLEASE'],spareus:['SPARE','US'],thx:['THX']}[k];if(L)return spellPts(L).map(p=>[p[0],p[1]+(L.length>1?34:52)]);
+  if(k==='peace')return SHAPES.peace(1).map(p=>[p[0],p[1]+22,p[2]]);if(k==='heart')return SHAPES.heart(1).map(p=>[p[0],p[1]+36,p[2]]);return[]}
+// slide the bugs into a new picture: the nearest bug takes each spot, extras split off a neighbour, leftovers fly off the top
+function endMorph(P){const E=ending,now=performance.now(),A=E.bugs.filter(b=>!b.leave),used=A.map(()=>false),cand=[];
+  A.forEach((b,i)=>P.forEach((p,j)=>cand.push([Math.hypot(b.tx-p[0],b.ty-p[1]),i,j])));cand.sort((a,b)=>a[0]-b[0]);const got=P.map(()=>-1);
+  for(const [,i,j] of cand){if(used[i]||got[j]>=0)continue;used[i]=true;got[j]=i}
+  const go=(b,x,y,d)=>{const q=endPos(b);b.sx=q[0];b.sy=q[1];b.tx=x;b.ty=y;b.t0=now+(d||0);b.dur=1.1};
+  P.forEach((p,j)=>{if(got[j]>=0){go(A[got[j]],p[0],p[1],Math.random()*.15);if(p[2])A[got[j]].type=p[2];return}
+    let src=null,bd=1e9;A.forEach(b=>{const d=Math.hypot(b.tx-p[0],b.ty-p[1]);if(d<bd){bd=d;src=b}});const q=src?endPos(src):[p[0]+(Math.random()-.5)*160,-20-Math.random()*60];
+    const nb={x:0,y:0,sx:q[0],sy:q[1],tx:p[0],ty:p[1],t0:now+Math.random()*.25,dur:src?1.1:1.6,type:p[2]||(src?src.type:['bee','fly','boss'][j%3])};E.bugs.push(nb)});
+  A.forEach((b,i)=>{if(!used[i]){go(b,b.tx+(Math.random()-.5)*60,-30,Math.random()*.2);b.leave=true}})}
+function endPos(b){const u=Math.max(0,Math.min(1,(performance.now()-b.t0)/1000/b.dur)),e=1-(1-u)**3;return[b.sx+(b.tx-b.sx)*e,b.sy+(b.ty-b.sy)*e]}
+const END_BOX=[{k:'spare',label:'SPARE',x:62,y:216,w:88},{k:'exterminate',label:'EXTERMINATE',x:176,y:216,w:100}];
+function endPhase(k){const E=ending;E.phase=k;E.pt=performance.now();
+  if(['sorry','peace','please','spareus','thx','heart'].includes(k))endMorph(endPts(k));
+  if(k==='choice')sfx(t=>[0,7].forEach((m,i)=>tone(t+i*.12,72+m,'square',.05,.12,4000)));
+  if(k==='away'){const now=performance.now();E.bugs.forEach((b,i)=>{const q=endPos(b);b.sx=q[0];b.sy=q[1];b.tx=q[0]+(Math.random()-.5)*50;b.ty=-40;b.t0=now+i*.025;b.dur=1.6})}
+  if(k==='laser'){E.lt=performance.now();rumble(1,1,2500);sfx(t=>{tone(t,36,'sawtooth',.22,3,700);noise(t,1600,.35,3);tone(t+.6,30,'square',.12,2.4,500)})}
+  if(k==='cut'){E.slide=0;E.st=performance.now();playing=false;stopFile(true);endSongPlay();st('sb_end_seen','1')}}
+const END_DUR={sorry:4.2,peace:3.8,please:3.2,spareus:3.2,thx:2.8,heart:3.6,away:2.6,fadeS:1.1,laser:3.8,white:1.4};
+const END_NEXT={sorry:'peace',peace:'please',please:'spareus',spareus:'choice',thx:'heart',heart:'away',away:'fadeS',fadeS:'cut',laser:'white',white:'cut'};
+function endSlides(){const n=endName();return ending.choice==='spare'?[{pic:'home',text:'You showed mercy and the bugs returned to their home planet'},{pic:'earth',text:"With the empire's forces depleted, Super Earth is safe once again, thanks to you, "+n+'.'}]
+  :[{pic:'atoms',text:'The bug menace was wiped out, down to the last atom'},{pic:'earth',text:'The citizens of Super Earth are safe, thanks to you, '+n+'.'}]}
+const slideLen=sl=>.5+sl.text.length/24+3.2;
+function updEnding(dt){const E=ending;if(!E)return;const t=(performance.now()-E.pt)/1000;
+  // you can fly about while the bugs make their plea
+  if(E.phase!=='cut'){const g=getPad();let pd=0;if(g){const ax=g.axes&&g.axes.length?g.axes[0]:0;pd=ax>.4?1:ax<-.4?-1:0;if(g.buttons[14]&&g.buttons[14].pressed)pd=-1;if(g.buttons[15]&&g.buttons[15].pressed)pd=1}
+    px=Math.max(10,Math.min(230,px+Math.max(-1,Math.min(1,held.r-held.l+pd))*125*dt))}
+  E.bugs=E.bugs.filter(b=>!(b.leave&&performance.now()-b.t0>b.dur*1000));
+  E.shots.forEach(o=>o.y-=380*dt);for(const o of E.shots){if(E.phase!=='choice')break;for(const B of END_BOX)if(Math.abs(o.x-B.x)<=B.w/2&&o.y<=B.y+9&&o.y>=B.y-12){endChoose(B.k);o.dead=1;break}}E.shots=E.shots.filter(o=>!o.dead&&o.y>-10);
+  E.sparks=E.sparks.filter(p=>(p.t+=dt)<p.life);E.sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt});
+  if(E.phase==='laser'){const w=endLaserW();E.bugs.forEach(b=>{if(b.dead)return;const q=endPos(b);if(Math.abs(q[0]-px)<w/2&&q[1]<py){b.dead=1;for(let i=0;i<8;i++){const a=Math.random()*6.28,v=40+Math.random()*120;E.sparks.push({x:q[0],y:q[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:.5,c:COL[b.type]})}}})}
+  if(E.phase==='cut'){const S=endSlides(),sl=S[E.slide];if((performance.now()-E.st)/1000>slideLen(sl))endNextSlide();return}
+  const d=END_DUR[E.phase];if(d&&t>=d)endPhase(END_NEXT[E.phase])}
+function endLaserW(){const t=(performance.now()-ending.lt)/1000;return t<.5?6:Math.min(420,6+Math.pow((t-.5)/2.2,2)*330)}
+function endChoose(k){const E=ending;E.choice=k;sfx(t=>{tone(t,84,'square',.06,.08,6000);tone(t+.06,91,'square',.06,.12,6000)});rumble(.4,.4,120);endPhase(k==='spare'?'thx':'laser')}
+function endFire(){const E=ending;if(!E)return;
+  if(E.phase==='choice'){if(E.shots.length<3){E.shots.push({x:px,y:py-8});sfx(t=>tone(t,79,'square',.04,.05,6000))}return}
+  if(E.phase==='cut'){const S=endSlides(),sl=S[E.slide],typed=(performance.now()-E.st)/1000>.5+sl.text.length/24;if(typed)endNextSlide();else E.st=performance.now()-(.5+sl.text.length/24)*1000;return}
+  if(E.seen){ending=null;endSongStop();beginClear()}} // after the first time, FIRE skips the plea
+function endNextSlide(){const E=ending;E.slide++;E.st=performance.now();if(E.slide>=endSlides().length){ending=null;endSongStop();beginClear()}}
+function endSongPlay(){if(!ac)return;decodeIntro(()=>{const I=introSong;if(!I.buf||endSong)return;const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;s.buffer=I.buf;s.connect(g);g.connect(master);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.8,t+1);s.start(t);endSong={s,g}})}
+function endSongStop(){if(!endSong)return;const {s,g}=endSong,t=ac.currentTime;endSong=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.8);s.stop(t+.85)}catch(e){}}
+function drawEnding(){const E=ending;cx.fillStyle='#05031a';cx.fillRect(0,0,W,H);if(!E)return;const now=performance.now(),t=(now-E.pt)/1000,fr=Math.floor(now/250)%2,cl=x=>Math.max(0,Math.min(1,x));
+  if(E.phase==='cut'){drawEndSlide(fr);return}
+  let shk=0;if(E.phase==='laser'){const lt=(now-E.lt)/1000;shk=Math.min(6,lt*2.5)}if(shk)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*shk)*sc,Math.round((Math.random()-.5)*shk)*sc);
+  for(const st0 of stars){cx.globalAlpha=.3+st0.s*.25;cx.fillStyle='#cfc8ff';cx.fillRect(st0.x|0,st0.y|0,1,1)}cx.globalAlpha=1;
+  // the bugs: bobbing with the beat, the heart beating
+  const hb=E.phase==='heart'?1+.07*pulse:1;
+  for(const b of E.bugs){if(b.dead)continue;let [x,y]=endPos(b);if(E.phase!=='away'&&!b.leave)y+=Math.sin(beat*Math.PI+x*.05)*1.5;if(hb!==1){x=120+(x-120)*hb;y=106+(y-106)*hb}cx.drawImage(SP[b.type][fr],Math.round(x-4.5),Math.round(y-4))}
+  // the choice
+  if(E.phase==='choice'){const a=cl(t/.4),gl=.6+.4*Math.sin(now/180);cx.globalAlpha=a;
+    END_BOX.forEach(B=>{const ex=B.k==='exterminate';cx.fillStyle='#0c0724ee';rrect(B.x-B.w/2,B.y-9,B.w,18,4);cx.fill();cx.strokeStyle=ex?'#ff5a4e':'#3fe0d0';cx.lineWidth=1;cx.globalAlpha=a*gl;rrect(B.x-B.w/2+.5,B.y-8.5,B.w-1,17,4);cx.stroke();cx.globalAlpha=a;txt(B.label,B.x,B.y+4,ex?6:7,ex?'#ff5a4e':'#3fe0d0')});
+    txt('SHOOT YOUR CHOICE',120,248,6,'#ffd23f');cx.globalAlpha=1}
+  for(const o of E.shots){cx.fillStyle='#fff3b0';cx.fillRect(Math.round(o.x)-1,Math.round(o.y)-4,2,7)}
+  // the laser: it just keeps getting wider
+  if(E.phase==='laser'||E.phase==='white'){const w=E.phase==='laser'?endLaserW():420,fl=.85+.15*Math.sin(now/30);cx.globalAlpha=fl;
+    cx.fillStyle=song.c1||'#ff5a4e';cx.fillRect(px-w/2-4,0,w+8,py);cx.fillStyle=song.c2||'#ffd23f';cx.fillRect(px-w/2,0,w,py);cx.fillStyle='#ffffff';cx.fillRect(px-w*.3,0,w*.6,py);cx.globalAlpha=1}
+  for(const p of E.sparks){cx.globalAlpha=1-p.t/p.life;cx.fillStyle=p.c;cx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}cx.globalAlpha=1;
+  cx.drawImage(SP.ship,Math.round(px-5.5),Math.round(py-6));
+  if(E.seen&&E.phase!=='choice'&&!['laser','white','fadeS'].includes(E.phase)){cx.globalAlpha=.6;txt('FIRE TO SKIP',120,H-8,5,'#8a80c0');cx.globalAlpha=1}
+  if(E.phase==='fadeS'){cx.globalAlpha=cl(t/1);cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+  if(E.phase==='white'){cx.globalAlpha=cl(t/1.1);cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+  cx.setTransform(sc,0,0,sc,0,0)}
+function drawEndSlide(fr){const E=ending,S=endSlides(),sl=S[E.slide],u=(performance.now()-E.st)/1000,cl=x=>Math.max(0,Math.min(1,x)),len=slideLen(sl),fade=Math.min(cl(u/.5),cl((len-u)/.5)),k=1-(1-cl(u/3))**3;
+  cx.fillStyle=E.choice==='exterminate'&&E.slide===0?'#0a0620':'#000';cx.fillRect(0,0,W,H);
+  if(E.choice==='exterminate'&&E.slide===0&&u<.6){cx.globalAlpha=1-u/.6;cx.fillStyle='#ffffff';cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+  for(const st0 of stars){cx.globalAlpha=(.25+st0.s*.2)*fade;cx.fillStyle='#cfc8ff';cx.fillRect(st0.x|0,st0.y|0,1,1)}
+  cx.globalAlpha=fade;
+  if(sl.pic==='home'){ // the swarm heads home to their own world
+    drawWorld(120-42,110-42,3,1);for(let i=0;i<14;i++){const a=cl((u-i*.12)/2.6);if(a>=1)continue;const sx=120+Math.cos(i*2.1)*150,sy=260+Math.sin(i*1.3)*30,x=sx+(120-sx)*a,y=sy+(110-sy)*a,s=1-a*.7;
+      cx.save();cx.translate(x,y);cx.scale(s,s);cx.drawImage(SP[['bee','fly','boss'][i%3]][fr],-4.5,-4);cx.restore()}}
+  else if(sl.pic==='atoms'){ // nothing left but drifting specks
+    for(let i=0;i<40;i++){const x=(i*53.7+u*(6+i%5))%240,y=(i*97.3+Math.sin(u+i)*6)%190+20,tw=.4+.6*Math.abs(Math.sin(u*2+i));cx.globalAlpha=fade*tw*.8;cx.fillStyle=i%3?'#ffd23f':'#ff5a4e';cx.fillRect(x|0,y|0,1,1)}cx.globalAlpha=fade}
+  else {cx.drawImage(EARTH,120-42,104-42+Math.round(Math.sin(u*1.6)*2),84,84);bigShip(120,Math.round(176-10*k),1,u,fade)}
+  const lines=wrapLines(sl.text,24),n=Math.floor((u-.5)*24);let left=Math.max(0,n);
+  lines.forEach((ln,i)=>{const show=ln.slice(0,Math.max(0,left));left-=ln.length+1;if(show)txt(show.toUpperCase(),120,214+i*14,7,sl.pic==='earth'?'#ffd23f':'#f4f1ff')});
+  cx.globalAlpha=fade*.6;txt('FIRE TO CONTINUE',120,308,5,'#8a80c0');cx.globalAlpha=1}
 function beginClear(){if(hasMod('tutorial')&&!labMode)pendCadet=true;const bonus=Math.round(lives*5000*BL()),flaw=deaths===0?Math.round(25000*BL()):0,total=score+bonus+flaw,hit=stats.p+stats.g+stats.m,acc=hit?(stats.p+stats.g*.5)/hit:0;
   clr={t0:performance.now(),base:score,bonus,total,acc,rank:acc>=.92?'S':acc>=.8?'A':acc>=.65?'B':'C',newHi:total>hiOf(hiKey()),flaw,blind:runBlind,sx:px,shown:0,slam:false,fw:0,ticks:0};
   if(!hasMod('endless')&&!hasMod('tutorial')){if(typeof cabUnlockCheck==='function')cabUnlockCheck(song.id);recordRank(song.id,clr.rank)} // the tutorial never unlocks anything
@@ -2087,6 +2172,7 @@ function drawSkull(B,stun){const now=performance.now(),q=now/1000,em=B.emo&&now-
 }
 function draw(){
   cx.setTransform(sc,0,0,sc,0,0);cx.imageSmoothingEnabled=false;
+  if(state==='ending'){drawEnding();return}
   if(dying){const t=(performance.now()-dying.t0)/1000,a=dying.eat?(t>.6?Math.max(0,1-(t-.6)/.4)*4:0):Math.max(0,1-t)*5;if(a>0)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*a)*sc,Math.round((Math.random()-.5)*a)*sc)}
   const osk=state==='over'&&!won?overShake():0;
   if(osk>.05)cx.setTransform(sc,0,0,sc,Math.round((Math.random()-.5)*osk)*sc,Math.round((Math.random()-.5)*osk)*sc);
@@ -2580,6 +2666,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
   if(state==='title'&&!modMenu&&down(PB.circle)){toMainMenu();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='over'&&!modMenu&&overDone()&&down(PB.circle)){overBack();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(modMenu&&inMenu()){if(down(PB.up))modNav(-1);if(down(PB.down))modNav(1);if(down(PB.circle)||down(PB.triangle)||down(PB.left)||down(PB.right))closeModMenu()}
+  else if(state==='ending'){}
   else if(state!=='play'||paused){if(down(PB.left))padNav(-1);if(down(PB.right))padNav(1);if(inMenu()&&!paused&&(down(PB.l1)||down(PB.r1)))switchShelf();if(flick&&flick!==padStick)padNav(flick);if(inMenu()&&!paused&&(down(PB.up)||down(PB.down)||down(PB.triangle)))openModMenu()}
   padStick=flick;
   if(down(PB.cross)||down(PB.square)||down(PB.r1)||down(PB.r2))fire();
