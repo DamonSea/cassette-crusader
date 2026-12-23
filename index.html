@@ -483,7 +483,7 @@ function fitShape(o){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;o.forEach(([x,y])=>{x0=Ma
 const TRACK_PLAN={
   neon:   {shapes:SHAPE_SEQ,ent:ENTRANCES},
   funk:   {shapes:['hand','clap 2','wave','snap 2','ring','disco ball','chevron','mothership','star','diamond','cassette','spiral','arrow','checker','invader','grid'],ent:['loop','swoop','cross','spiral']},
-  chip:   {shapes:['invader','grid','checker','arrow','cassette','chevron','diamond','ring','wave','star','spiral'],ent:['swoop','rain','cross']},
+  chip:   {shapes:['invader','note','grid','tape','checker','globe','arrow','gamepad','clock','chevron','diamond','ring','wave','star','spiral'],ent:['swoop','rain','cross']},
   dnb:    {shapes:['eq','figure 8','arrow','speaker','chevron','ship','spiral','peace','mobius','star','checker','wave','diamond','ring','invader','cassette','grid'],ent:['rain','burst','cross','spiral']},
   solo:   {shapes:['star','diamond','ring','cassette','wave','spiral','arrow','chevron','invader','checker','grid'],ent:['spiral','loop','burst','swoop']},
   swarm:  {shapes:['spiral','big bee','checker','big red bug','ring','star','wave','giant','invader','big green bug','chevron','diamond','arrow','cassette','grid'],ent:['spiral','burst','loop']},
@@ -879,6 +879,7 @@ const NOWORD=new Set(['THE TWIST','CHECKERBOARD','CONGA LINE']),wordUp=()=>!!(ty
 const TRACK_FX={
   swarm:{dances:['THE SWAY','THE WAVE','ROW HOP','CONGA LINE','SPIN CYCLE','SHOCKWAVE','MOONWALK','ACCORDION','THE SHIMMY','TWO STEP','HEADBANG'],drop:true},
   funk: {dances:['THE SWAY','ROW HOP','TWO STEP','MOONWALK','CONGA LINE','THE SHIMMY'],drop:true,noDrop:['mothership']}, // the mothership is saved for the last formation
+  chip: {dances:['ROW HOP','TWO STEP','THE SWAY','THE WAVE','ACCORDION'],drop:true,noDrop:['gamepad']}, // the gamepad is saved for the last formation
   dnb:  {dances:['THE WAVE','SHOCKWAVE','SPIN CYCLE','ACCORDION','HEADBANG'],drop:true,noDrop:['peace']}}; // the peace symbol is saved for the last formation before the ending
 function danceNow(){const fx=trackFX();if(fx){const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
