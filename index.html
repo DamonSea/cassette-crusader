@@ -588,7 +588,7 @@ function eqTick(dt){eqMix=Math.max(0,Math.min(1,eqMix+(forceShape==='eq'?1:-1)*d
     eqLev[c]+=(v-eqLev[c])*Math.min(1,dt*(v>eqLev[c]?28:7))}
   if(any<.01)for(let c=0;c<10;c++)eqLev[c]=.35+.5*pulse*(.6+.4*Math.sin(c*1.7+beat*2.1))} // silent? fake it from the beat
 // giant bug: wings (yellow, out past the body) flap once a beat, the antennae wiggle, the whole bug bobs
-const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace']);
+const NOFIT=new Set(['grid','eq','giant','orbit','clock','ship','heart','note','globe','peace','big bee','big red bug','big green bug']);
 let giantMix=0,orbMix=0,clkMix=0,shipMix=0,shipLag=0;function giantTick(dt){shipMix=Math.max(0,Math.min(1,shipMix+(forceShape==='ship'?1:-1)*dt*1.5));shipLag+=((px-120)*.75-shipLag)*Math.min(1,dt*2.5);clkMix=Math.max(0,Math.min(1,clkMix+(forceShape==='clock'?1:-1)*dt*1.5));giantMix=Math.max(0,Math.min(1,giantMix+(forceShape==='giant'?1:-1)*dt*1.5));orbMix=Math.max(0,Math.min(1,orbMix+(forceShape==='orbit'?1:-1)*dt*1.5))}
 // orbit: each ring clicks round one bug-slot per beat, neighbouring rings in opposite directions; the nucleus pulses
 // clock: the minute hand ticks one notch every beat (once round every 4 bars), the hour hand moves one hour every 4 bars, and the mark under the minute hand jumps
@@ -705,6 +705,10 @@ SHAPES.note=L=>gridPts(["....RRR..","....RRRR.","....R.RRR","....R..RR","....R..
 SHAPES.globe=L=>gridPts(["...YYYYY...",".YY.GG..YY.",".Y.GGGG..Y.","Y..GGG..G.Y","Y...G..GG.Y","Y......GGGY","Y.GG...GG.Y",".YGGG....Y.",".YY.GG..YY.","...YYYYY..."],32,10,{Y:'bee',G:'boss'});
 SHAPES.peace=L=>{const cx0=120,cy0=88,R=52,o=[[cx0,cy0,'boss']];for(let k=0;k<22;k++){const a=k/22*Math.PI*2-Math.PI/2;o.push([cx0+Math.cos(a)*R,cy0+Math.sin(a)*R,'bee'])} // peace sign: yellow ring, red strokes
   for(let k=1;k<=4;k++){o.push([cx0,cy0-k*10,'fly']);o.push([cx0,cy0+k*10,'fly'])}for(let k=1;k<=3;k++){const d=k*10/Math.SQRT2*1.25;o.push([cx0-d,cy0+d,'fly']);o.push([cx0+d,cy0+d,'fly'])}return o};
+// the three bugs themselves, blown up and drawn in bugs (each pixel of the sprite is one bug, coloured to match)
+SHAPES['big bee']=L=>gridPts(BA,36,12,{y:'bee',b:'boss',r:'fly'});
+SHAPES['big red bug']=L=>gridPts(FA.slice(0,7),40,12,{r:'fly',w:'bee'});
+SHAPES['big green bug']=L=>gridPts(GA,36,12,{g:'boss',y:'bee',p:'fly'});
 const SHAPE_NAMES=()=>Object.keys(SHAPES);
 function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitShape(P);if(hasMod('infest'))P=thicken(P,.5);
   if(!P.every(p=>p[2])){const ord=P.map((p,i)=>i).sort((a,b)=>P[a][1]-P[b][1]||Math.abs(P[a][0]-120)-Math.abs(P[b][0]-120)),n=P.length,nb=Math.min(4,Math.round(n*.1)),nf=Math.round(n*.4);
