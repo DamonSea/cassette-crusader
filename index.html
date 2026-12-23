@@ -389,15 +389,15 @@ const SONGS=[
    if(i===0)ch.slice(0,3).forEach(m=>tone(t,m+24,'triangle',.035,sp*15));
    if(lv>=2&&(i===6||i===14))tone(t,ch[2]+24,'square',.025,sp*.8,2200);
    if(lv>=3&&i%4===3)tone(t,ch[(i>>2)%3]+36,'sine',.03,sp*.6)}},
- {id:'swarm',name:'Swarm Song',style:'The Empire',bpm:120,lead:15,file:'swarm_song.mp3',phase:.542,len:226,loop:[0,226],sub:1,dif:3,
+ {id:'swarm',name:'Swarm Song',style:'The Empire',bpm:120,lead:15,file:'swarm_song.mp3',phase:.542,len:226,loop:[136.542,160.542],sub:1,dif:3,
   note:'120 BPM · 3:46',short:'120 BPM  3:46',c1:'#ffdd55',c2:'#7fd8ff',play(){}},
  {id:'moon',name:'Forever Time',style:'Future Fighters',bpm:78.26,file:'moon_colony.mp3',phase:.410,len:255.6,loop:[40.2031,64.7367],sub:2,dif:3,
   note:'78 BPM, half-beats count · 4:15',short:'78 BPM  4:15',c1:'#c9d4ff',c2:'#7fe0ff',play(){}},
- {id:'primate',name:'Primate Pulse',style:'Space Monkeys',bpm:69.7674,file:'primate_pulse.mp3',gridBpm:139.535,phase:.757,len:211,loop:[0,210.7],sub:2,dif:4,
+ {id:'primate',name:'Primate Pulse',style:'Space Monkeys',bpm:69.7674,file:'primate_pulse.mp3',gridBpm:139.535,phase:.757,len:211,loop:[69.557,97.0771],sub:2,dif:4,
   note:'70 BPM, half-beats count · 3:31',short:'70 BPM  3:31',c1:'#c6f05a',c2:'#ff9f3f',play(){}},
- {id:'final',name:'Escapism',style:'Paranoid',bpm:80.356,file:'final_transmission.mp3',phase:.404,len:259,loop:[0,258.35],sub:2,dif:3,
+ {id:'final',name:'Escapism',style:'Paranoid',bpm:80.356,file:'final_transmission.mp3',phase:.404,len:259,loop:[95.9787,119.8724],sub:2,dif:3,
   note:'80 BPM, half-beats count · 4:19',short:'80 BPM  4:19',c1:'#ff5ec8',c2:'#b49cff',play(){}},
- {id:'duchess',name:'Dark Duchess',style:'Road Rash',bpm:118.11,file:'dark_duchess.mp3',phase:2.035,len:251.9,loop:[0,251.9],sub:1,dif:4,
+ {id:'duchess',name:'Dark Duchess',style:'Road Rash',bpm:118.11,file:'dark_duchess.mp3',phase:2.035,len:251.9,loop:[148.3393,172.7233],sub:1,dif:4,
   note:'118 BPM · 4:12',short:'118 BPM  4:12',c1:'#ff2e4d',c2:'#ffcf9e',play(){}}
 ].filter(x=>!ICED.includes(x.id)); // tracks on ice stay in the code but out of the game
 let sel=0;try{sel=Math.max(0,SONGS.findIndex(x=>x.id===st('sb_song')))}catch(e){}
@@ -425,7 +425,7 @@ function startMusic(preview){stopFile(false);bpm=song.bpm;pendBpm=0;want=null;
     fileSrc=ac.createBufferSource();fileSrc.buffer=song.buf;fileGain=ac.createGain();fileGain.gain.value=1;
     fileSrc.connect(fileGain);fileGain.connect(master);
     if(preview&&fadeNext){fileGain.gain.setValueAtTime(.0001,t0);fileGain.gain.exponentialRampToValueAtTime(1,t0+1.4)}
-    if(preview){fileSrc.loop=true;fileSrc.loopStart=song.loop[0];fileSrc.loopEnd=song.loop[1]}
+    if(preview){fileSrc.loop=true;fileSrc.loopStart=song.loop[0];fileSrc.loopEnd=song.loop[1]} // previews loop a whole number of bars from each song's strongest stretch, so the seam lands on a downbeat
     fileSrc.start(t0,o);songT0=t0-o;segs=[{b:0,t:songT0+song.phase,bpm}];lastBeat=Math.floor(beatAt(t0))-1;playing=true;return}
   const t0=ac.currentTime+.12;segs=[{b:0,t:t0,bpm}];nextT=t0;step=0;lastBeat=-1;playing=true}
 function beatAt(t){let s=segs[0];for(const g of segs)if(g.t<=t)s=g;return s.b+(t-s.t)*s.bpm/60}
