@@ -1874,33 +1874,28 @@ function bhFace(mood,look,dmg){const W=52,H=56,F=bhGrid(W,H),cx=26;
   for(let x=0;x<W;x++){const yy=OY+11+Math.round(Math.abs(Math.sin(x*.55))*1.6);for(let y=OY+10;y<=yy;y++){const c=O.get(x,y);if(c&&c!=='o')O.set(x,y,y===yy?'o':'j')}}
   return O}
 
-/* hands, in his mitten style. Drawn as the RIGHT hand (on the right of the screen, reaching toward the middle); mirrored for the left */
-function bhHand(pose,flex){const shade=(x,y,u,v)=>v<-.45?'S':v>.5?'t':'s';
-  if(pose==='slam'){// flat palm, smashing down: fingers stretched flat toward the middle
-    const G=bhGrid(40,20);G.ell(30,9,8.5,6.5,shade);G.outline();
-    [[4.5,4.6],[2,9],[3.5,13.4]].forEach(([tx,y])=>{const Fg=bhGrid(40,20);Fg.cap([[28,y],[tx,y]],4.2,shade);G.over(Fg)});
-    {const T=bhGrid(40,20);T.cap([[27,16.5],[14,17]],3.6,shade);G.over(T)}return G}
-  if(pose==='windupOLD'){// the raised claw from his sketch: knuckles up, fingers hooked down, about to slam
-    const G=bhGrid(38,28);G.ell(29,12,8,7,shade);G.outline();
-    [[22,5],[15,4],[8,6]].forEach(([kx,ky])=>{const Fg=bhGrid(38,28);Fg.cap([[kx+5,ky+6],[kx+1,ky],[kx-2.5,ky+2],[kx-3,ky+12]],4.6,shade);Fg.set(kx-3,ky+13,'S');G.over(Fg)});
-    const T=bhGrid(38,28);T.cap([[25,18],[16,22]],4.2,shade);G.over(T);return G}
-  if(pose==='clap'){// side on, fingers up together, thumb on the inside
-    const G=bhGrid(22,34);G.ell(12,24,7,8,shade);[[9,5],[12.5,3],[16,6]].forEach(([x,y])=>G.cap([[x,22],[x,y]],4,shade));G.cap([[6,24],[3,16]],3.8,shade);
-    G.outline();G.line([[11,12],[11,20]],'t');G.line([[14.5,12],[14.5,20]],'t');return G}
-  if(pose==='point'){// a fist with one finger pointing (drawn pointing left)
-    const G=bhGrid(34,22);G.ell(24,11,8,7.5,shade);G.cap([[20,9],[3,9]],4.4,shade);[[13],[17]].forEach(([y])=>G.cap([[22,y],[15,y]],4.2,shade));
-    G.outline();G.line([[18,15],[18,19]],'t');return G}
-  if(pose==='windup')return bhHand('rest',3);
-  // at rest: a fist with the back of the hand toward you (his photo): knuckles along the inner edge, curled fingers wrapping round the front, thumb tucked under
-  const G=bhGrid(34,32),f=flex||0;
-  G.ell(21,15,11,12.5,(x,y,u,v)=>{const q=u*.6+v*.8;return q<-.55?'S':q>.55?'t':'s'});G.outline();
-  // tendons on the back of the hand
-  G.line([[14,9],[22,7],[29,9]],'t');G.line([[15,15],[23,14],[30,15]],'t');
-  // knuckles: a ridge along the inner edge
-  for(const ky of[6,12,18,24]){const K=bhGrid(34,32);K.ell(12,ky+f*.5,3.6,3.1,(x,y,u,v)=>v<-.3?'S':u>.4?'t':'s');G.over(K)}
-  // the curled fingers, seen from the front-left, tucked under the knuckles
-  for(const ky of[8.5,14.5,20.5]){const Fg=bhGrid(34,32);Fg.ell(6.6,ky+f,3.6,3.2,(x,y,u,v)=>v<-.35?'S':v>.4?'t':'s');G.over(Fg)}
-  {const T=bhGrid(34,32);T.cap([[20,27.5],[9,27]],4.6,(x,y,u,v)=>v<-.3?'S':v>.4?'t':'s');G.over(T)}
+/* hands: classic cartoon mittens to match the face. Big round shapes, chunky finger bumps, no realistic knuckles.
+   Drawn as the RIGHT hand (on the right of the screen, facing the middle); mirrored for the left */
+function bhHand(pose,flex){const sh=(x,y,u,v)=>{const q=u*.55+v*.85;return q<-.5?'S':q>.5?'t':'s'};
+  const part=(G,draw)=>{const P=bhGrid(G.w,G.h);draw(P);G.over(P)};
+  if(pose==='slam'){// flat mitten coming down: one rounded paddle of fingers toward the middle, thumb tucked
+    const G=bhGrid(40,22);G.ell(26,11,12,8.5,sh);G.cap([[24,11],[6,11]],13,sh);G.outline();
+    G.line([[7,8],[19,8]],'t');G.line([[6,12],[19,12]],'t');
+    part(G,P=>P.cap([[24,19],[15,19.5]],5.2,sh));return G}
+  if(pose==='clap'){// side-on mitten, fingers up together, thumb on the inside
+    const G=bhGrid(24,36);G.ell(13,24,8,9.5,sh);G.cap([[13,22],[13,6]],13,sh);G.outline();
+    G.line([[10,8],[10,19]],'t');G.line([[14,8],[14,19]],'t');
+    part(G,P=>P.cap([[6,26],[4,17]],5.2,sh));return G}
+  if(pose==='point'){// round fist with one chunky finger pointing (drawn pointing left)
+    const G=bhGrid(36,26);G.ell(24,13,10,10,sh);G.outline();
+    part(G,P=>P.cap([[18,10],[3.5,10]],6,sh));
+    part(G,P=>P.ell(15.5,17,4.2,3.6,sh));part(G,P=>P.cap([[27,21],[18,21.5]],5,sh));return G}
+  // at rest (and the slam windup): a round mitten fist, back of the hand toward you,
+  // three chunky curled-finger bumps on the inside, thumb wrapped across the bottom
+  const G=bhGrid(36,34),f=flex?1:0;G.ell(21,15.5,12.5,13,sh);G.outline();
+  G.ell(18,9,4,2.2,'S');
+  for(const [fy,fx] of[[7.5,9.5],[15.5,8],[23.5,9.5]])part(G,P=>P.ell(fx,fy+f,5.2,4.4,sh));
+  part(G,P=>P.cap([[22,28.5],[11,28.5]],6.4,sh));
   return G}
 
 /* his impact burst: a spiky star with speed lines, for when the slam lands */
@@ -1914,12 +1909,12 @@ function bhMood(M){const now=performance.now();if(M.dying)return 'dead';if(beat<
 let bhCv=null,bhC=null;
 function bhBlit(G,X,Y){if(!bhCv){bhCv=document.createElement('canvas');bhCv.width=64;bhCv.height=64;bhC=bhCv.getContext('2d')}bhC.clearRect(0,0,64,64);G.draw(bhC,0,0,1);
   cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(bhCv,0,0,G.w,G.h,X,Y,G.w*2,G.h*2);cx.restore()}
-function drawBHHand(h,now,thump){const A=h.act,u=A?beat-A.b0:0;let pose=h.ko?'rest':h.pose;if(pose==='open')pose='rest';if(pose==='slam'&&A&&u<2.02)pose='windup';
+function drawBHHand(h,now,thump){const A=h.act,u=A?beat-A.b0:0;let pose=h.ko?'rest':h.pose;if(pose==='open')pose='rest';if(pose==='slam'&&A&&u<2.02)pose='rest';
   const G=bhHand(pose,pose==='rest'?(thump>.5?1:0):0),rec=Math.max(0,1-(now-h.hitT)/160),X=Math.round(h.x),Y=Math.round(h.y)-Math.round(rec*4);
   cx.save();cx.translate(X,Y);
-  if(h.ko){cx.rotate(h.side*1.6);if(h.side<0)cx.scale(-1,1);bhBlit(G,-34,-32)}
-  else if(pose==='point'){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1);bhBlit(G,-48,-22)}
-  else{if(h.side<0)cx.scale(-1,1);if(pose==='slam')bhBlit(G,-40,-20);else if(pose==='clap')bhBlit(G,-6,-34);else bhBlit(G,-34,-32)}
+  if(h.ko){cx.rotate(h.side*1.6);if(h.side<0)cx.scale(-1,1);bhBlit(G,-36,-34)}
+  else if(pose==='point'){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1);bhBlit(G,-48,-26)}
+  else{if(h.side<0)cx.scale(-1,1);if(pose==='slam')bhBlit(G,-40,-22);else if(pose==='clap')bhBlit(G,-4,-36);else bhBlit(G,-36,-34)}
   cx.restore();
   if(h.burstT){const t=(now-h.burstT)/1000;if(t<.45){const B=bhBurst(t);bhBlit(B,X-34,py-46)}else h.burstT=0}
   if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*22),Math.round(h.y-36+Math.sin(a)*3),6,'#ffd23f')}}
