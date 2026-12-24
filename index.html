@@ -703,7 +703,7 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P.hidden=false;document.body.classList.add('lab');if(labBuilt){bossRead();return}labBuilt=true;
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`<h2>Boss lab</h2>
-  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Surge</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
@@ -2045,14 +2045,14 @@ function drawFB(){const F=fb,now=performance.now(),hk=Math.max(0,1-(now-F.hitT)/
   const fl=beat-F.flick<.6;
   F.copies.forEach((c,i)=>{if(c.gone)return;const real=i===F.real,ph=real?bp:(bp+.5)%1;
     drawCab(c.x+(real?Math.round(hk*3)*(Math.floor(now/30)%2?1:-1):0),c.y,{mood:dead&&real?'dead':real&&hurt?'hurt':'angry',jaw:fbJaw(c.jawB||-9),lit:ph<.22,ph2:1,heart:ph<.25,label:'FINAL BOSS',flick:(real&&hurt&&Math.floor(now/50)%2)||Math.random()<.08,alpha:fl?(Math.floor(beat*16)%2?.2:.9):1,glitch:fl?.9:.18})})}
-/* ---------- THE SURGE (Liquid Velocity) ----------
+/* ---------- THE LEVIATHAN (Liquid Velocity) ----------
    An abyssal anglerfish rising out of black water, with a glowing lure. It surges forward on the kicks (1 and 3) and pulls back on the snares.
    Wave walls: rows of droplets sweep down with one gap; walls come every bar, so you dodge to the rhythm.
    Big droplets fall from its mouth and split in two each time you shoot them.
    At half health THE DROP hits: the water floods down toward you. Every shot carves a channel; let it reach you where you haven't carved and you go under. */
 let sg=null,sgCv=null,sgC=null;const sgCache={};
 const SGP={o:'#05030e',a:'#1e1646',A:'#3c2c80',z:'#120c2c',n:'#241a58',N:'#5a4ab0',e:'#f2ffb0',k:'#05030e',m:'#0a0414',g:'#6a1448',G:'#9a2060',J:'#4a3a8a',w:'#f4f1ff',W:'#b8b0d8',c:'#5cf0ff'};
-/* THE SURGE is an abyssal anglerfish rising out of black water: a huge head, a jaw full of needle teeth, beady eyes, ragged fins, and a glowing lure */
+/* THE LEVIATHAN is an abyssal anglerfish rising out of black water: a huge head, a jaw full of needle teeth, beady eyes, ragged fins, and a glowing lure */
 function sgSprite(mood,t,jaw,fin){const key=mood+t+'|'+jaw+'|'+fin;if(sgCache[key])return sgCache[key];
   const W=72,H=48,G=bhGrid(W,H),j=jaw|0,f=fin||0;
   // ragged pectoral fins, raised when it slaps the water
@@ -2079,7 +2079,7 @@ function sgBlit(G,X,Y,alpha){if(!sgCv){sgCv=document.createElement('canvas');sgC
   sgC.clearRect(0,0,72,48);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;sgC.fillStyle=SGP[k]||k;sgC.fillRect(x,y,1,1)}
   cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=alpha==null?1:alpha;cx.drawImage(sgCv,X,Y,144,96);cx.restore()}
 function spawnSurge(b){sg={x:120,y:-80,hp:44,max:44,b0:b,ph:1,hitT:0,dying:0,calm:false,drops:[],flood:null,jawB:-9,nextFlood:0};eb=[];
-  pop('THE SURGE',120,150,'#5cc8ff');sfx(x=>{noise(x,400,.6,.5);[40,47,52].forEach((n,i)=>tone(x+.2+i*.12,n,'sawtooth',.06,.25,900))});rumble(.6,.4,500)}
+  pop('THE LEVIATHAN',120,150,'#5cc8ff');sfx(x=>{noise(x,400,.6,.5);[40,47,52].forEach((n,i)=>tone(x+.2+i*.12,n,'sawtooth',.06,.25,900))});rumble(.6,.4,500)}
 const sgBot=()=>sg.y+58;   // the waterline it rises out of
 const sgLure=()=>[sg.x+26+Math.sin(beat*Math.PI)*6,sg.y-22+Math.abs(Math.cos(beat*Math.PI))*2+(sg.flood&&!sg.flood.recede?16:0)];
 function sgWall(gapX,sp){const g=44;for(let x=6;x<240;x+=11){if(Math.abs(x-gapX)<g/2)continue;eb.push({boss:1,drip:1,x,y:sgBot()+4,vx:0,vy:sp})}
@@ -2844,7 +2844,7 @@ let deathCause='shot',deathBoss='';
 function die(hi,cause){frozen=null;if(godMode){burst(px,py,'#ff5a4e',8);pop('HIT!',px,py-14,'#ff5a4e');inv=.6;return}if(tut){burst(px,py,'#ff5a4e',14);pop('HIT!',px,py-14,'#ff5a4e');inv=1.4;sfx(t=>noise(t,500,.3,.25));return}if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
     rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
-  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':teater?'TAPE EATER':trio?'TAPE TRIO':dev?'THE DEV':ms?'THE MOTHERSHIP':rival?'THE RIVAL':maestro?'BIG HEAD':fb?'THE FINAL BOSS':sg?'THE SURGE':dancer?'THE DANCER':guitarist?'THE GUITARIST':'';
+  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':teater?'TAPE EATER':trio?'TAPE TRIO':dev?'THE DEV':ms?'THE MOTHERSHIP':rival?'THE RIVAL':maestro?'BIG HEAD':fb?'THE FINAL BOSS':sg?'THE LEVIATHAN':dancer?'THE DANCER':guitarist?'THE GUITARIST':'';
   lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
   combo=0;eb=[];dead=1;inv=2.6;if(dancer&&!dancer.dying)dnTaunt('kiss');
   if(lives<=0){finalDeath(cause==='captured');return}
