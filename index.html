@@ -1365,8 +1365,7 @@ function teBeat(b){const E=teater;if(!E||E.dying||b<E.b0+4)return;const r=b-E.b0
   if(b%2===0){E.T=Math.min(1,E.T+(P2?.07:.05));E.lastChomp=b;sfx(x=>{noise(x,700,.12,.1);tone(x,36,'square',.06,.06,900)});
     if(E.T>=1){E.jam={b0:b};pop('TAPE JAMMED!',120,180,'#ff5a4e');bossLaugh();if(!E.calm){const n=10;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.PI/n;eb.push({boss:1,tooth:1,x:E.x,y:E.y+8,vx:Math.cos(a)*70,vy:Math.abs(Math.sin(a))*70+20})}}rumble(.6,.4,300);return}}
   if(E.calm)return;
-  // tape loops wriggle down every bar; teeth every two bars (every bar in fast forward)
-  if(r%4===3){const k=P2?2:1;for(let i=0;i<k;i++)eb.push({boss:1,tl:1,x:E.x+(k>1?(i?14:-14):0),y:E.y+12,vx:(k>1?(i?20:-20):0),vy:58+dlv()*3,a:(Math.random()<.5?-1:1)*70,ph:0,f:5});sfx(x=>{noise(x,400,.1,.2);tone(x,44,'triangle',.06,.15,800)})}
+  // teeth every two bars (every bar in fast forward)
   if(r%(P2?4:8)===(P2?1:6))teSpitTeeth(3,.24,82+dlv()*4)}
 function teHit(dmg,x,y,perfect){const E=teater,t0=Math.ceil(8*E.hp/E.max);E.hp-=dmg;if(Math.max(0,Math.ceil(8*E.hp/E.max))<t0)E.chips=(E.chips||[]).concat({x:E.x-18+(t0-1)*5+2,y:E.y+4,vx:(Math.random()-.5)*60,vy:-90,r:0});E.flash=.1;E.hitT=performance.now();E.T=Math.max(0,E.T-(perfect?.08:.05));
   burst(x,y,'#c98a52',6);burst(x,y,'#ffffff',3);pop('-'+dmg,E.x+(Math.random()-.5)*20,E.y+18,perfect?'#ffd23f':'#e0b080');
