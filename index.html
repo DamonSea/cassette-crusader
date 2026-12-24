@@ -2155,27 +2155,35 @@ const DN_POSE={
   bow:{N:[25,22],P:[20,32],Le:[28,28],Lh:[24,34],Re:[33,22],Rh:[37,16],Lk:[17,41],Lf:[16,50],Rk:[23,41],Rf:[24,50]}};
 function dnLerp(A,B,t){const o={};for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*t,A[k][1]+(B[k][1]-A[k][1])*t];return o}
 /* draw the figure from its joints: back arm, legs, body, head, front arm */
-function dnFigure(J,back,mood){const G=bhGrid(40,52),n=J.N,p=J.P;
-  const arm=(e,h,side)=>{const sh=[n[0]+side*5,n[1]+2];G.cap([sh,e],4,(x,y,u)=>u*side>.3?'J':'j');G.cap([e,h],3.4,(x,y,u)=>u*side>.3?'J':'j');G.ell(h[0],h[1],2,2,(x,y,u,v)=>v>.3?'W':'w');G.set(e[0],e[1],'s')};
-  const leg=(k,f,side)=>{const hp=[p[0]+side*3,p[1]];G.cap([hp,k],4.6,(x,y,u)=>u*side>.3?'J':'j');
+function dnFigure(J0,back,mood,th){const G=bhGrid(40,52);
+  // th = facing angle for turning (0 = facing you). Joints swing round the body's vertical axis.
+  const c=th==null?1:Math.cos(th),sn=th==null?0:Math.sin(th);if(th!=null)back=c<-.25;
+  const J={};for(const k in J0)J[k]=[20+(J0[k][0]-20)*(th==null?1:c),J0[k][1]];
+  const n=J.N,p=J.P,tw=th==null?1:Math.max(.5,Math.abs(c));
+  const arm=(e,h,side)=>{const sh=[n[0]+side*5*tw*Math.sign(c||1),n[1]+2];G.cap([sh,e],4,(x,y,u)=>u*side>.3?'J':'j');G.cap([e,h],3.4,(x,y,u)=>u*side>.3?'J':'j');G.ell(h[0],h[1],2,2,(x,y,u,v)=>v>.3?'W':'w');G.set(e[0],e[1],'s')};
+  const leg=(k,f,side)=>{const hp=[p[0]+side*3*tw,p[1]];G.cap([hp,k],4.6,(x,y,u)=>u*side>.3?'J':'j');
     for(let i=0;i<4;i++){const t0=i/4,t1=(i+1)/4;G.cap([[k[0]+(f[0]-k[0])*t0,k[1]+(f[1]-k[1])*t0],[k[0]+(f[0]-k[0])*t1,k[1]+(f[1]-k[1])*t1]],4+i*.55,(x,y,u)=>u*side>.3?'J':'j')}
     G.rr(Math.round(f[0])-3,Math.round(f[1])-1,6,3,1,0,(x,y)=>y>=Math.round(f[1])+1?'G':'g')};
-  arm(J.Le,J.Lh,-1);leg(J.Lk,J.Lf,-1);leg(J.Rk,J.Rf,1);
+  // the arm turned away from you is drawn first, behind the body
+  const rightFront=th==null?true:sn<=0;
+  if(rightFront)arm(J.Le,J.Lh,-1);else arm(J.Re,J.Rh,1);
+  leg(J.Lk,J.Lf,-1);leg(J.Rk,J.Rf,1);
   // torso with the big collar, deep V and gold belt
-  G.poly([[n[0]-6,n[1]+1],[n[0]+6,n[1]+1],[p[0]+5,p[1]],[p[0]-5,p[1]]],(x,y)=>x>n[0]+3?'J':'j');
-  if(!back){G.poly([[n[0]-2,n[1]+1],[n[0]+2,n[1]+1],[n[0]+(p[0]-n[0])*.45,n[1]+(p[1]-n[1])*.45]],'h');
-    G.poly([[n[0]-6,n[1]],[n[0]-1,n[1]+1],[n[0]-4,n[1]+6]],'w');G.poly([[n[0]+6,n[1]],[n[0]+1,n[1]+1],[n[0]+4,n[1]+6]],'w')}
-  G.rr(Math.round(p[0])-5,Math.round(p[1])-2,11,2,0,0,'g');G.set(Math.round(p[0]),Math.round(p[1])-2,'w');
-  // sequins
-  for(let i=0;i<6;i++){const t=(i*.37+.1)%1;G.set(n[0]+(p[0]-n[0])*t+((i*5)%9)-4,n[1]+3+(p[1]-n[1]-4)*t,'s')}
-  // helmet with a mirrored visor
+  const w6=6*tw,w5=5*tw;G.poly([[n[0]-w6,n[1]+1],[n[0]+w6,n[1]+1],[p[0]+w5,p[1]],[p[0]-w5,p[1]]],(x,y)=>x>n[0]+3*tw?'J':'j');
+  if(!back&&c>.3){const o=-sn*2.5;G.poly([[n[0]-2+o,n[1]+1],[n[0]+2+o,n[1]+1],[n[0]+o+(p[0]-n[0])*.45,n[1]+(p[1]-n[1])*.45]],'h');
+    G.poly([[n[0]-w6+o,n[1]],[n[0]-1+o,n[1]+1],[n[0]-4*tw+o,n[1]+6]],'w');G.poly([[n[0]+w6+o,n[1]],[n[0]+1+o,n[1]+1],[n[0]+4*tw+o,n[1]+6]],'w')}
+  else if(!back){G.poly([[n[0]-2,n[1]],[n[0]+2,n[1]],[n[0]-sn*3,n[1]+5]],'w')}
+  G.rr(Math.round(p[0]-w5),Math.round(p[1])-2,Math.round(w5*2)+1,2,0,0,'g');if(!back)G.set(Math.round(p[0]-sn*3),Math.round(p[1])-2,'w');
+  for(let i=0;i<6;i++){const t=(i*.37+.1)%1;G.set(n[0]+(p[0]-n[0])*t+(((i*5)%9)-4)*tw,n[1]+3+(p[1]-n[1]-4)*t,'s')}
+  // helmet: the visor slides round it as he turns, and disappears when his back is to you
   const hx=n[0],hy=n[1]-6;G.ell(hx,hy,5.6,6,(x,y,u,v)=>u>.45?'C':'c');
-  if(!back){G.rr(Math.round(hx)-5,Math.round(hy)-2,11,5,2,2,(x,y)=>(x-y+20)%7<2?'V':(x-y+20)%7<3?'p':'v');
-    if(mood==='hurt'){G.line([[hx-4,hy],[hx-1,hy+1]],'w');G.line([[hx+4,hy],[hx+1,hy+1]],'w')}
-    else if(mood==='dead'){G.line([[hx-4,hy-1],[hx-2,hy+1]],'w');G.line([[hx-2,hy-1],[hx-4,hy+1]],'w');G.line([[hx+2,hy-1],[hx+4,hy+1]],'w');G.line([[hx+4,hy-1],[hx+2,hy+1]],'w')}}
-  else G.rr(Math.round(hx)-4,Math.round(hy)-3,9,2,1,1,'C');
-  G.set(hx-2,hy-4,'w');
-  arm(J.Re,J.Rh,1);
+  if(!back){const vw=Math.max(3,Math.round(11*Math.max(.35,c))),vx=Math.round(hx-sn*3.2-vw/2+.5);
+    G.rr(vx,Math.round(hy)-2,vw,5,Math.min(2,vw>>1),Math.min(2,vw>>1),(x,y)=>(x-y+20)%7<2?'V':(x-y+20)%7<3?'p':'v');
+    if(c>.7){if(mood==='hurt'){G.line([[hx-4,hy],[hx-1,hy+1]],'w');G.line([[hx+4,hy],[hx+1,hy+1]],'w')}
+      else if(mood==='dead'){G.line([[hx-4,hy-1],[hx-2,hy+1]],'w');G.line([[hx-2,hy-1],[hx-4,hy+1]],'w');G.line([[hx+2,hy-1],[hx+4,hy+1]],'w');G.line([[hx+4,hy-1],[hx+2,hy+1]],'w')}}}
+  else{G.rr(Math.round(hx)-4,Math.round(hy)-3,9,2,1,1,'C');G.rr(Math.round(hx)-1,Math.round(hy)-1,3,6,1,1,'C')}
+  G.set(hx-2+sn*2,hy-4,'w');
+  if(rightFront)arm(J.Re,J.Rh,1);else arm(J.Le,J.Lh,-1);
   G.outline('o');return G}
 function dnBlit(G,X,Y,flip){if(!dnCv){dnCv=document.createElement('canvas');dnCv.width=40;dnCv.height=52;dnC=dnCv.getContext('2d')}
   dnC.clearRect(0,0,40,52);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;dnC.fillStyle=DNP[k]||k;dnC.fillRect(x,y,1,1)}
@@ -2245,9 +2253,9 @@ function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,b
   const t=Math.min(1,(beat-D.poseB)/.25),e=t*t*(3-2*t);let J=dnLerp(DN_POSE[D.prev]||DN_POSE.idle,DN_POSE[D.pose]||DN_POSE.idle,e);
   if(D.pose==='point'&&D.aim){const a=D.aim.a,sd=Math.cos(a)<0?-1:1,sx=J.N[0]+5*sd,sy=J.N[1]+2,E=[sx+Math.cos(a)*6,sy+Math.sin(a)*6],Hh=[sx+Math.cos(a)*12,sy+Math.sin(a)*12];
     if(sd>0){J.Re=E;J.Rh=Hh;J.Le=[13,22];J.Lh=[16,29]}else{J.Le=E;J.Lh=Hh;J.Re=[27,22];J.Rh=[24,29]}}
-  let flip=false,back=false;if(D.pose==='spin'&&beat-D.poseB<1.2){const q=Math.floor((beat-D.poseB)*8)%4;flip=q>=2;back=q===1||q===3}
+  let flip=false,back=false,th=null;if(D.pose==='spin'&&beat-D.poseB<1.2){th=Math.round((beat-D.poseB)/.6*8)/8*Math.PI*2}
   const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):0;
-  dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok'),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
+  dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok',th),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
   if(D.confetti)for(const q of D.confetti){cx.fillStyle=q.c;const fl=Math.abs(Math.cos(q.ph));cx.fillRect(Math.round(q.x),Math.round(q.y),Math.max(1,Math.round(q.w*fl)),q.w)}
   // aim telegraph
   if(D.aim&&!D.calm){const A=D.aim;cx.fillStyle=Math.floor(beat*8)%2?'#ff7ad0':'#ffffff';for(let i=1;i<26;i++){cx.fillRect(Math.round(A.x+Math.cos(A.a)*i*9),Math.round(A.y+Math.sin(A.a)*i*9),1,1)}}}
