@@ -709,8 +709,9 @@ function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)retu
   P.innerHTML=`
   <section><h3>Boss</h3><div class="pick">${B('bs-1','‹')}<select id="bl-boss" style="flex:1;min-width:140px"><option value="none">None</option><option value="skull0">Skull Ship</option><option value="skull1">Skull King</option><option value="skull2">Demon Skull</option><option value="skull3">Ghost Skull</option><option value="queen">Hive Queen</option><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option><option value="virus">The Virus</option><option value="blackout">The Blackout</option></select>${B('bs1','›')}</div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section id="bl-looksec"><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
-  <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
+  <section><h3>Actions</h3><div class="row" id="bl-acts"></div><p class="note">Fire any of the boss's moves right now.</p></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
+  document.getElementById('bl-acts').addEventListener('click',e=>{const b=e.target.closest('button[data-bact]');if(!b)return;e.stopPropagation();const f=bossActs()[+b.dataset.bact];if(f&&typeof f[1]==='function'&&state==='play'){try{f[1]()}catch(x){console.warn(x)}}b.blur()});
   const BS=document.getElementById('bl-boss');BS.value=labBoss;BS.addEventListener('change',()=>{labBoss=BS.value;BS.blur();{const L=document.getElementById('bl-looksec');if(L)L.hidden=labBoss!=='te'}if(state==='play'){boss=null;queen=null;en=[];eb=[];chal=null;stageB=Math.ceil(beat);labSpawnBoss(Math.ceil(beat))}});
   const LK=document.getElementById('bl-look');LK.addEventListener('change',()=>{teLook=LK.value;LK.blur()});
   P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.act,play=state==='play',E=teater&&!teater.dying?teater:null,R=trio&&!trio.dying?trio:null,TB=E||R,DV=dev&&!dev.dying?dev:null;
@@ -752,7 +753,7 @@ function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)retu
     else if(a==='god')godMode=!godMode;
     b.blur();bossRead()});
   setInterval(bossRead,200);bossRead()}
-function bossRead(){const P=document.getElementById('lab-boss');if(!P||!P.dataset.built||!BOSS_LAB)return;{const L=document.getElementById('bl-looksec');if(L)L.hidden=labBoss!=='te'}const on=(a,v)=>{const b=P.querySelector(`[data-act="${a}"]`);if(b)b.setAttribute('aria-pressed',v?'true':'false')};
+function bossRead(){const P=document.getElementById('lab-boss');if(!P||!P.dataset.built||!BOSS_LAB)return;renderBossActs();{const L=document.getElementById('bl-looksec');if(L)L.hidden=labBoss!=='te'}const on=(a,v)=>{const b=P.querySelector(`[data-act="${a}"]`);if(b)b.setAttribute('aria-pressed',v?'true':'false')};
   on('auto',bossAuto);on('calm',teCalm);on('god',godMode);const R=document.getElementById('bl-read');if(!R)return;const E=teater;
   if(boss){const S=boss;R.textContent=S.dying?'Skull down':`${S.kind.name||S.kind[0]} · Health ${Math.max(0,S.hp)}/${S.max}${S.prisoner?' · has your ship':''}`;return}
   if(queen){const Q=queen;R.textContent=Q.dying?'Queen down':`Hive Queen · Health ${Math.max(0,Q.hp)}/${Q.ph===2?Q.max2:Q.max} · ${Q.ph===2?'Phase 2 (sac burst)':'Phase 1'}`;return}
@@ -1067,6 +1068,39 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
 let labSkull=false;
+/* Lab: every boss's moves as buttons. 'act:x' reuses an existing panel button; otherwise a function that fires the move now */
+function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,flag)=>{const a0=Math.atan2(py-y,px-x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spr;eb.push(Object.assign({boss:1,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp},flag||{}))}};
+  if(k.startsWith('skull'))return boss&&!boss.dying?[['Spread shot',()=>bspread(3)],['Fan',()=>bfan(7)],['Tractor beam',()=>{const B=boss,b=nb();B.tx=Math.max(30,Math.min(210,px));B.warnAt=b;B.beamFrom=b+2;B.beamTo=b+8}],
+    ['Sweep',()=>{const B=boss,b=nb(),left=px>120;B.sweep={b0:b,from:b+2,to:b+6,x0:left?14:226,x1:left?226:14}}],['Kill it','act:kill']]:[];
+  const L={
+    queen:()=>queen&&!queen.dying&&[['Lay eggs',()=>{const Q=queen,b=nb();for(let i=0;i<3;i++){const tx=Math.max(24,Math.min(216,Q.x+(i-1)*46));Q.eggs.push({x:Q.x,y:Q.y+24,tx,ty:118+Math.random()*34,b0:b,hp:1})}}],['Shoot',()=>aim(queen.x,queen.y-4,3,.25,82)],
+      ['Burst the sac','act:p2'],['Charge',()=>{const Q=queen;if(Q.ph===1)hiveBreak();Q.p2b=Math.min(Q.p2b,nb());Q.chg={b0:nb(),lane:Math.max(20,Math.min(220,px))}}],['Kill it','act:kill']],
+    te:()=>teater&&!teater.dying&&[['Spit teeth',()=>teSpitTeeth(3,.24,86)],['Jam the tape','act:jam'],['More tangle','act:tg+'],['Less tangle','act:tg-'],['Fast forward','act:p2'],['Kill it','act:kill']],
+    trio:()=>trio&&!trio.dying&&[['Boombox wave',()=>{const M=trioLive().find(m=>m.look==='boombox');if(M)for(let i=0;i<11;i++){const a=Math.PI*(.18+.64*i/10);eb.push({boss:1,wave:1,x:M.x,y:M.y+4,vx:Math.cos(a)*58,vy:Math.sin(a)*58})}}],
+      ['Cassette spit',()=>{const M=trioLive().find(m=>m.look==='cassette');if(M)teSpitFrom(M,3,.24,86)}],['Walkman headphones',()=>{const R=trio,M=trioLive().find(m=>m.look==='walkman');if(M&&!R.phones)R.phones={b0:Math.floor(beat),sx:M.x,sy:M.y-6,tx:Math.max(20,Math.min(220,px)),M}}],
+      ['Jam the tape','act:jam'],['More tangle','act:tg+'],['Less tangle','act:tg-'],['Fast forward','act:p2'],['Kill it','act:kill']],
+    dev:()=>dev&&!dev.dying&&[['Run a command',()=>devCmd(nb())],['Fire burst',()=>devFire(5,.22,84)],['Open dev panel','act:p2'],['Kill it','act:kill']],
+    ms:()=>ms&&!ms.dying&&[['Call a pattern',()=>{const M=ms;M.seq=msMakeSeq();M.mode='call';M.cb=nb();M.prog=0}],['Side cannons',()=>{const M=ms;for(const s of[-1,1])aim(M.x+s*56,M.y+6,1,0,80)}],['Send escorts',()=>msEscorts()],['Overdrive','act:p2'],['Kill it','act:kill']],
+    rival:()=>rival&&!rival.dying&&[['Fire',()=>{for(const a of[-.22,0,.22])eb.push({boss:1,rv:1,x:rival.x,y:rival.y+10,vx:Math.sin(a)*170,vy:Math.cos(a)*170})}],['Boost at you',()=>{rival.boost={b0:nb(),lane:Math.max(16,Math.min(224,px))}}],['Catch up (phase 2)','act:p2'],['Kill it','act:kill']],
+    maestro:()=>maestro&&!maestro.dying&&(()=>{const go=kk=>{const up=mtUp().filter(h=>!h.act);if(!up.length)return;if(kk==='clap'){if(up.length===2)for(const h of up)h.act={k:'clap',b0:nb()}}else{const h=up.reduce((a,c)=>Math.abs(c.x-px)<Math.abs(a.x-px)?c:a);h.act={k:kk,b0:nb(),lane:px}}};
+      return[['Slam',()=>go('slam')],['Clap',()=>go('clap')],['Point',()=>go('point')],['Fortissimo','act:p2'],['Kill it','act:kill']]})(),
+    fb:()=>fb&&!fb.dying&&[['Coin spread',()=>{const F=fb;F.jawB=beat;if(F.ph===1)fbFire(F.x,F.y+12,3,.28,80);else F.copies.forEach(c=>{if(!c.gone)fbFire(c.x,c.y+12,1,0,90)})}],
+      ['Coin ring',()=>{const F=fb;F.jawB=beat;for(let i=0;i<8;i++){const a=i/8*Math.PI*2;eb.push({boss:1,fire8:1,x:F.x,y:F.y+12,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}}],
+      ['Shuffle copies',()=>{if(fb.ph===2)fb.shuffleB=nb()}],['Continue countdown','act:p2'],['Kill it','act:kill']],
+    sg:()=>sg&&!sg.dying&&[['Wave wall',()=>{sg.finB=beat;sgWall([40,90,150,200][Math.floor(Math.random()*4)],66)}],['Drop an orb',()=>{const[lx,ly]=sgLure();sgDrop(lx,ly+6,3,(px-lx)*.15,42)}],['THE DROP',()=>{if(sg.ph===1){sg.hp=Math.min(sg.hp,Math.floor(sg.max/2));sgPhase2()}if(!sg.flood)sgFlood(nb())}],['Kill it','act:kill']],
+    dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
+      ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
+    guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
+    virus:()=>virus&&!virus.dying&&[['Spread infection',()=>{const V=virus;V.level=Math.min(3,V.level+1);pop('INFECTION SPREADING',120,180,'#ff3a4a')}],
+      ['System crash',()=>{const V=virus,b=nb();V.crash={b0:b+1,clean:b+1+Math.floor(Math.random()*4)};for(let n=b+1;n<b+5;n++)if(n<=V.decided)V.marks[n]=vPattern(n);pop('SYSTEM CRASH!',120,180,'#ff3a4a')}],
+      ['Cleanse',()=>{const V=virus;V.level=Math.max(1,V.level-1);for(let n=Math.floor(beat)+1;n<=V.decided;n++)V.marks[n]=false;V.cleanT=performance.now();pop('CLEANSED',120,300,'#4dff6a')}],
+      ['Jam my gun',()=>vrJam()],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Kill it','act:kill']],
+    blackout:()=>blackout&&!blackout.dying&&[['Steal the beat line',()=>{const K=blackout;if(K.fx)bkEnd(false);K.kind='line';bkStart(nb()-1)}],['Steal the music',()=>{const K=blackout;if(K.fx)bkEnd(false);K.kind='music';bkStart(nb()-1)}],
+      ['Fire wisps',()=>{const K=blackout,a0=Math.atan2(py-K.y,px-K.x);for(let i=0;i<5;i++){const a=a0+(i-2)*.35;bkWisp(K.x,K.y+20,Math.cos(a)*64,Math.sin(a)*64)}}],['Wisp ring',()=>{const K=blackout;for(let i=0;i<8;i++){const a=i/8*Math.PI*2;bkWisp(K.x,K.y+10,Math.cos(a)*40,Math.sin(a)*40)}}],['Kill it','act:kill']]};
+  return (L[k]&&L[k]())||[]}
+let bossActsKey='';
+function renderBossActs(){const W=document.getElementById('bl-acts');if(!W)return;const A=bossActs(),key=labBoss+'|'+A.map(a=>a[0]).join(',');if(key===bossActsKey)return;bossActsKey=key;
+  W.innerHTML=A.length?A.map((a,i)=>typeof a[1]==='string'?`<button class="act" data-act="${a[1].slice(4)}">${a[0]}</button>`:`<button class="act" data-bact="${i}">${a[0]}</button>`).join(''):`<p class="note" style="margin:0">${labBoss==='none'?'Pick a boss to see its moves.':'Start a run to use its moves.'}</p>`}
 function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;teater=null;try{teWire(false)}catch(e){}trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;guitarist=null;virus=null;bkRestore();blackout=null;if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='blackout'){spawnBlackout(b);if(teCalm)blackout.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='rival'){spawnRival(b);if(teCalm)rival.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
 function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&!dancer&&!guitarist&&!virus&&!blackout&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
@@ -2292,17 +2326,19 @@ function dnHand(){const D=dancer;const J=DN_POSE.point;return [D.x+(J.Rh[0]-20)*
 function dancerBeat(b){const D=dancer;if(!D||D.dying||b<D.b0+4)return;if(D.taunt&&performance.now()-D.taunt.t0<(D.taunt.kind==='laugh'?1300:2100))return;
   if(D.off){dnOffBeat(b);return}
   if(D.ph===2&&b>=D.nextOff&&(b-D.b0)%2===0){dnStartOff(b);return}
+  if(D.fm){if(b===D.fm.b){dnBegin(D.fm.m,b);return}if(b>D.fm.b){const m=D.fm.m;D.fm=null;if(!D.calm)dnAttack(m,b);else if(m==='spin'||m==='splits')dnSetPose('idle');return}}
   const r=b-D.b0-4,step=r%2;
-  if(step===0){D.mi=D.mi||0;if(D.mi>=DN_ROUTINES[D.routine].length){D.mi=0;D.loops++;if(D.loops%3===0){D.routine=(D.routine+1)%DN_ROUTINES.length;pop('NEW ROUTINE',120,150,'#ff7ad0')}}const m=DN_ROUTINES[D.routine][D.mi++];D.move=m;D.moveB=b;
+  if(step===0){D.mi=D.mi||0;if(D.mi>=DN_ROUTINES[D.routine].length){D.mi=0;D.loops++;if(D.loops%3===0){D.routine=(D.routine+1)%DN_ROUTINES.length;pop('NEW ROUTINE',120,150,'#ff7ad0')}}dnBegin(DN_ROUTINES[D.routine][D.mi++],b);return}
+  if(D.calm){if(D.move==='spin'||D.move==='splits')dnSetPose('idle');return}
+  dnAttack(D.move,b)}
+function dnBegin(m,b){const D=dancer;D.move=m;D.moveB=b;
     dnSetPose(m);pop(m.toUpperCase()+'!',D.x,D.y+26,'#ff7ad0');
     if(m==='point'){const a0=Math.atan2(py-(D.y-72),px-D.x),sd=Math.cos(a0)<0?-1:1,sx=D.x+10*sd,sy=D.y-70,a=Math.atan2(py-sy,px-sx);D.aim={x:sx+Math.cos(a)*24,y:sy+Math.sin(a)*24,a,b}}
     if(m==='moonwalk'){const dir=D.x<120?1:-1;D.mwDir=dir;D.tx=Math.max(50,Math.min(190,D.x+dir*76));D.mwStep=-1;sfx(x=>{tone(x,55,'square',.05,.08,1500);tone(x+.09,58,'square',.05,.08,1500)})}
     if(m==='slide'){const opts=[56,88,120,152,184].filter(x=>Math.abs(x-D.x)>30);D.tx=opts[Math.floor(Math.random()*opts.length)]}
     if(D.calm)return;
-    if(m==='slide')sfx(x=>noise(x,2500,.3,.12));
-    return}
-  if(D.calm){if(D.move==='spin'||D.move==='splits')dnSetPose('idle');return}
-  const m=D.move,sp=(D.ph===2?92:80)+dlv()*3;
+    if(m==='slide')sfx(x=>noise(x,2500,.3,.12))}
+function dnAttack(m,b){const D=dancer,sp=(D.ph===2?92:80)+dlv()*3;
   if(m==='point'&&D.aim){const A=D.aim;for(let i=0;i<5;i++)dnSpark(A.x+Math.cos(A.a)*i*9,A.y+Math.sin(A.a)*i*9,Math.cos(A.a)*150,Math.sin(A.a)*150);D.aim=null;sfx(x=>{tone(x,84,'square',.06,.05,6000);tone(x+.04,91,'square',.05,.12,6000)})}
   if(m==='spin'){const n=D.ph===2?12:10;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+b*.3;dnSpark(D.x,D.y-60,Math.cos(a)*sp*.75,Math.sin(a)*sp*.75)}sfx(x=>{for(let k=0;k<4;k++)tone(x+k*.04,76+k*3,'triangle',.05,.06,6000)})}
   if(m==='splits'){for(const s of[-1,1])for(let i=0;i<4;i++){const a=Math.PI/2+s*(.5+i*.12);dnSpark(D.x+s*10,D.y-10,Math.cos(a)*sp,Math.sin(a)*sp)}rumble(.3,.2,120);sfx(x=>{noise(x,600,.15,.3);tone(x,40,'square',.06,.12,800)})}
@@ -2450,6 +2486,12 @@ function guitaristBeat(b){const Q=guitarist;if(!Q||Q.dying||b<Q.b0+4)return;cons
     if(pos===0){gtStrum(1,'power');Q.powerB=beat;pop('POWER CHORD!',Q.x,GT_FLOOR+18,'#ffd23f');rumble(.5,.4,200);const n=Q.ph===2?16:14;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;gtNote(Q.x,sy-10,Math.cos(a)*sp*.7,Math.sin(a)*sp*.7)}
       Q.amps.forEach((a,i)=>{if(a.hp>0)for(let k=-1;k<=1;k++)gtNote(GT_AMPS[i]+k*8,GT_FLOOR-14,k*18,sp)})}
     if(pos===2){gtStrum(1,'bend');Q.bendB=beat;pop('BEND',Q.x,GT_FLOOR+18,'#ff9f3f');sfx(x=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(220,x);o.frequency.linearRampToValueAtTime(294,x+.35);o.frequency.linearRampToValueAtTime(262,x+.6);g.gain.setValueAtTime(.05,x);g.gain.linearRampToValueAtTime(0,x+.7);o.connect(g);g.connect(master||ac.destination);o.start(x);o.stop(x+.75)})}}}
+function gtDo(kind){const Q=guitarist,b=Math.ceil(beat),[sx,sy]=gtStr(),sp=(Q.ph===2?90:78)+dlv()*3;
+  if(kind==='down'){gtStrum(1,'down');pop('DOWNSTROKE',Q.x,GT_FLOOR+18,'#7dff4a');for(let i=0;i<6;i++){const a=Math.PI/2+(i-2.5)*.2;gtNote(sx,sy,Math.cos(a)*sp,Math.sin(a)*sp)}}
+  if(kind==='up'){gtStrum(-1,'up');pop('UPSTROKE',Q.x,GT_FLOOR+18,'#7dff4a');for(let i=0;i<3;i++)gtNote(sx+(i-1)*6,sy,(i-1)*20,-200);const tx=px;Q.falls.push({b:b+1,xs:[tx-16,tx,tx+16]})}
+  if(kind==='power'){gtStrum(1,'power');Q.powerB=beat;pop('POWER CHORD!',Q.x,GT_FLOOR+18,'#ffd23f');rumble(.5,.4,200);const n=Q.ph===2?16:14;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;gtNote(Q.x,sy-10,Math.cos(a)*sp*.7,Math.sin(a)*sp*.7)}
+    Q.amps.forEach((a,i)=>{if(a.hp>0)for(let k=-1;k<=1;k++)gtNote(GT_AMPS[i]+k*8,GT_FLOOR-14,k*18,sp)})}
+  if(kind==='bend'){gtStrum(1,'bend');Q.bendB=beat;pop('BEND',Q.x,GT_FLOOR+18,'#ff9f3f')}}
 function gtSoloStart(b){const Q=guitarist;Q.solo={b0:b+1,b1:b+17};Q.tx=120;eb=[];pop('GUITAR SOLO!',120,150,'#ffd23f');pop('STAY IN AN OPEN LANE',120,164,'#f4f1ff');sfx(x=>{[52,55,57,59,62,64].forEach((n,i)=>tone(x+i*.05,n+12,'square',.04,.06,4000))})}
 function gtSoloBeat(b){const Q=guitarist,S=Q.solo;if(b<S.b0)return;
   if(b<S.b1){if(Q.calm)return;const k=b-S.b0;for(const half of[0,.5]){const n=k>8?2:1+(Math.random()<.4),used=new Set();while(used.size<Math.min(3,n+1))used.add(Math.floor(Math.random()*5));[...used].slice(0,n+ (k>12?1:0)).forEach(l=>setTimeout(()=>{if(guitarist&&guitarist.solo)gtNote(GT_LANES[l],GT_FLOOR+10,0,170,{gem:l,note:0})},half*60000/bpm))}
