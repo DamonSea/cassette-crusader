@@ -1997,12 +1997,12 @@ function fbOverlay(X,Y,label,flick,alpha){cx.save();cx.globalAlpha=alpha;
 function drawCab(x,y,o){const X=Math.round(x)-32,Y=Math.round(y)-46;fbBlit(fbSprite(o.mood,o.jaw,o.lit,o.ph2,o.heart),X,Y,o.alpha,o.glitch);fbOverlay(X,Y,o.label,o.flick,o.alpha==null?1:o.alpha);return [X,Y]}
 function spawnFB(b){fb={x:120,y:-60,hp:40,max:40,b0:b,ph:1,hitT:0,ting:0,blk:0,dying:0,calm:false,tx:120,cont:null,copies:null,shuffleB:0};eb=[];
   pop('THE FINAL BOSS',120,150,'#ffd23f');sfx(x=>{[45,48,52,57].forEach((n,i)=>tone(x+i*.1,n,'square',.08,.12,2000));tone(x+.45,40,'square',.1,.6,900)});rumble(.5,.3,400)}
-function fbFire(x,y,n,spread,sp){const a0=Math.atan2(py-y,px-x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,fire8:1,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(x0=>tone(x0,52,'square',.06,.08,1800))}
+function fbFire(x,y,n,spread,sp){const a0=Math.atan2(py-y,px-x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,fire8:1,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(x0=>{tone(x0,83,'square',.045,.05,6000);tone(x0+.05,88,'square',.045,.12,6000)})}
 function fbBeat(b){const F=fb;if(!F||F.dying||b<F.b0+4)return;const r=b-F.b0;
   if(F.cont){const n=9-(b-F.cont.b0);if(n>=0){pop(String(n),120,170,'#ffffff');sfx(x=>tone(x,n?60:72,'square',.07,.1,3000))}
     if(n<0){F.cont=null;fbPhase2(b)}return}
   if(F.ph===1){F.tx=Math.max(36,Math.min(204,F.tx+(Math.random()<.5?-1:1)*24));
-    if(F.calm)return;if(b%2===0){F.jawB=b;fbFire(F.x,F.y+12,3,.28,78+dlv()*4)}if(r%8===6){F.jawB=b;for(let i=0;i<8;i++){const a=i/8*Math.PI*2;eb.push({boss:1,fire8:1,x:F.x,y:F.y+12,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}}return}
+    if(F.calm)return;if(b%2===0){F.jawB=b;fbFire(F.x,F.y+12,3,.28,78+dlv()*4)}if(r%8===6){F.jawB=b;sfx(x0=>{for(let k=0;k<3;k++){tone(x0+k*.06,83,'square',.04,.05,6000);tone(x0+k*.06+.03,88,'square',.04,.06,6000)}});for(let i=0;i<8;i++){const a=i/8*Math.PI*2;eb.push({boss:1,fire8:1,x:F.x,y:F.y+12,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}}return}
   // phase 2
   if(b>=F.shuffleB){F.shuffleB=b+16;F.flick=b;const L=[48,120,192].sort(()=>Math.random()-.5);F.copies.forEach((c,i)=>{c.tx=L[i];c.gone=0});F.real=Math.floor(Math.random()*3);sfx(x=>{noise(x,3000,.1,.2);tone(x,80,'square',.04,.05,6000)})}
   if(F.calm)return;F.copies.forEach((c,i)=>{if(!c.gone&&(b+i)%3===0){c.jawB=b;fbFire(c.x,c.y+12,1,0,90+dlv()*4)}})}
@@ -2974,7 +2974,7 @@ function draw(){
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
   for(const b of eb){const X=Math.round(b.x),Y=Math.round(b.y);if(b.tl){cx.strokeStyle='#3a2010';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(X,Y,4,3,b.ph,0,Math.PI*2);cx.stroke();cx.strokeStyle='#c98a52';cx.lineWidth=1;cx.stroke();continue}
-    if(b.fire8){cx.fillStyle='#ff9f3f';cx.fillRect(X-2,Y-2,5,5);cx.fillStyle='#ffd23f';cx.fillRect(X-1,Y-1,3,3);cx.fillStyle='#fff';cx.fillRect(X,Y,1,1);continue}
+    if(b.fire8){const sp=Math.floor(performance.now()/70+b.x*.3)%4,hw=[3,2,1,2][sp];cx.fillStyle='#7a4a00';cx.fillRect(X-hw-1,Y-3,hw*2+3,7);cx.fillRect(X-hw,Y-4,hw*2+1,9);cx.fillStyle='#ffc21a';cx.fillRect(X-hw,Y-3,hw*2+1,7);if(hw>1){cx.fillStyle='#fff3a0';cx.fillRect(X-hw,Y-3,1,3);cx.fillStyle='#c98a00';cx.fillRect(X,Y-1,1,3)}else{cx.fillStyle='#fff3a0';cx.fillRect(X,Y-3,1,2)}continue}
     if(b.note){cx.fillStyle='#ffd23f';cx.fillRect(X-2,Y,3,3);cx.fillRect(X,Y-5,1,5);cx.fillRect(X+1,Y-5,2,1);continue}
     if(b.rv){cx.fillStyle='#ff3a4a';cx.fillRect(X-1,Y-4,3,8);cx.fillStyle='#ffffff';cx.fillRect(X,Y-3,1,6);continue}
     if(b.glyph){txt(b.glyph,X,Y+2,5,b.home?'#ff5a4e':'#4dff6a');continue}
