@@ -2046,45 +2046,42 @@ function drawFB(){const F=fb,now=performance.now(),hk=Math.max(0,1-(now-F.hitT)/
   F.copies.forEach((c,i)=>{if(c.gone)return;const real=i===F.real,ph=real?bp:(bp+.5)%1;
     drawCab(c.x+(real?Math.round(hk*3)*(Math.floor(now/30)%2?1:-1):0),c.y,{mood:dead&&real?'dead':real&&hurt?'hurt':'angry',jaw:fbJaw(c.jawB||-9),lit:ph<.22,ph2:1,heart:ph<.25,label:'FINAL BOSS',flick:(real&&hurt&&Math.floor(now/50)%2)||Math.random()<.08,alpha:fl?(Math.floor(beat*16)%2?.2:.9):1,glitch:fl?.9:.18})})}
 /* ---------- THE SURGE (Liquid Velocity) ----------
-   A living tidal wave of liquid neon with a face in the curl. It surges forward on the kicks (1 and 3) and pulls back on the snares.
+   An abyssal anglerfish rising out of black water, with a glowing lure. It surges forward on the kicks (1 and 3) and pulls back on the snares.
    Wave walls: rows of droplets sweep down with one gap; walls come every bar, so you dodge to the rhythm.
    Big droplets fall from its mouth and split in two each time you shoot them.
    At half health THE DROP hits: the water floods down toward you. Every shot carves a channel; let it reach you where you haven't carved and you go under. */
 let sg=null,sgCv=null,sgC=null;const sgCache={};
-const SGP={o:'#030b1e',d:'#0a1f5c',b:'#1450b8',l:'#2b8cf0',L:'#5cc8ff',f:'#e8fbff',F:'#9ff0ff',m:'#04102e',M:'#0b2a66',w:'#ffffff',k:'#04102e',p:'#c070ff',P:'#7a3ad8',r:'#ff4a78'};
-function sgSprite(mood,t,jaw){const key=mood+t+'|'+jaw;if(sgCache[key])return sgCache[key];
-  const W=72,H=40,G=bhGrid(W,H),ph=t/8*Math.PI*2;
-  // the swell along the bottom, rolling
-  const surf=x=>Math.round(31+1.4*Math.sin(x*.3+ph));
-  for(let x=0;x<W;x++){const s0=surf(x);for(let y=s0;y<H;y++){const d=y-s0;G.set(x,y,d<2?'L':d<4?'l':d<6?'b':'d')}}
-  // the mouth: the hollow under the curl
-  const mx=43,my=20,mr=8+jaw*.7;G.ell(mx,my,10.5,mr,(x,y,u,v)=>v>.5?'M':'m');
-  // the curl: one thick stroke that rises from the bottom left, arcs over the top and hooks down
-  const P=[[4,40,20],[9,29,18],[15,18,16],[24,9,14],[35,4,12],[46,4,10],[55,9,8],[59,16,6],[58,22,4.5]];
-  for(let i=0;i<P.length-1;i++){const [x0,y0,w0]=P[i],[x1,y1,w1]=P[i+1];for(let k=0;k<4;k++){const t0=k/4,t1=(k+1)/4;
-    G.cap([[x0+(x1-x0)*t0,y0+(y1-y0)*t0],[x0+(x1-x0)*t1,y0+(y1-y0)*t1]],w0+(w1-w0)*(t0+t1)/2,(x,y,u,v)=>{const out=-(u*(mx-x)+v*(my-y))/Math.hypot(mx-x,my-y);return out>.45?'L':out>-.1?'l':out>-.6?'b':'d'})}}
-  // foam claws curling off the lip
-  [[58,24,55,28],[60,21,62,26],[56,25,51,28]].forEach(([a,b2,c,d],i)=>G.cap([[a,b2],[c,d+((t+i)%2)]],1.6,'f'));
-  // foam teeth along the roof of the mouth and the lower jaw
-  for(let x=35;x<53;x+=3){const yt=Math.round(my-mr*Math.sqrt(Math.max(0,1-((x-mx)/10.5)**2)));G.set(x,yt,'f');G.set(x+1,yt+1,'f');G.set(x,yt+1,'F')}
-  for(let x=36;x<52;x+=4){const yb=Math.round(my+mr*Math.sqrt(Math.max(0,1-((x-mx)/10.5)**2)));G.set(x,yb-1,'F');G.set(x+1,yb-1,'f')}
-  // eyes on the face of the curl
-  for(const [ex,ey,s] of [[17,21,-1],[25,13,1]]){
-    if(mood==='dead'){G.line([[ex-2,ey-2],[ex+2,ey+2]],'k');G.line([[ex+2,ey-2],[ex-2,ey+2]],'k');continue}
-    if(mood==='hurt'){G.line([[ex-2,ey-1],[ex,ey+1],[ex+2,ey-1]],'k');continue}
-    G.ell(ex,ey,2.9,2.5,'w');G.rr(ex,ey-1,2,3,0,0,'k');G.set(ex,ey-1,'p');
-    G.line([[ex-3,ey-4+(s<0?-1:1)],[ex+3,ey-4+(s<0?1:-1)]],'k');G.line([[ex-3,ey-5+(s<0?-1:1)],[ex+3,ey-5+(s<0?1:-1)]],'k')}
-  // neon foam along every top edge
-  for(let x=0;x<W;x++){let y=0;while(y<H&&!G.get(x,y))y++;if(y<H&&G.get(x,y)!=='f'){G.set(x,y,'f');if((x+t)%3)G.set(x,y+1,'F')}}
-  // spray flying off the crest
-  for(let i=0;i<7;i++){const a=(i*1.3+t*.7)%5;G.set(30+i*4+Math.round(a),2-Math.round(a*.6)+(i%2),i%2?'f':'F')}
+const SGP={o:'#05030e',a:'#1e1646',A:'#3c2c80',z:'#120c2c',n:'#241a58',N:'#5a4ab0',e:'#f2ffb0',k:'#05030e',m:'#0a0414',g:'#6a1448',G:'#9a2060',J:'#4a3a8a',w:'#f4f1ff',W:'#b8b0d8',c:'#5cf0ff'};
+/* THE SURGE is an abyssal anglerfish rising out of black water: a huge head, a jaw full of needle teeth, beady eyes, ragged fins, and a glowing lure */
+function sgSprite(mood,t,jaw,fin){const key=mood+t+'|'+jaw+'|'+fin;if(sgCache[key])return sgCache[key];
+  const W=72,H=48,G=bhGrid(W,H),j=jaw|0,f=fin||0;
+  // ragged pectoral fins, raised when it slaps the water
+  for(const s of[-1,1]){const X=x=>36+s*(x-36),lift=f*7;
+    G.poly([[X(14),31],[X(4),22-lift],[X(7),27-lift*.6],[X(0),28-lift*.8],[X(5),32-lift*.4],[X(0),36-lift*.3],[X(6),38],[X(1),42],[X(13),44]],(x,y)=>((x*s+y)%4===0)?'N':'n');
+    for(const [a2,b2] of [[[X(13),33],[X(4),24-lift]],[[X(13),36],[X(2),32-lift*.5]],[[X(13),39],[X(3),40]]])G.line([a2,b2],'N')}
+  // the head
+  G.ell(36,31,25,17,(x,y,u,v)=>(v<-.82||(u<-.75&&v<.2))?'A':v>.55||u>.8?'z':'a');
+  for(const [x,y] of [[16,26],[19,31],[55,27],[52,32],[24,16],[47,15],[13,33],[58,34]])G.set(x,y,'c');
+  // eyes high on the head, small and mean
+  for(const [ex,s] of [[23,-1],[49,1]]){const ey=21;
+    if(mood==='dead'){G.line([[ex-2,ey-2],[ex+2,ey+2]],'e');G.line([[ex+2,ey-2],[ex-2,ey+2]],'e');continue}
+    if(mood==='hurt'){G.line([[ex-3,ey],[ex+3,ey]],'e');G.line([[ex-2,ey+1],[ex+2,ey+1]],'k');continue}
+    G.ell(ex,ey,3.2,2.6,'e');G.rr(ex-(s<0?-1:2),ey-1,2,2,0,0,'k');G.line([[ex-4*s*-1-0,ey-4],[ex+4*s*-1,ey-2]].map(([x,y])=>[x,y]),'o');G.line([[ex+4*s,ey-5],[ex-3*s,ey-3]],'o')}
+  // the gaping mouth with needle teeth
+  const my0=27,my1=37+j;G.rr(13,my0,46,my1-my0,4,5,(x,y)=>'m');G.ell(36,my1-3,9,3+j*.5,(x,y,u,v)=>v<-.2?'g':'G');
+  const up=[5,8,4,7,9,5,8,4,7,9,5],lo=[4,6,3,6,5,3,6,4];
+  up.forEach((L,i)=>{const x=16+i*4;for(let k=0;k<L;k++)G.set(x+(k>L-3?((i%2)?1:0):0),my0+k,k<L-1?'w':'W')});
+  lo.forEach((L,i)=>{const x=18+i*5;for(let k=0;k<L;k++)G.set(x,my1-1-k,k<L-1?'w':'W')});
+  // the underbite
+  G.rr(11,my1,50,3,0,2,(x,y)=>y>my1?'z':'J');
   G.outline('o');sgCache[key]=G;return G}
-function sgBlit(G,X,Y,alpha){if(!sgCv){sgCv=document.createElement('canvas');sgCv.width=72;sgCv.height=40;sgC=sgCv.getContext('2d')}
-  sgC.clearRect(0,0,72,40);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;sgC.fillStyle=SGP[k]||k;sgC.fillRect(x,y,1,1)}
-  cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=alpha==null?1:alpha;cx.drawImage(sgCv,X,Y,144,80);cx.restore()}
+function sgBlit(G,X,Y,alpha){if(!sgCv){sgCv=document.createElement('canvas');sgCv.width=72;sgCv.height=48;sgC=sgCv.getContext('2d')}
+  sgC.clearRect(0,0,72,48);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;sgC.fillStyle=SGP[k]||k;sgC.fillRect(x,y,1,1)}
+  cx.save();cx.imageSmoothingEnabled=false;cx.globalAlpha=alpha==null?1:alpha;cx.drawImage(sgCv,X,Y,144,96);cx.restore()}
 function spawnSurge(b){sg={x:120,y:-80,hp:44,max:44,b0:b,ph:1,hitT:0,dying:0,calm:false,drops:[],flood:null,jawB:-9,nextFlood:0};eb=[];
   pop('THE SURGE',120,150,'#5cc8ff');sfx(x=>{noise(x,400,.6,.5);[40,47,52].forEach((n,i)=>tone(x+.2+i*.12,n,'sawtooth',.06,.25,900))});rumble(.6,.4,500)}
-const sgBot=()=>sg.y+58;   // bottom edge of the wave (where water comes out)
+const sgBot=()=>sg.y+58;   // the waterline it rises out of
+const sgLure=()=>[sg.x+26+Math.sin(beat*Math.PI)*6,sg.y-22+Math.abs(Math.cos(beat*Math.PI))*2+(sg.flood&&!sg.flood.recede?16:0)];
 function sgWall(gapX,sp){const g=44;for(let x=6;x<240;x+=11){if(Math.abs(x-gapX)<g/2)continue;eb.push({boss:1,drip:1,x,y:sgBot()+4,vx:0,vy:sp})}
   sfx(t=>{noise(t,1200,.18,.25);tone(t,36,'sine',.08,.2,600)})}
 function sgDrop(x,y,size,vx,vy){sg.drops.push({x,y,size,vx,vy})}
@@ -2092,19 +2089,20 @@ function surgeBeat(b){const S=sg;if(!S||S.dying||b<S.b0+4)return;const r=b-S.b0;
   if(S.flood){if(b>=S.flood.b1){S.flood.recede=1;S.nextFlood=b+32}return}
   if(S.ph===2&&b>=S.nextFlood&&!S.calm){sgFlood(b);return}
   if(S.calm)return;
-  if(r%4===0){S.jawB=b;const lanes=[40,90,150,200],cur=lanes.reduce((a,l)=>Math.abs(l-px)<Math.abs(a-px)?l:a,lanes[0]);let g=lanes[Math.floor(Math.random()*4)];if(g===cur&&Math.random()<.7)g=lanes[(lanes.indexOf(cur)+2)%4];sgWall(g,(S.ph===2?78:64)+dlv()*3)}
-  if(r%8===2||(S.ph===2&&r%8===6)){S.jawB=b;sgDrop(S.x+14,S.y+34,3,(px-S.x)*.15,42);sfx(t=>tone(t,40,'sine',.1,.25,500))}}
+  if(r%8===1||(S.ph===2&&r%8===5))S.lureB=b;
+  if(r%4===0){S.finB=b;const lanes=[40,90,150,200],cur=lanes.reduce((a,l)=>Math.abs(l-px)<Math.abs(a-px)?l:a,lanes[0]);let g=lanes[Math.floor(Math.random()*4)];if(g===cur&&Math.random()<.7)g=lanes[(lanes.indexOf(cur)+2)%4];sgWall(g,(S.ph===2?78:64)+dlv()*3)}
+  if(r%8===2||(S.ph===2&&r%8===6)){S.jawB=b;const [lx,ly]=sgLure();sgDrop(lx,ly+6,3,(px-lx)*.15,42);burst(lx,ly,'#9ff8ff',6);sfx(t=>{tone(t,40,'sine',.1,.25,500);tone(t,88,'sine',.04,.15,6000)})}}
 function sgFlood(b){const S=sg;S.flood={b0:b,b1:b+16,cols:new Array(12).fill(sgBot()),recede:0};S.jawB=b;eb=[];S.drops=[];
   pop('THE DROP!',120,150,'#5cc8ff');pop('SHOOT A PATH',120,164,'#f4f1ff');sfx(x=>{noise(x,300,1,.6);tone(x,28,'sine',.15,1.2,300)});rumble(1,.8,900)}
 function sgPhase2(){const S=sg;S.ph=2;S.nextFlood=Math.ceil(beat)+2;pop('IT\'S RISING',120,180,'#ff4a78')}
 function sgHit(dmg,x,y,perfect){const S=sg;S.hp-=dmg;S.hitT=performance.now();burst(x,y,'#9ff0ff',7);burst(x,y,'#ffffff',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#9ff0ff');
   sfx(t=>{noise(t,2500,.1,.1);tone(t,64,'sine',.07,.08,3000)});rumble(.25,.15,60);
   if(S.ph===1&&S.hp<=S.max/2)sgPhase2();if(S.hp<=0)killSurge()}
-function killSurge(){const S=sg;if(S.dying)return;S.dying=.01;S.flood=null;S.drops=[];eb=[];const pts=award(7000*mult());pop('WIPED OUT!',120,150,'#5cc8ff');pop('+'+pts,120,164,'#ffd23f');
+function killSurge(){const S=sg;if(S.dying)return;S.dying=.01;S.flood=null;S.drops=[];eb=[];const pts=award(7000*mult());pop('LIGHTS OUT!',120,150,'#5cc8ff');pop('+'+pts,120,164,'#ffd23f');
   sfx(x=>{noise(x,500,1.2,.7);[52,47,40,35].forEach((n,i)=>tone(x+i*.15,n,'sawtooth',.06,.3,800))});rumble(1,.8,700)}
 function sgKillShip(x){if(dead>0||shield()||cap)return false;const hi=shipXs().findIndex(sx=>Math.abs(sx-x)<8);if(hi<0)return false;die(hi,'boss');return true}
 function updSurge(dt){const S=sg;
-  if(S.dying){S.dying+=dt;S.y+=dt*60;if(Math.random()<dt*20)burst(S.x+(Math.random()-.5)*130,S.y+Math.random()*60,['#5cc8ff','#e8fbff','#1450b8'][Math.floor(Math.random()*3)],8);if(S.dying>1.8){sg=null}return}
+  if(S.dying){S.dying+=dt;S.y+=dt*60;if(Math.random()<dt*20)burst(S.x+(Math.random()-.5)*100,S.y+40+Math.random()*20,['#5cc8ff','#e8fbff','#2b6cc0'][Math.floor(Math.random()*3)],8);if(S.dying>2.2){sg=null}return}
   const k=Math.min(1,Math.max(0,(beat-S.b0)/4)),bp=((beat%1)+1)%1,kick=Math.floor(beat)%2===0;
   // lunge on the kicks, pull back on the snares
   const surge=kick?Math.max(0,1-bp*2.5)*10:-Math.max(0,1-bp*2.5)*4;
@@ -2127,17 +2125,28 @@ function updSurge(dt){const S=sg;
     if(d){s.dead=1;d.dead=1;burst(d.x,d.y,'#5cc8ff',6+d.size*2);award(50*d.size);sfx(t=>tone(t,70+d.size*-4,'sine',.06,.06,4000));
       if(d.size>1)for(const sx of[-1,1])sgDrop(d.x,d.y,d.size-1,sx*40+d.vx*.5,Math.max(20,d.vy*.6));continue}
     // then the wave itself
-    if(Math.abs(s.x-S.x)<66&&s.y<S.y+58&&s.y>S.y-20){s.dead=1;const inMouth=Math.abs(s.x-(S.x+14))<16;sgHit((s.p?2:1)*(inMouth?2:1),s.x,s.y,!!s.p);if(!sg||sg.dying)return}}}
+    if(Math.abs(s.x-S.x)<52&&s.y<S.y+58&&s.y>S.y-24){s.dead=1;const inMouth=Math.abs(s.x-S.x)<22;sgHit((s.p?2:1)*(inMouth?2:1),s.x,s.y,!!s.p);if(!sg||sg.dying)return}}}
 function surgeLaser(x){const S=sg;if(!S||S.dying||beat<S.b0+4||performance.now()-S.hitT<180)return;
   if(S.flood){const i=Math.max(0,Math.min(11,Math.floor(x/20)));if(S.flood.cols[i]>sgBot()+2){S.flood.cols[i]=Math.max(sgBot(),S.flood.cols[i]-8);return}}
-  if(Math.abs(x-S.x)<66)sgHit(1,x,S.y+30,false)}
+  if(Math.abs(x-S.x)<52)sgHit(1,x,S.y+30,false)}
 function drawSurge(){const S=sg,now=performance.now(),hurt=now-S.hitT<220,t=Math.floor(beat*4)%8,jaw=(()=>{const d=beat-S.jawB;return d>=0&&d<.5?Math.round(3*Math.sin(d/.5*Math.PI)):0})();
-  // the flood goes behind the wave
+  const sh=hurt?(Math.floor(now/30)%2?2:-2):0,fd=beat-(S.finB||-9),fin=fd>=0&&fd<.45?Math.round(Math.sin(fd/.45*Math.PI)*3)/3:0,dive=S.flood&&!S.flood.recede?Math.min(16,(beat-S.flood.b0)*16):0;
+  sgBlit(sgSprite(S.dying?'dead':hurt?'hurt':'angry',0,S.dying?1:jaw,fin),Math.round(S.x)-72+sh,Math.round(S.y)-36+Math.round(dive),S.dying?Math.max(0,1-S.dying/2):1);
+  // the flood: black water rising over it
   const F=S.flood;if(F){const top=Math.round(sgBot());let gr=null;for(let i=0;i<12;i++){const y1=F.cols[i]+Math.sin(beat*Math.PI*2+i*.9)*2;if(y1<=top)continue;
-      if(!gr){gr=cx.createLinearGradient(0,top,0,py+10);gr.addColorStop(0,'rgba(20,80,184,.94)');gr.addColorStop(1,'rgba(43,140,240,.88)')}cx.fillStyle=gr;cx.fillRect(i*20,top,21,Math.round(y1)-top);
+      if(!gr){gr=cx.createLinearGradient(0,top,0,py+10);gr.addColorStop(0,'rgba(8,20,64,.96)');gr.addColorStop(1,'rgba(24,70,160,.92)')}cx.fillStyle=gr;cx.fillRect(i*20,top,21,Math.round(y1)-top);
       cx.fillStyle='#e8fbff';cx.fillRect(i*20,Math.round(y1)-1,20,2);cx.fillStyle='#9ff0ff';for(let x=i*20+(Math.floor(beat*4)%4);x<i*20+20;x+=4)cx.fillRect(x,Math.round(y1)+1,2,1)}}
-  const sh=hurt?(Math.floor(now/30)%2?2:-2):0;
-  sgBlit(sgSprite(S.dying?'dead':hurt?'hurt':'angry',t,S.dying?3:jaw),Math.round(S.x)-72+sh,Math.round(S.y)-20,S.dying?Math.max(0,1-S.dying/1.8):1);
+  // the black water it rises out of, across the whole screen
+  const wy=Math.round(S.y)+42;cx.fillStyle='#05091e';cx.fillRect(0,wy+2,240,18);const wg=cx.createLinearGradient(0,wy+2,0,wy+22);wg.addColorStop(0,'rgba(10,26,68,1)');wg.addColorStop(1,'rgba(5,9,30,0)');cx.fillStyle=wg;cx.fillRect(0,wy+2,240,20);
+  for(let x=0;x<240;x+=2){const y=wy+Math.round(Math.sin(x*.09+beat*Math.PI)*1.5+(fin?Math.sin(x*.3)*fin*2:0));cx.fillStyle=(x+Math.floor(beat*8)*2)%12<4?'#9ff0ff':'#2b6cc0';cx.fillRect(x,y,2,2)}
+  for(let i=0;i<8;i++){const x=(i*37+Math.floor(beat*6)*3)%240;cx.fillStyle='#1c3a7a';cx.fillRect(x,wy+7+(i%3)*4,6,1)}
+  // the lure: a rod off its head, a glowing bulb that flashes before it drops an orb, flickering out when it dies
+  if(!S.dying||S.dying<1.2){const [lx,ly]=sgLure(),ax=S.x-4+sh,ay=S.y-10+dive,lb=beat-(S.lureB||-9),flash=lb>=0&&lb<1?(Math.floor(lb*8)%2?1:.4):0,
+      off=S.dying?(Math.random()<S.dying/1.2?0:1):1,glow=(.35+Math.max(0,1-((beat%1)+1)%1*3)*.2+flash*.45)*off;
+    cx.strokeStyle='#05030e';cx.lineWidth=4;cx.beginPath();cx.moveTo(ax,ay);cx.quadraticCurveTo(S.x+6+sh,S.y-48+dive,lx,ly-4);cx.stroke();cx.strokeStyle='#3c2c80';cx.lineWidth=2;cx.stroke();
+    const rg=cx.createRadialGradient(lx,ly,0,lx,ly,22);rg.addColorStop(0,`rgba(160,250,255,${glow})`);rg.addColorStop(1,'rgba(160,250,255,0)');cx.fillStyle=rg;cx.fillRect(lx-22,ly-22,44,44);
+    cx.fillStyle='#05030e';cx.fillRect(Math.round(lx)-4,Math.round(ly)-4,9,9);cx.fillStyle=off?(flash>.5?'#ffffff':'#9ff8ff'):'#2a3a5a';cx.fillRect(Math.round(lx)-3,Math.round(ly)-3,7,7);cx.fillRect(Math.round(lx)-4,Math.round(ly)-2,9,5);cx.fillRect(Math.round(lx)-2,Math.round(ly)-4,5,9);
+    if(off){cx.fillStyle='#ffffff';cx.fillRect(Math.round(lx)-2,Math.round(ly)-2,2,2)}}
   for(const d of S.drops){const r=d.size*2.5,X=Math.round(d.x),Y=Math.round(d.y);cx.fillStyle='#030b1e';cx.beginPath();cx.arc(X,Y,r+1,0,6.283);cx.moveTo(X-r*.7,Y-r*.5);cx.lineTo(X,Y-r*2.4);cx.lineTo(X+r*.7,Y-r*.5);cx.fill();
     cx.fillStyle='#2b8cf0';cx.beginPath();cx.arc(X,Y,r,0,6.283);cx.moveTo(X-r*.6,Y-r*.5);cx.lineTo(X,Y-r*2.1);cx.lineTo(X+r*.6,Y-r*.5);cx.fill();cx.fillStyle='#e8fbff';cx.fillRect(X-Math.ceil(r*.5),Y-Math.ceil(r*.4),2,2)}}
 
