@@ -2152,6 +2152,11 @@ const DN_POSE={
   splits:{N:[20,27],P:[20,41],Le:[14,20],Lh:[9,12],Re:[26,20],Rh:[31,12],Lk:[10,45],Lf:[2,50],Rk:[30,45],Rf:[38,50]},
   strut:{N:[20,15],P:[20,30],Le:[12,11],Lh:[17,7],Re:[28,11],Rh:[23,7],Lk:[16,35],Lf:[17,43],Rk:[23,40],Rf:[24,50]},
   finale:{N:[21,15],P:[19,30],Le:[12,23],Lh:[14,30],Re:[28,8],Rh:[35,0],Lk:[14,40],Lf:[11,50],Rk:[23,40],Rf:[26,50]},
+  shimA:{N:[18,16],P:[21,30],Le:[12,21],Lh:[17,18],Re:[25,21],Rh:[21,18],Lk:[16,40],Lf:[14,50],Rk:[25,40],Rf:[26,50]},
+  shimB:{N:[22,16],P:[19,30],Le:[15,21],Lh:[19,18],Re:[28,21],Rh:[23,18],Lk:[15,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
+  kiss1:{N:[20,15],P:[20,30],Le:[13,22],Lh:[15,29],Re:[27,17],Rh:[22,10],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
+  kiss2:{N:[20,15],P:[20,30],Le:[13,22],Lh:[15,29],Re:[28,17],Rh:[34,21],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[27,49]},
+  laugh:{N:[18,14],P:[20,30],Le:[13,23],Lh:[18,27],Re:[27,20],Rh:[33,26],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
   bow:{N:[25,22],P:[20,32],Le:[28,28],Lh:[24,34],Re:[33,22],Rh:[37,16],Lk:[17,41],Lf:[16,50],Rk:[23,41],Rf:[24,50]}};
 function dnLerp(A,B,t){const o={};for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*t,A[k][1]+(B[k][1]-A[k][1])*t];return o}
 /* draw the figure from its joints: back arm, legs, body, head, front arm */
@@ -2195,7 +2200,7 @@ function spawnDancer(b){dancer={x:120,y:-40,tx:120,hp:40,max:40,b0:b,ph:1,hitT:0
 function dnSetPose(p){const D=dancer;if(D.pose===p)return;D.prev=D.pose;D.pose=p;D.poseB=beat}
 function dnSpark(x,y,vx,vy){eb.push({boss:1,spark:1,x,y,vx,vy})}
 function dnHand(){const D=dancer;const J=DN_POSE.point;return [D.x+(J.Rh[0]-20)*2,D.y-104+J.Rh[1]*2]}
-function dancerBeat(b){const D=dancer;if(!D||D.dying||b<D.b0+4)return;
+function dancerBeat(b){const D=dancer;if(!D||D.dying||b<D.b0+4)return;if(D.taunt&&performance.now()-D.taunt.t0<(D.taunt.kind==='laugh'?1300:2100))return;
   if(D.off){dnOffBeat(b);return}
   if(D.ph===2&&b>=D.nextOff&&(b-D.b0)%2===0){dnStartOff(b);return}
   const r=b-D.b0-4,step=r%2,R=DN_ROUTINES[D.routine],mi=Math.floor(r/2)%4;
@@ -2221,6 +2226,11 @@ function dnOffBeat(b){const D=dancer,O=D.off,r=b-O.b0;
     if(got===4){pop('PERFECT MOVES!',120,150,'#ffd23f');dnSetPose('bow');dnHit(8,D.x,D.y-60,true)}
     else if(got>=2){pop('NOT BAD',120,150,'#3fe0ff');dnHit(got,D.x,D.y-60,false)}
     else{pop('TOO SLOW!',120,150,'#ff5a4e');dnSetPose('spin');D.move='spin';if(!D.calm)for(let i=0;i<12;i++){const a=i/12*Math.PI*2;dnSpark(D.x,D.y-60,Math.cos(a)*70,Math.sin(a)*70)}}}}
+/* taunts: when you die he shimmies and blows you a kiss; miss three shots in a row and he points and laughs */
+function dnTaunt(kind){const D=dancer;if(!D||D.dying||D.off)return;if(D.taunt&&kind==='laugh')return;D.taunt={kind,t0:performance.now()};
+  if(kind==='laugh'){pop('HA HA HA!',D.x,D.y+26,'#ff7ad0');sfx(x=>{for(let i=0;i<3;i++){tone(x+i*.16,67-i*2,'square',.06,.07,2500);tone(x+i*.16+.05,64-i*2,'square',.05,.06,2500)}})}
+  else{pop('MWAH!',D.x,D.y+26,'#ff7ad0');sfx(x=>{for(let i=0;i<4;i++)tone(x+i*.11,i%2?67:71,'square',.04,.06,3000);tone(x+.55,72,'sine',.08,.05,3000);tone(x+.6,79,'sine',.07,.18,3000)})}}
+function dnMiss(){const D=dancer,good=stats.p+stats.g;if(D.lastGood!==good){D.lastGood=good;D.miss=0}D.miss=(D.miss||0)+1;if(D.miss>=3){D.miss=0;dnTaunt('laugh')}}
 function dnHit(dmg,x,y,perfect){const D=dancer;if(!D||D.dying)return;D.hp-=dmg;D.hitT=performance.now();burst(x,y,'#ff7ad0',6);burst(x,y,'#ffd23f',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0e0');
   sfx(t=>{tone(t,55,'square',.08,.06,2200);noise(t,2000,.06,.06)});rumble(.25,.15,60);
   if(D.ph===1&&D.hp<=D.max/2){D.ph=2;D.nextOff=Math.ceil(beat)+2;pop('THE MUSIC GETS FASTER',120,180,'#ff7ad0')}
@@ -2253,9 +2263,15 @@ function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,b
   const t=Math.min(1,(beat-D.poseB)/.25),e=t*t*(3-2*t);let J=dnLerp(DN_POSE[D.prev]||DN_POSE.idle,DN_POSE[D.pose]||DN_POSE.idle,e);
   if(D.pose==='point'&&D.aim){const a=D.aim.a,sd=Math.cos(a)<0?-1:1,sx=J.N[0]+5*sd,sy=J.N[1]+2,E=[sx+Math.cos(a)*6,sy+Math.sin(a)*6],Hh=[sx+Math.cos(a)*12,sy+Math.sin(a)*12];
     if(sd>0){J.Re=E;J.Rh=Hh;J.Le=[13,22];J.Lh=[16,29]}else{J.Le=E;J.Lh=Hh;J.Re=[27,22];J.Rh=[24,29]}}
+  const T=D.taunt;let tbob=0;if(T&&!D.dying){const e2=(now-T.t0)/1000;
+    if(T.kind==='laugh'){if(e2>1.3)D.taunt=null;else{J=dnLerp(J,DN_POSE.laugh,Math.min(1,e2/.12));const a=Math.atan2(py-(D.y-70),px-(D.x+10)),sx=J.N[0]+5,sy=J.N[1]+2;J.Re=[sx+Math.cos(a)*7,sy+Math.sin(a)*7];J.Rh=[sx+Math.cos(a)*15,sy+Math.sin(a)*15];J.N=[J.N[0]-1,J.N[1]+(Math.floor(now/90)%2)];tbob=Math.floor(now/70)%2}}
+    else{if(e2>2.1)D.taunt=null;else if(e2<1.1)J=DN_POSE[Math.floor(e2*9)%2?'shimA':'shimB'];else if(e2<1.45)J=DN_POSE.kiss1;else{J=DN_POSE.kiss2;if(!T.heart){T.heart={x:D.x+28,y:D.y-62,tx:px,ty:py-10,t:0}}}}}
+  if(T&&T.heart){const h=T.heart;h.t=Math.min(1,h.t+1/45);const hx=h.x+(h.tx-h.x)*h.t,hy=h.y+(h.ty-h.y)*h.t-Math.sin(h.t*Math.PI)*24,sc=1+h.t*1.5;
+    cx.save();cx.globalAlpha=1-h.t*h.t;cx.fillStyle='#ff3fa4';const H2=[[1,0],[2,0],[4,0],[5,0],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[1,3],[2,3],[3,3],[4,3],[5,3],[2,4],[3,4],[4,4],[3,5]];
+    for(const [qx,qy] of H2)cx.fillRect(Math.round(hx+(qx-3)*sc),Math.round(hy+(qy-3)*sc),Math.ceil(sc),Math.ceil(sc));cx.fillStyle='#ffffff';cx.fillRect(Math.round(hx-2*sc),Math.round(hy-2*sc),Math.ceil(sc),Math.ceil(sc));cx.restore()}
   let flip=false,back=false,th=null;if(D.pose==='spin'&&beat-D.poseB<1.2){th=Math.round((beat-D.poseB)/.6*8)/8*Math.PI*2}
   const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):0;
-  dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok',th),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
+  dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok',T&&!D.dying?null:th),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob-tbob,flip);
   if(D.confetti)for(const q of D.confetti){cx.fillStyle=q.c;const fl=Math.abs(Math.cos(q.ph));cx.fillRect(Math.round(q.x),Math.round(q.y),Math.max(1,Math.round(q.w*fl)),q.w)}
   // aim telegraph
   if(D.aim&&!D.calm){const A=D.aim;cx.fillStyle=Math.floor(beat*8)%2?'#ff7ad0':'#ffffff';for(let i=1;i<26;i++){cx.fillRect(Math.round(A.x+Math.cos(A.a)*i*9),Math.round(A.y+Math.sin(A.a)*i*9),1,1)}}}
@@ -2604,7 +2620,7 @@ function fire(){if(lbEntry||lbView){lbInput('fire');return}if(state==='ending'){
   if(tut&&tut.i<TUT.findIndex(x=>x.id==='fire'))return;
   if(frozen){crackIce();return}
   const t=ac.currentTime-offset/1000,B=beatAt(t),sn=soloAt(B)?nearSolo(B):null,g=song.sub||1,tb=sn!==null?sn:Math.round(B*g)/g,err=Math.abs(timeOfBeat(tb)-t)*1000/teW();
-  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;sigMiss();combo=0;jam=.2;if(tut)tut.miss++;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
+  if(jam>0||tb===firedBeat||err>110||(err>55&&hasMod('nogreat'))){stats.m++;sigMiss();combo=0;if(dancer&&!dancer.dying)dnMiss();jam=.2;if(tut)tut.miss++;if(cap)cap.n=0;pop(err>55&&err<=110&&hasMod('nogreat')?'NOT PERFECT':'MISS',px,py-12,'#ff5a4e');sfx(t0=>tone(t0,38,'sawtooth',.12,.12,900));
     if(hasMod('fragile')&&dead<=0&&!shield()&&!cap){pop('FRAGILE!',px,py-24,'#ff9f3f');die(undefined,'fragile')}return}
   firedBeat=tb;combo++;best=Math.max(best,combo);
   if(tut)tut.hits++;if(err<=55){stats.p++;sigHit(1);if(tut)tut.perf++}else{stats.g++;sigHit(0)}
@@ -2662,7 +2678,7 @@ function die(hi,cause){frozen=null;if(godMode){burst(px,py,'#ff5a4e',8);pop('HIT
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
   deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':teater?'TAPE EATER':trio?'TAPE TRIO':dev?'THE DEV':ms?'THE MOTHERSHIP':rival?'THE RIVAL':maestro?'BIG HEAD':fb?'THE FINAL BOSS':sg?'THE SURGE':dancer?'THE DANCER':'';
   lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
-  combo=0;eb=[];dead=1;inv=2.6;
+  combo=0;eb=[];dead=1;inv=2.6;if(dancer&&!dancer.dying)dnTaunt('kiss');
   if(lives<=0){finalDeath(cause==='captured');return}
   if(boss){emote('laugh',2.2);bossLaugh()}
   if(lives===1)setTimeout(()=>{if(state==='play'&&lives===1&&!dying)sfx(x=>{tone(x+.0,45,'square',.07,.18,900);tone(x+.22,40,'square',.07,.28,800)})},1000)}
