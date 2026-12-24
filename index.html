@@ -45,6 +45,7 @@ body[data-cab=neon]{--bg:#1a0820;--glow:#8a1a6a}
 .set .swatches button.locked::after{content:'\1F512';position:absolute;inset:0;display:grid;place-items:center;font-size:14px;filter:none}
 .cabhint{min-height:1.2em;margin:-6px 0 10px;font-size:13px;color:var(--dim)}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.tsgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px;margin:4px 0 8px}.tsgrid label{display:flex;gap:5px;align-items:center;cursor:pointer;text-transform:capitalize}.tsh{margin:10px 0 2px;font-size:12px;letter-spacing:.04em}.tsh span{font-weight:400;opacity:.6}
 .set .swatches button{width:40px;height:40px;min-height:0;padding:0;border-radius:10px;border:2px solid #ffffff33;background:var(--sw)}
 .set .swatches button[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
 .shelves{display:flex;gap:6px;font-style:normal;margin-bottom:6px}
@@ -771,7 +772,19 @@ function buildDevPanel(){if(BOSS_LAB)return buildBossPanel();const P=document.ge
   <section><h3>Spell it out</h3><div class="pick">${B('ph-1','‹')}<select id="dv-phrase"></select>${B('ph1','›')}</div><div class="row">${B('spell','Replay stage with it','act')}${B('sphold','Hold the word')}${B('spauto','Every stage')}</div></section>
   <section><h3>Actions</h3><div class="row">${B('scat','Scatter','act')}${B('dv-zig','Zig dive','act')}${B('dv-hop','Hop dive','act')}${B('dv-kami','Kamikaze','act')}${B('dv-escort','Escort dive','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('hold','Hold swarm')}${B('dives','Auto dives')}${B('drop','Drop morph')}${B('god','Unkillable')}</div>
-    <p class="note">Yellow = on. Red outline = does it once.</p></section>`;
+    <p class="note">Yellow = on. Red outline = does it once.</p></section>
+  <section id="ts"><h3>Track setup</h3><div class="pick"><select id="ts-track" style="flex:1;width:100%;min-width:180px"></select></div>
+    <p class="note" id="ts-order"></p>
+    <h4 class="tsh">Formations <span>(stages fill in the order you tick them)</span></h4><div class="tsgrid" id="ts-shapes"></div>
+    <h4 class="tsh">Special formations</h4><div class="tsgrid" id="ts-special"></div>
+    <h4 class="tsh">Finale <span>(stage 11, never used by drop morph)</span></h4><div class="pick"><select id="ts-fin" style="flex:1;width:100%;min-width:180px"></select></div>
+    <h4 class="tsh">Dances</h4><div class="tsgrid" id="ts-dances"></div>
+    <h4 class="tsh">Extras</h4><div class="tsgrid"><label><input type="checkbox" id="ts-drop"> Drop morph</label><label><input type="checkbox" id="ts-spell"> Lettering</label></div>
+    <div id="ts-phbox"><h4 class="tsh">Phrases <span>(none ticked = random)</span></h4><div class="tsgrid" id="ts-phrases"></div></div>
+    <div class="row"><button class="act" id="ts-try">Try it</button><button id="ts-reset">Reset track</button><button id="ts-export">Export all</button></div>
+    <textarea id="ts-out" readonly hidden style="width:100%;height:90px;margin-top:6px;font:11px monospace;background:#0a0618;color:#b9b0e6;border:1px solid #4a3a9a;border-radius:6px"></textarea>
+    <p class="note">Saved in this browser and used in your real runs too. Export copies everything so it can be built into the game for everyone.</p></section>`;
+  tsBuild();
   document.getElementById('dv-ents').innerHTML=[['ent-','Track']].concat(ENTRANCES.map(e=>['ent-'+e,e[0].toUpperCase()+e.slice(1)])).map(([a,l])=>B(a,l)).join('');
   const SS=document.getElementById('dv-shape'),DS=document.getElementById('dv-dance'),PS=document.getElementById('dv-phrase');
   PS.innerHTML='<option value="">Random</option>'+PHRASES.map((f,i)=>{const L=f();return`<option value="${i}">${L[0]==='WAVE'?'WAVE #':L.join(' ')}</option>`}).join('');
@@ -782,7 +795,7 @@ function buildDevPanel(){if(BOSS_LAB)return buildBossPanel();const P=document.ge
   DS.innerHTML='<option value="auto">Auto (changes every 4 bars)</option>'+DANCES.map((d,i)=>`<option value="${i}">${d.name.toLowerCase()}</option>`).join('');
   SS.addEventListener('change',()=>{if(state!=='play'||SS.value==='-')return;if(SS.value)morphTo(SS.value);else{forceShape=null;replayStage()}SS.blur()});
   DS.addEventListener('change',()=>{if(DS.value==='auto')danceAuto=true;else setDance(+DS.value);DS.blur()});
-  P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.act,play=state==='play';
+  P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||!b.dataset.act)return;const a=b.dataset.act,play=state==='play';
     if(a==='shp-1')stepShape(false,-1);else if(a==='shp1')stepShape(false,1);else if(a==='spc-1')stepShape(true,-1);else if(a==='spc1')stepShape(true,1);
     else if(a==='dnc-1')setDance(danceNow()-1);else if(a==='dnc1')setDance(danceNow()+1);
     else if(a.startsWith('ent-')){forceEnt=a.slice(4)||null;replayStage()}else if(a==='replay')replayStage();
@@ -793,6 +806,32 @@ function buildDevPanel(){if(BOSS_LAB)return buildBossPanel();const P=document.ge
     else if(a==='hold')holdAdv=!holdAdv;else if(a==='dives')freezeDive=!freezeDive;else if(a==='drop')dropOn=!dropOn;else if(a==='god')godMode=!godMode;
     b.blur();refreshDevPanel()});
   setInterval(refreshDevPanel,250);refreshDevPanel()}
+function tsBuild(){const T=document.getElementById('ts-track');if(!T)return;const L=SONGS.filter(x=>TRACK_PLAN[x.id]&&!ICED.includes(x.id));
+  T.innerHTML=L.map(x=>`<option value="${x.id}"${trackSetup[x.id]?' data-c="1"':''}>${x.name}${trackSetup[x.id]?' (custom)':''}</option>`).join('');T.value=(L.find(x=>x.id===song.id)||L[0]).id;
+  const nm=n=>n==='eq'?'equalizer':n==='giant'?'giant bug':n==='ship'?'your ship':n,box=(id,v,l,on)=>`<label><input type="checkbox" data-k="${id}" value="${v}"${on?' checked':''}> ${l}</label>`;
+  const draw=()=>{const id=T.value,o=trackSetup[id]||tsDefault(id);
+    document.getElementById('ts-shapes').innerHTML=shapeList(false).map(n=>box('s',n,nm(n),o.shapes.includes(n))).join('');
+    document.getElementById('ts-special').innerHTML=shapeList(true).map(n=>box('s',n,nm(n),o.shapes.includes(n))).join('');
+    const F=document.getElementById('ts-fin');F.innerHTML='<option value="">None</option>'+SHAPE_NAMES().map(n=>`<option value="${n}">${nm(n)}</option>`).join('');F.value=o.fin||'';
+    document.getElementById('ts-dances').innerHTML=DANCES.map(d=>box('d',d.name,d.name.toLowerCase(),o.dances.includes(d.name))).join('');
+    document.getElementById('ts-drop').checked=!!o.drop;document.getElementById('ts-spell').checked=!!o.spell;
+    document.getElementById('ts-phrases').innerHTML=PHRASES.map((f,i)=>{const w=f();return box('p',i,w[0]==='WAVE'?'WAVE #':w.join(' '),(o.phrases||[]).includes(i))}).join('');
+    document.getElementById('ts-phbox').hidden=!o.spell;
+    const S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);const st2=[];let k=0;for(let L2=1;L2<=12&&k<S.length;L2++){if(L2%3===0){st2.push(L2+' skull');continue}st2.push(L2+' '+nm(S[k++]))}
+    document.getElementById('ts-order').textContent='Stage order: '+st2.join(', ')+(S.length>k?' …':'')};
+  const edit=f=>{const id=T.value,o=trackSetup[id]||tsDefault(id);f(o);trackSetup[id]=o;saveTrackSetup();draw();const op=T.selectedOptions[0];if(op)op.textContent=SONGS.find(x=>x.id===id).name+' (custom)'};
+  T.addEventListener('change',()=>{draw();T.blur()});
+  document.getElementById('ts').addEventListener('change',e=>{const t=e.target;if(t===T)return;
+    if(t.dataset.k==='s')edit(o=>{o.shapes=o.shapes.filter(n=>n!==t.value);if(t.checked)o.shapes.push(t.value)});
+    else if(t.dataset.k==='d')edit(o=>{o.dances=o.dances.filter(n=>n!==t.value);if(t.checked)o.dances.push(t.value)});
+    else if(t.dataset.k==='p')edit(o=>{o.phrases=(o.phrases||[]).filter(n=>n!==+t.value);if(t.checked)o.phrases.push(+t.value)});
+    else if(t.id==='ts-fin')edit(o=>{o.fin=t.value});else if(t.id==='ts-drop')edit(o=>{o.drop=t.checked});else if(t.id==='ts-spell')edit(o=>{o.spell=t.checked});t.blur&&t.blur()});
+  document.getElementById('ts-reset').addEventListener('click',e=>{delete trackSetup[T.value];saveTrackSetup();const op=T.selectedOptions[0];if(op)op.textContent=SONGS.find(x=>x.id===T.value).name;draw();e.target.blur()});
+  document.getElementById('ts-export').addEventListener('click',e=>{const O=document.getElementById('ts-out');O.hidden=false;O.value=JSON.stringify(trackSetup);O.select();try{navigator.clipboard.writeText(O.value)}catch(x){}e.target.textContent='Copied!';setTimeout(()=>e.target.textContent='Export all',1200);e.target.blur()});
+  document.getElementById('ts-try').addEventListener('click',e=>{const id=T.value,k=SONGS.findIndex(x=>x.id===id);e.target.blur();if(k<0)return;
+    if(state==='play'){playing=false;stopFile(false);boss=null;queen=null;en=[];eb=[];shots=[];setState('title')}
+    forceShape=null;forceEnt=null;danceAuto=false;dropOn=false;spellOn=false;spellPick=null;holdAdv=false;freezeDive=false;labTryNext=true;pick(k,false);start()});
+  draw()}
 function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getElementById('devp');if(!P||P.hidden)return;const on=(a,v)=>{const b=P.querySelector(`[data-act="${a}"]`);if(b)b.setAttribute('aria-pressed',v?'true':'false')};
   const SS=document.getElementById('dv-shape'),DS=document.getElementById('dv-dance');{const sp=SPECIAL.has(forceShape),XS=document.getElementById('dv-special');if(document.activeElement!==SS)SS.value=sp?'-':(forceShape||'');if(XS&&document.activeElement!==XS)XS.value=sp?forceShape:'-';}[...DS.options].forEach(o=>{if(o.value!=='auto')o.disabled=!okDance(+o.value)});if(document.activeElement!==DS)DS.value=danceAuto?'auto':String(danceNow());{const PS=document.getElementById('dv-phrase');if(PS&&document.activeElement!==PS)PS.value=spellPick==null?'':String(spellPick)}on('sphold',spellHold);
   on('ent-',!forceEnt);ENTRANCES.forEach(e=>on('ent-'+e,forceEnt===e));on('spauto',spellOn);
@@ -800,7 +839,7 @@ function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getEl
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
 function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||dancer||guitarist||virus||blackout||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
-  const N=(labMode?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
+  const N=(labMode&&!labTry?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
   F:["XXX","X..","XX.","X..","X.."],G:[".XX","X..","X.X","X.X",".XX"],H:["X.X","X.X","XXX","X.X","X.X"],I:["XXX",".X.",".X.",".X.","XXX"],J:["..X","..X","..X","X.X",".X."],
@@ -814,7 +853,7 @@ const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],
 const PHRASES=[()=>['WAVE',String(level)],()=>['U','SUCK'],()=>['GAME','OVER?'],()=>['NICE','TRY'],()=>['LOL'],()=>['GG','EZ'],()=>['HI','MOM'],()=>['OOPS'],()=>['NOPE'],()=>['BOO!'],
   ()=>['ROCK','ON'],()=>['DROP','BEAT'],()=>['BZZZ'],()=>['MISS','ME?'],()=>['RUN'],()=>['BYE'],()=>['TAPE','DECK'],()=>['FIRE','AWAY'],()=>['PLAY','ME'],()=>['NO','MERCY'],()=>['SWARM'],()=>['WE','R','BUGS']];
 let lastPhrase=-1,spellPick=null,spellHold=false;const spellPts=L=>textPts(L,L.length>2?24:30,L.length>2?9:10);
-function pickPhrase(){if(spellPick!=null){lastPhrase=spellPick;return PHRASES[spellPick]()}let i;do i=Math.random()*PHRASES.length|0;while(i===lastPhrase&&PHRASES.length>1);lastPhrase=i;return PHRASES[i]()}
+function pickPhrase(){if(spellPick!=null){lastPhrase=spellPick;return PHRASES[spellPick]()}const fx=trackFX();if(fx&&fx.spell&&fx.phrases&&fx.phrases.length){const L=fx.phrases.filter(i=>PHRASES[i]);let i;do i=L[Math.random()*L.length|0];while(i===lastPhrase&&L.length>1);if(i!=null){lastPhrase=i;return PHRASES[i]()}}let i;do i=Math.random()*PHRASES.length|0;while(i===lastPhrase&&PHRASES.length>1);lastPhrase=i;return PHRASES[i]()}
 function textPts(lines,top,sp){const o=[],wOf=t=>[...t].reduce((a,c)=>a+FONT[c][0].length+1,-1);sp=Math.min(sp,205/Math.max(...lines.map(wOf)));lines.forEach((t,li)=>{const ws=[...t].map(c=>FONT[c][0].length),W=ws.reduce((a,b)=>a+b,0)+ws.length-1;let x=0;
   [...t].forEach((c,ci)=>{FONT[c].forEach((r,y)=>[...r].forEach((ch,dx)=>{if(ch==='X')o.push([120+(x+dx-(W-1)/2)*sp,top+li*6*sp+y*sp])}));x+=ws[ci]+1})});return o}
 function startSpell(b){const L=pickPhrase(),T=spellPts(L),A=en.slice(),used=T.map(()=>0),pairs=[];
@@ -836,7 +875,7 @@ function setSpellHold(v){spellHold=v;if(spell&&!spell.go)spell.at=v?Infinity:bea
 function spellTick(){if(!spell)return;if(state!=='play'){spell=null;return}
   if(beat>=spell.at&&!spell.go){spell.go=true;const b0=beat;for(const e of en){if(!e.fin||e.hp<=0)continue;if(e.st==='in')e.st='form';e.fx0=e.hx;e.fy0=e.hy;e.tx=e.fin[0];e.ty=e.fin[1];e.mb=b0;if(e.spellOnly)e.merge=true;e.fin=null}}
   if(beat>=spell.at+2.2)spell=null}
-let stageShape=null;const curShp=()=>forceShape||stageShape,trackFX=()=>!labMode&&!tut&&song?TRACK_FX[song.id]:null;
+let stageShape=null;const curShp=()=>forceShape||stageShape,trackFX=()=>(!labMode||labTry)&&!tut&&song?TRACK_FX[song.id]:null;
 let dance=0,danceAuto=false,freezeDive=false,danceShow=0,holdAdv=false,forceShape=null;
 SHAPES.eq=L=>{const o=[];for(let c=0;c<10;c++)for(let k=0;k<5;k++)o.push([120+(c-4.5)*19,EQ_BASE-k*14,k<2?'boss':k<4?'bee':'fly']);return o}; // equalizer: 10 bars of 5, green at the bottom, red at the peak
 const GIANT=[".....A...","......A..",".......HH","......H.H",".......HH","WWWW...BB","WWWWWW.BB",".WWWWWWBB","..WWWW.BB","...WW..BB","......L.B",".....L..B"],GIANT_TOP=28,GIANT_SP=10;
@@ -943,6 +982,20 @@ const TRACK_FX={
   funk: {dances:['THE SWAY','ROW HOP','TWO STEP','MOONWALK','CONGA LINE','THE SHIMMY'],drop:true,noDrop:['mothership']}, // the mothership is saved for the last formation
   chip: {dances:['ROW HOP','TWO STEP','THE SWAY','THE WAVE','ACCORDION'],drop:true,noDrop:['gamepad']}, // the gamepad is saved for the last formation
   dnb:  {dances:['THE WAVE','SHOCKWAVE','SPIN CYCLE','ACCORDION','HEADBANG'],drop:true,noDrop:['peace']}}; // the peace symbol is saved for the last formation before the ending
+/* Track setup (Bug lab): your own picks per track, saved in this browser, laid over TRACK_PLAN / TRACK_FX.
+   shapes = formations in stage order (the order you ticked them), fin = the formation saved for stage 11 (kept out of drop morph),
+   dances, drop morph, lettering + which phrases. Export copies it all so it can be baked into the game for everyone. */
+const TS_DEF={plan:JSON.parse(JSON.stringify(TRACK_PLAN)),fx:JSON.parse(JSON.stringify(TRACK_FX))};
+let trackSetup={};try{trackSetup=JSON.parse(st('sb_tracksetup')||'{}')||{}}catch(e){trackSetup={}}
+let labTry=false,labTryNext=false;
+function tsDefault(id){const P=TS_DEF.plan[id],F=TS_DEF.fx[id]||{},fin=(F.noDrop||[])[0]||'';return{shapes:P.shapes.filter(n=>n!==fin),fin,dances:(F.dances||[]).slice(),drop:!!F.drop,spell:false,phrases:[]}}
+function applyTrackSetup(){for(const id in TS_DEF.plan){const o=trackSetup[id],P=TRACK_PLAN[id];
+    if(!o){P.shapes=TS_DEF.plan[id].shapes.slice();if(TS_DEF.fx[id])TRACK_FX[id]=JSON.parse(JSON.stringify(TS_DEF.fx[id]));else delete TRACK_FX[id];continue}
+    let S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);
+    for(const n of TS_DEF.plan[id].shapes){if(S.length>=2)break;if(!S.includes(n))S.push(n)}
+    P.shapes=S;TRACK_FX[id]={dances:(o.dances||[]).slice(),drop:!!o.drop,noDrop:o.fin?[o.fin]:[],spell:!!o.spell,phrases:(o.phrases||[]).slice()}}}
+function saveTrackSetup(){st('sb_tracksetup',JSON.stringify(trackSetup));applyTrackSetup()}
+applyTrackSetup();
 function danceNow(){const fx=trackFX();if(fx){const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
@@ -993,7 +1046,7 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
 function labSpawnBoss(b){teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;guitarist=null;virus=null;bkRestore();blackout=null;if(labBoss==='blackout'){spawnBlackout(b);if(teCalm)blackout.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='rival'){spawnRival(b);if(teCalm)rival.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
-function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&!dancer&&!guitarist&&!virus&&!blackout){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
+function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&!dancer&&!guitarist&&!virus&&!blackout){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
@@ -1020,7 +1073,7 @@ function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap
     if(plan.ent==='loop')e.d=r*.1;else if(plan.ent==='cross')e.d=Math.floor(r/2)*.13;else e.d=r/n*2.6})}
 
 function setState(v){if(v==='title'&&pendCadet&&!st('sb_name')&&!labMode){pendCadet=false;setTimeout(()=>{if(state==='title'&&!lbEntry)cadetOpen('cadet')},700)}if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over'){overSel=0;lbChecked=false;lbEntry=null}{const I=document.getElementById('namein');if(I&&!(lbEntry&&lbEntry.phase==='type'))I.hidden=true}if(v!=='over'&&v!=='title'){lbEntry=null;lbView=null}if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
-function start(){runT0=performance.now();runSecs=0;lbEntry=null;lbView=null;endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
+function start(){labTry=labTryNext;labTryNext=false;runT0=performance.now();runSecs=0;lbEntry=null;lbView=null;endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;guitarist=null;virus=null;bkRestore();blackout=null;teWire(false);cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(labMode?selMods.filter(m=>m!=='tutorial'):selMods);deaths=0;stageDeaths=0;noHit=0;if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
