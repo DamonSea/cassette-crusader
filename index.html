@@ -232,6 +232,8 @@ body.lab .side>:not(#devp){display:none}body.lab .dev{margin:0}
       <div class="filters" id="filters"></div>
       <b>Cabinet colour</b>
       <div class="swatches" id="cabsw" role="group" aria-label="Cabinet colour"></div><div class="cabhint" id="cabhint" aria-live="polite"></div>
+      <b>Deck colour</b> <span style="color:var(--dim);font-size:14px">(on the pause screen)</span>
+      <div class="swatches" id="decksw" role="group" aria-label="Cassette deck colour"></div><div class="cabhint" id="deckhint" aria-live="polite"></div>
       <label for="off">Timing offset <span id="offv">0 ms</span></label>
       <input id="off" type="range" min="-150" max="150" step="5" value="0">
       <button id="vol">Sound: on</button>
@@ -1878,16 +1880,34 @@ function beginInsert(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.r
     tone(t+.95,90,'square',.05,.03,3000);noise(t+.95,3000,.15,.03);       // PLAY click
     noise(t+1.0,1800,.04,.45)})}                                           // tape hiss
 function tri(a,b,c,d,e,f){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.lineTo(e,f);cx.closePath();cx.fill()}
-function drawDeck(btn,hl){const pressed=btn==='play';
+/* cassette deck colours, picked on the side panel like the cabinet colour */
+const DECKS=[
+ ['purple','Midnight',{body:'#2a2250',edge:'#4a3f86',lab1:'#b9b0e6',lab2:'#6a5fb0',well:'#120c2a',btn:'#b9b0e6',glyph:'#1b0f3d',door:'#3a3070',doorEdge:'#6a5fb0',led:'#3a3070'}],
+ ['silver','Hi-Fi Silver',{body:'#a4a7b6',edge:'#d6d9e4',lab1:'#24242e',lab2:'#5a5c6c',well:'#14141c',btn:'#e4e6ee',glyph:'#24242e',door:'#3c3e4c',doorEdge:'#7a7c8c',led:'#5a5c6a',shine:1}],
+ ['black','Studio Black',{body:'#1a1a20',edge:'#3a3a44',lab1:'#ff9f3f',lab2:'#6a6a78',well:'#0a0a0e',btn:'#b8bac6',glyph:'#16161c',door:'#2a2a34',doorEdge:'#55555f',led:'#2e2e36'}],
+ ['walnut','Walnut',{body:'#6a3c1c',edge:'#9a6436',lab1:'#e8c878',lab2:'#b88a50',well:'#1a0e06',btn:'#eadcbc',glyph:'#3a200c',door:'#5a3a18',doorEdge:'#b88a50',led:'#3a2410',grain:'#00000028'}],
+ ['white','Retro White',{body:'#e6e2da',edge:'#ffffff',lab1:'#d02a3a',lab2:'#8a8680',well:'#1c1c24',btn:'#3a3a46',glyph:'#f4f1ff',door:'#4a4a56',doorEdge:'#9a968e',led:'#c8c4bc'}],
+ ['vapor','Vaporwave',{body:'#3a1660',edge:'#ff6ab0',lab1:'#3fe0d0',lab2:'#ff6ab0',well:'#1a0830',btn:'#3fe0d0',glyph:'#2a0a4a',door:'#6a2a8a',doorEdge:'#ff6ab0',led:'#4a2070',stripe:1}],
+ ['clear','Crystal Clear',{body:'#8ad8ff',edge:'#c8f0ff',lab1:'#e8fbff',lab2:'#8ad8ff',well:'#0a1a2a',btn:'#d8f4ff',glyph:'#0a2a44',door:'#3a8ab8',doorEdge:'#c8f0ff',led:'#2a5a7a',clear:1}]];
+let deckK=st('sb_deck')||'purple';const deckP=()=>(DECKS.find(d=>d[0]===deckK)||DECKS[0])[2];
+function drawDeck(btn,hl){const pressed=btn==='play',D=deckP();
   [['rew',52],['play',92],['stop',132],['ff',172]].forEach(([n,x])=>{const down=n===btn,on=n===hl,y=down?109:on?107:106;
-    cx.fillStyle=down?song.c1:on?'#ffe680':'#b9b0e6';rrect(x,y,36,14,3);cx.fill();cx.fillStyle='#1b0f3d';const c=x+18,m=y+7;
+    cx.fillStyle=down?song.c1:on?'#ffe680':D.btn;rrect(x,y,36,14,3);cx.fill();cx.fillStyle=down||on?'#1b0f3d':D.glyph;const c=x+18,m=y+7;
     if(n==='play')tri(c-3,m-4,c+4,m,c-3,m+4);else if(n==='stop')cx.fillRect(c-4,m-4,8,8)
     else if(n==='rew'){tri(c+1,m-4,c-5,m,c+1,m+4);tri(c+6,m-4,c,m,c+6,m+4)}else{tri(c-1,m-4,c+5,m,c-1,m+4);tri(c-6,m-4,c,m,c-6,m+4)}});
-  rrect(14,118,212,132,8);cx.fillStyle='#2a2250';cx.fill();cx.strokeStyle='#4a3f86';cx.lineWidth=1;rrect(14.5,118.5,211,131,8);cx.stroke();
+  {const A=cx.globalAlpha;if(D.clear)cx.globalAlpha=A*.32;rrect(14,118,212,132,8);cx.fillStyle=D.body;cx.fill();cx.globalAlpha=A}
+  cx.save();rrect(14,118,212,132,8);cx.clip();
+  if(D.grain){cx.strokeStyle=D.grain;cx.lineWidth=1;for(let i=0;i<14;i++){const y=122+i*9.5;cx.beginPath();cx.moveTo(14,y);for(let x=14;x<=226;x+=8)cx.lineTo(x,y+Math.sin(x*.05+i*1.7)*2+Math.sin(x*.13+i)*.8);cx.stroke()}}
+  if(D.shine){const g=cx.createLinearGradient(0,118,0,250);g.addColorStop(0,'#ffffff40');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000030');cx.fillStyle=g;cx.fillRect(14,118,212,132);for(let x=16;x<226;x+=2){cx.fillStyle=x%4?'#ffffff0c':'#0000000a';cx.fillRect(x,118,1,132)}}
+  if(D.stripe){const g=cx.createLinearGradient(0,240,0,250);g.addColorStop(0,'#ff6ab0');g.addColorStop(1,'#ff9a3c');cx.fillStyle=g;cx.fillRect(14,246,212,4);cx.fillStyle='#3fe0d0';cx.fillRect(14,244,212,1)}
+  if(D.clear){cx.strokeStyle='#c8f0ff55';cx.lineWidth=1;cx.beginPath();for(const [x0,y0,x1,y1] of [[20,140,36,140],[36,140,36,200],[36,200,24,200],[204,150,220,150],[204,150,204,220],[204,220,216,220],[60,240,180,240]])cx.moveTo(x0+.5,y0+.5),cx.lineTo(x1+.5,y1+.5);cx.stroke();
+    for(const [x,y] of [[24,200],[220,150],[216,220]]){cx.fillStyle='#c8f0ff88';cx.fillRect(x-1,y-1,3,3)}cx.fillStyle='#ffd23f66';for(const x of[26,214])for(let k=0;k<3;k++)cx.fillRect(x-2,166+k*8,5,4)}
+  cx.restore();
+  cx.strokeStyle=D.edge;cx.lineWidth=1;rrect(14.5,118.5,211,131,8);cx.stroke();
   cx.fillStyle='#ffffff12';cx.fillRect(22,121,196,1);
-  txt('CRUSADER',22,132,6,'#b9b0e6','left');txt('CASSETTE DECK',218,132,6,'#6a5fb0','right');
-  rrect(42,137,156,100,5);cx.fillStyle='#120c2a';cx.fill();
-  for(let i=0;i<6;i++){const lit=pressed&&i<2+Math.round(pulse*4);cx.fillStyle=lit?(i>4?'#ff5a4e':song.c2):'#3a3070';cx.fillRect(28+i*6,242,4,3);cx.fillRect(178+i*6,242,4,3)}}
+  txt('CRUSADER',22,132,6,D.lab1,'left');txt('CASSETTE DECK',218,132,6,D.lab2,'right');
+  {const A=cx.globalAlpha;if(D.clear)cx.globalAlpha=A*.8;rrect(42,137,156,100,5);cx.fillStyle=D.well;cx.fill();cx.globalAlpha=A}
+  for(let i=0;i<6;i++){const lit=pressed&&i<2+Math.round(pulse*4);cx.fillStyle=lit?(i>4?'#ff5a4e':song.c2):D.led;cx.fillRect(28+i*6,242,4,3);cx.fillRect(178+i*6,242,4,3)}}
 function drawInsert(fr){
   const t=(performance.now()-insT)/1000,E=x=>1-(1-Math.max(0,Math.min(1,x)))**3,pressed=t>.95;
   cx.globalAlpha=1-E(t/.3);txt('CASSETTE',120,44,18,'#ffd23f');txt('CRUSADER',120,62,9,'#ff5a4e');cx.globalAlpha=1;
@@ -1901,12 +1921,12 @@ function drawInsert(fr){
   const d=E((t-.72)/.16);if(d>0){const h=Math.round(100*d);cx.save();cx.translate(0,dy);
     drawDoor(h);cx.restore()}
   if(pressed){cx.globalAlpha=fa;cx.fillStyle=song.c2;tri(88,264+off,88,276+off,98,270+off);txt('PLAY',128,276+off,9,song.c2)}cx.globalAlpha=1}
-function drawDoor(h){const A=cx.globalAlpha;cx.globalAlpha=A*.5;cx.fillStyle='#3a3070';cx.fillRect(42,137,156,h);
+function drawDoor(h){const A=cx.globalAlpha,D=deckP();cx.globalAlpha=A*.5;cx.fillStyle=D.door;cx.fillRect(42,137,156,h);
   // glare streaks, clipped to the glass so they never spill over the deck
   cx.save();cx.beginPath();cx.rect(42,137,156,h);cx.clip();
   cx.globalAlpha=A*.18;cx.fillStyle='#ffffff';for(let i=0;i<3;i++){const x=60+i*44;cx.beginPath();cx.moveTo(x,137);cx.lineTo(x+10,137);cx.lineTo(x-14,137+h);cx.lineTo(x-24,137+h);cx.closePath();cx.fill()}
   cx.restore();
-  cx.globalAlpha=A*1;cx.strokeStyle='#6a5fb0';cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
+  cx.globalAlpha=A*1;cx.strokeStyle=D.doorEdge;cx.lineWidth=1;cx.strokeRect(42.5,137.5,155,h-1)}
 let pauseT=0;const PK=1,PTY=0; // same size and spot as the deck in the start animation
 // screen box of a deck key on the pause screen (deck x of the key's left edge)
 const pauseKey=x=>({x0:120-120*PK+(x-3)*PK,x1:120-120*PK+(x+39)*PK,y0:PTY+102*PK,y1:PTY+125*PK});
@@ -2857,6 +2877,13 @@ cabSw.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
 // when a run clears a track for the first time, its cabinet unlocks: announce it on the Song Clear screen and refresh the swatches
 function cabUnlockCheck(id){const C=CABS.find(c=>c[3]===id);if(!C||bestRank[id])return;setTimeout(()=>{pop('NEW CABINET: '+C[1].toUpperCase(),120,96,'#ffd23f');setCab(st('sb_cab')||'purple')},1200)}
 setCab(st('sb_cab')||'purple');
+// cassette deck colours
+const deckSw=document.getElementById('decksw'),deckHint=document.getElementById('deckhint');
+const deckSwBg=D=>D.clear?`linear-gradient(135deg,${D.body}55,${D.edge}88)`:D.grain?`repeating-linear-gradient(0deg,#00000022 0 1px,transparent 1px 5px),linear-gradient(${D.edge},${D.body})`:D.stripe?`linear-gradient(${D.body} 70%,${D.edge} 70% 85%,${D.lab1} 85%)`:`linear-gradient(${D.edge},${D.body})`;
+function setDeck(k){if(!DECKS.some(d=>d[0]===k))k='purple';deckK=k;st('sb_deck',k);
+  deckSw.innerHTML=DECKS.map(([id,l,D])=>`<button data-deck="${id}" title="${l}" aria-label="${l}" aria-pressed="${id===k}" style="--sw:${deckSwBg(D)}"><i style="display:block;margin:auto;width:20px;height:6px;border-radius:2px;background:${D.btn};box-shadow:0 8px 0 -1px ${D.well}"></i></button>`).join('')}
+deckSw.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=DECKS.find(x=>x[0]===b.dataset.deck);deckHint.textContent=d?d[1]:'';setDeck(b.dataset.deck)});
+setDeck(deckK);
 const vol=document.getElementById('vol');
 vol.addEventListener('click',()=>{muted=!muted;vol.textContent='Sound: '+(muted?'off':'on');if(master)master.gain.value=muted?0:.5});
 {const I=document.getElementById('namein');I.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(lbEntry&&lbEntry.phase==='type')cadetSubmit()}});I.addEventListener('input',()=>{const v=I.value.replace(NAME_OK,'');if(v!==I.value)I.value=v})}
