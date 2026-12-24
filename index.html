@@ -703,7 +703,7 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P.hidden=false;document.body.classList.add('lab');if(labBuilt){bossRead();return}labBuilt=true;
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`<h2>Boss lab</h2>
-  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">DJ Colossus</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
@@ -1735,9 +1735,9 @@ function drawRival(){const R=rival,now=performance.now(),X=Math.round(R.x),Y=Mat
    The head can't be hurt while both gloves are up. Knock a glove out and the head panics: now it takes damage (double with both out).
    Knocked-out gloves recover after two bars. At half health: FORTISSIMO, an attack every bar. */
 let maestro=null;
-function mtHand(side){return {side,x:120+side*82,y:-40,tx:0,ty:0,hp:12,max:12,ko:0,act:null,hitT:0,pose:'open',debris:[]}}
+function mtHand(side){return {side,x:120+side*80,y:-40,tx:0,ty:0,hp:12,max:12,ko:0,act:null,hitT:0,pose:'open',debris:[]}}
 function spawnMaestro(b){maestro={x:120,y:-70,hp:44,max:44,b0:b,ph:1,hitT:0,ting:0,blk:0,dying:0,calm:false,H:[mtHand(-1),mtHand(1)],hat:null,hint:true};eb=[];
-  pop('DJ COLOSSUS',120,150,'#ff4fd8');pop('KNOCK OUT A HAND',120,164,'#f4f1ff');
+  pop('BIG HEAD',120,150,'#ffd23f');pop('KNOCK OUT A HAND',120,164,'#f4f1ff');
   sfx(x=>{[48,52,55,60].forEach((n,i)=>tone(x+i*.12,n,'sawtooth',.08,.5,1500));noise(x+.5,1200,.15,.4)});rumble(.5,.3,400)}
 const mtUp=()=>maestro.H.filter(h=>!h.ko);
 function mtBeat(b){const M=maestro;if(!M||M.dying||b<M.b0+4)return;const r=b-M.b0;
@@ -1750,14 +1750,14 @@ function mtBeat(b){const M=maestro;if(!M||M.dying||b<M.b0+4)return;const r=b-M.b
   sfx(x=>tone(x,k==='slam'?44:k==='clap'?55:67,'triangle',.07,.2,1500))}
 // where each glove wants to be right now
 function mtHandTarget(h,M){const bt=beat,b=Math.floor(bt),bp=bt-b,A=h.act;
-  if(h.ko)return [h.x,py-34,'ko'];
+  if(h.ko)return [h.x,py-30,'ko'];
   if(A){const u=bt-A.b0;
-    if(A.k==='slam'){if(u<2){A.lane+=(px-A.lane)*.08;return [A.lane,166,'slam']}if(u<2.15)return [A.lane,166+(py-16-166)*((u-2)/.15),'slam'];if(u<3.6)return [A.lane,py-16,'slam'];if(u<5)return null;h.act=null}
+    if(A.k==='slam'){if(u<2){A.lane+=(px-A.lane)*.08;return [A.lane,166,'slam']}if(u<2.15)return [A.lane,166+(py-12-166)*((u-2)/.15),'slam'];if(u<3.6)return [A.lane,py-12,'slam'];if(u<5)return null;h.act=null}
     else if(A.k==='clap'){if(u<2)return [120+h.side*78,172,'clap'];if(u<2.12)return [120+h.side*(78-77*((u-2)/.12)),172,'clap'];if(u<3.8)return [120+h.side*1,172,'clap'];if(u<5)return null;h.act=null}
-    else if(A.k==='point'){if(u<4.2)return [M.x+h.side*70,M.y+66,'point'];h.act=null}}
+    else if(A.k==='point'){if(u<4.2)return [M.x+h.side*66,M.y+62,'point'];h.act=null}}
   // conducting: down on 1, in on 2, out on 3, up on 4
   const q=((b%4)+4)%4,C=[[0,10],[-12,4],[14,4],[0,-8]],c0=C[q],c1=C[(q+1)%4],e=Math.min(1,bp*3);
-  return [M.x+h.side*82+h.side*c0[0]*.4,M.y+26+c0[1]*.7,'open']}
+  return [M.x+h.side*80+h.side*c0[0]*.4,M.y+18+c0[1]*.7,'open']}
 function mtHit(target,dmg,x,y,perfect){const M=maestro;
   if(target==='head'){const up=mtUp().length;if(up===2){burst(x,y,'#a8f0ff',2);const n=performance.now();if(n-M.ting>120){M.ting=n;sfx(t=>tone(t,100,'triangle',.03,.05,8000))}if(n-M.blk>900){M.blk=n;pop('HANDS UP',x,y+8,'#7fb8d8')}return}
     const d=dmg*(up===0?2:1);M.hp-=d;M.hitT=performance.now();burst(x,y,'#ffd23f',6);burst(x,y,'#ffffff',3);pop((up===0?'x2 ':'')+'-'+d,M.x+(Math.random()-.5)*20,M.y+30,perfect?'#ffd23f':'#ffe08a');
@@ -1767,183 +1767,175 @@ function mtHit(target,dmg,x,y,perfect){const M=maestro;
   const h=target;h.hp-=dmg;h.hitT=performance.now();burst(x,y,'#f4f1ff',4);h.debris.push({x,y,vx:(Math.random()-.5)*70,vy:-60,r:0});pop('-'+dmg,h.x,h.y-14,'#f4f1ff');sfx(t=>{tone(t,66,'square',.06,.05,3000)});
   if(h.hp<=0){h.ko=Math.ceil(beat)+(M.ph===2?6:8);h.act=null;pop('HAND DOWN!',h.x,h.y-18,'#ffd23f');M.hint=false;sfx(t=>{tone(t,60,'square',.07,.08,3000);tone(t+.08,48,'square',.07,.2,2000)});rumble(.4,.3,150)}}
 function killMaestro(){const M=maestro;if(M.dying)return;M.dying=.01;eb=[];for(const h of M.H){h.ko=1e9;h.act=null}
-  const pts=award(7000*mult());pop('SET OVER +'+pts,120,140,'#ffd23f');sfx(x=>{[72,67,64,60,55,48].forEach((n,i)=>tone(x+i*.09,n,'sawtooth',.07,.15,2000))})}
+  const pts=award(7000*mult());pop('KNOCKED OUT +'+pts,120,140,'#ffd23f');sfx(x=>{[72,67,64,60,55,48].forEach((n,i)=>tone(x+i*.09,n,'sawtooth',.07,.15,2000))})}
 function updMaestro(dt){const M=maestro,k=Math.min(1,Math.max(0,(beat-M.b0)/4));
   for(const h of M.H)h.debris=h.debris.filter(d=>{d.vy+=280*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=dt*10;return d.y<340});
   if(M.hat){const T=M.hat;T.vy+=260*dt;T.x+=T.vx*dt;T.y+=T.vy*dt;T.r+=dt*8;if(T.y>360)M.hat=null}
-  if(M.dying){M.dying+=dt;for(const h of M.H){h.y+=(py-2-h.y)*Math.min(1,dt*3)}if(Math.random()<dt*16)burst(M.x+(Math.random()-.5)*56,M.y+(Math.random()-.5)*30,['#6b8fbe','#ff4fd8','#ffd23f'][Math.floor(Math.random()*3)],10);
-    if(M.dying>1.6){for(let i=0;i<8;i++)burst(M.x+(Math.random()-.5)*60,M.y+(Math.random()-.5)*36,['#6b8fbe','#ff4fd8','#f4f1ff'][i%3],26);for(const h of M.H)burst(h.x,h.y,'#f4f1ff',16);sfx(x=>{noise(x,180,.7,1);tone(x,34,'sawtooth',.2,1,500)});rumble(1,1,500);maestro=null}return}
-  M.y=66-(1-k)*(1-k)*150;M.x+=(120+Math.sin(beat*Math.PI/8)*10-M.x)*Math.min(1,dt*2);
-  for(const h of M.H){const t=mtHandTarget(h,M);if(!t){const hx=M.x+h.side*82,hy=M.y+26;h.x+=(hx-h.x)*Math.min(1,dt*6);h.y+=(hy-h.y)*Math.min(1,dt*6);h.pose='open';continue}
+  if(M.dying){M.dying+=dt;for(const h of M.H){h.y+=(py-2-h.y)*Math.min(1,dt*3)}if(Math.random()<dt*16)burst(M.x+(Math.random()-.5)*56,M.y+(Math.random()-.5)*30,['#f2a66e','#4a7cff','#ffd23f'][Math.floor(Math.random()*3)],10);
+    if(M.dying>1.6){for(let i=0;i<8;i++)burst(M.x+(Math.random()-.5)*60,M.y+(Math.random()-.5)*36,['#f2a66e','#4a7cff','#f4f1ff'][i%3],26);for(const h of M.H)burst(h.x,h.y,'#f4f1ff',16);sfx(x=>{noise(x,180,.7,1);tone(x,34,'sawtooth',.2,1,500)});rumble(1,1,500);maestro=null}return}
+  M.y=80-(1-k)*(1-k)*160;M.x+=(120+Math.sin(beat*Math.PI/8)*10-M.x)*Math.min(1,dt*2);
+  for(const h of M.H){const t=mtHandTarget(h,M);if(!t){const hx=M.x+h.side*80,hy=M.y+18;h.x+=(hx-h.x)*Math.min(1,dt*6);h.y+=(hy-h.y)*Math.min(1,dt*6);h.pose='open';continue}
     const fast=h.act&&((h.act.k==='slam'&&beat-h.act.b0>=2&&beat-h.act.b0<2.2)||(h.act.k==='clap'&&beat-h.act.b0>=2&&beat-h.act.b0<2.15));
     if(fast){h.x=t[0];h.y=t[1]}else{const sp=h.ko?4:10;h.x+=(t[0]-h.x)*Math.min(1,dt*sp);h.y+=(t[1]-h.y)*Math.min(1,dt*sp)}h.pose=t[2];
     const A=h.act;if(!A||M.calm)continue;const u=beat-A.b0;
     // the slam lands: crushes you if you're under it
     if(A.k==='slam'&&u>=2.05&&!A.hit){A.hit=1;burst(h.x,py,'#f4f1ff',10);sfx(x=>{noise(x,300,.4,.4);tone(x,30,'sawtooth',.12,.3,400)});rumble(.6,.6,200);
-      if(dead<=0&&!shield()&&!cap){const hi=shipXs().findIndex(x=>Math.abs(x-(h.x+(h.side>0?-6:6)))<32);if(hi>=0){burst(px,py,'#ff3a4a',14);die(hi,'boss');return}}}
+      if(dead<=0&&!shield()&&!cap){const hi=shipXs().findIndex(x=>Math.abs(x-h.x)<34);if(hi>=0){burst(px,py,'#ff3a4a',14);die(hi,'boss');return}}}
     if(A.k==='clap'&&h.side<0&&u>=2.1&&!A.hit){A.hit=1;for(const O of M.H)if(O.act&&O.act.k==='clap')O.act.hit=1;const n=M.ph===2?11:9;for(let i=0;i<n;i++){const a=Math.PI*(.15+.7*i/(n-1));eb.push({boss:1,note:1,x:120,y:166,vx:Math.cos(a)*72,vy:Math.sin(a)*72})}
       burst(120,172,'#ffd23f',14);sfx(x=>{noise(x,2500,.35,.15);noise(x+.02,1200,.2,.2)});rumble(.4,.3,120)}
     if(A.k==='point'){const n=Math.floor(u);if(n>=1&&n<=3&&!(A.f&1<<n)){A.f=(A.f||0)|1<<n;const a0=Math.atan2(py-h.y,px-h.x),sp=96+dlv()*4;for(const a of M.ph===2?[-.18,0,.18]:[0])eb.push({boss:1,note:1,x:h.x,y:h.y+4,vx:Math.cos(a0+a)*sp,vy:Math.sin(a0+a)*sp});sfx(x=>tone(x,79,'square',.05,.06,4000))}}}
   if(k<1)return;
   for(const s of shots){if(s.dead)continue;
-    const h=M.H.find(h=>!h.ko&&Math.abs(s.x-h.x)<30&&s.y>h.y-38&&s.y<h.y+36);if(h){s.dead=1;mtHit(h,s.p?2:1,s.x,s.y,!!s.p);continue}
-    if(Math.abs(s.x-M.x)>50||s.y<M.y-42||s.y>M.y+42)continue;s.dead=1;mtHit('head',s.p?2:1,s.x,s.y,!!s.p);if(!maestro||maestro.dying)return}}
+    const h=M.H.find(h=>!h.ko&&Math.abs(s.x-h.x)<30&&s.y>h.y-32&&s.y<h.y+32);if(h){s.dead=1;mtHit(h,s.p?2:1,s.x,s.y,!!s.p);continue}
+    if(Math.abs(s.x-M.x)>42||s.y<M.y-40||s.y>M.y+40)continue;s.dead=1;mtHit('head',s.p?2:1,s.x,s.y,!!s.p);if(!maestro||maestro.dying)return}}
 function mtLaser(x){const M=maestro;if(!M||M.dying||performance.now()-M.hitT<180||beat<M.b0+4)return;M.hitT=performance.now();
-  const h=M.H.find(h=>!h.ko&&Math.abs(x-h.x)<30&&h.y<py-30);if(h){mtHit(h,1,x,h.y,false);return}if(Math.abs(x-M.x)<50)mtHit('head',1,x,M.y+34,false)}
-/* ---------- DJ COLOSSUS sprites: hand-tuned pixel art built on a small logical grid, drawn at 2x ----------
-   Every sprite is built in layers: silhouette shapes, an automatic dark outline around them, then the details on top. */
-const DJP={o:'#0b0a16',k:'#000000',d:'#253150',m:'#3e5679',l:'#6b8fbe',h:'#a9cdf0',s:'#e6f4ff',E:'#f4f1ff',e:'#b9b4d8',
-  g:'#a1309a',G:'#ff4fd8',w:'#ffd2f4',c:'#2fc8b8',C:'#c8fff6',r:'#7a1030',y:'#ffd23f'};
-function djGrid(w,h){const a=new Array(w*h).fill(null);
+  const h=M.H.find(h=>!h.ko&&Math.abs(x-h.x)<30&&h.y<py-30);if(h){mtHit(h,1,x,h.y,false);return}if(Math.abs(x-M.x)<42)mtHit('head',1,x,M.y+34,false)}
+/* ---------- the head-and-hands boss, from Damon's sketches: blocky head, spiky crown of hair, big ears,
+   a heavy brow, bulb nose and zigzag teeth; mitten hands that reach in toward each other. Built on a small grid, drawn at 2x ---------- */
+const BHP={o:'#1a0f1e',S:'#ffd0a0',s:'#f2a66e',t:'#cf7a52',T:'#9c4a32',H:'#9cbcff',h:'#4a7cff',j:'#2e4fc4',J:'#1d3290',
+  E:'#f8f4ff',e:'#c9c2e8',M:'#4a0b24',m:'#8a2040',K:'#140a14',y:'#ffd23f',Y:'#fff6c0'};
+function bhGrid(w,h){const a=new Array(w*h).fill(null);
   const G={w,h,a,
     set(x,y,c){x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<w&&y<h)a[y*w+x]=c},
     get(x,y){return x>=0&&y>=0&&x<w&&y<h?a[y*w+x]:null},
-    ell(cx,cy,rx,ry,c,k=0){for(let y=Math.floor(cy-ry-1);y<=Math.ceil(cy+ry+1);y++)for(let x=Math.floor(cx-rx-1);x<=Math.ceil(cx+rx+1);x++){const dx=x-cx,dy=y-cy-k*dx;if((dx/rx)**2+(dy/ry)**2<=1)G.set(x,y,typeof c==='function'?c(x,y,dx,dy):c)}},
-    rr(x0,y0,ww,hh,rt,rb,c){for(let y=y0;y<y0+hh;y++)for(let x=x0;x<x0+ww;x++){const top=y-y0<rt,bot=y0+hh-1-y<rb,r=top?rt:bot?rb:0;if(r){const cx=x<x0+r?x0+r-.5:x>x0+ww-1-r?x0+ww-1-r+.5:x,cy=top?y0+r-.5:y0+hh-1-r+.5;if((x-cx)**2+(y-cy)**2>r*r)continue}G.set(x,y,typeof c==='function'?c(x,y):c)}},
+    ell(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry-1);y<=Math.ceil(cy+ry+1);y++)for(let x=Math.floor(cx-rx-1);x<=Math.ceil(cx+rx+1);x++){const dx=x-cx,dy=y-cy;if((dx/rx)**2+(dy/ry)**2<=1)G.set(x,y,typeof c==='function'?c(x,y,dx/rx,dy/ry):c)}},
+    poly(P,c){let y0=1e9,y1=-1e9;P.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+      for(let y=Math.floor(y0);y<=Math.ceil(y1);y++)for(let x=0;x<w;x++){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}if(ins)G.set(x,y,typeof c==='function'?c(x,y):c)}},
     cap(pts,wd,c){const r=wd/2;for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.hypot(x1-x0,y1-y0)||1;
       for(let y=Math.floor(Math.min(y0,y1)-r-1);y<=Math.ceil(Math.max(y0,y1)+r+1);y++)for(let x=Math.floor(Math.min(x0,x1)-r-1);x<=Math.ceil(Math.max(x0,x1)+r+1);x++){
         let t=((x-x0)*(x1-x0)+(y-y0)*(y1-y0))/(L*L);t=Math.max(0,Math.min(1,t));const qx=x0+(x1-x0)*t,qy=y0+(y1-y0)*t,dd=Math.hypot(x-qx,y-qy);
-        if(dd<=r)G.set(x,y,typeof c==='function'?c(x,y,dd/r,(x-qx)/r):c)}}},
+        if(dd<=r)G.set(x,y,typeof c==='function'?c(x,y,(x-qx)/r,(y-qy)/r):c)}}},
+    line(pts,c){for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let k=0;k<=n;k++)G.set(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n,c)}},
     outline(c='o'){const add=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(a[y*w+x])continue;if(G.get(x-1,y)||G.get(x+1,y)||G.get(x,y-1)||G.get(x,y+1))add.push([x,y])}add.forEach(([x,y])=>a[y*w+x]=c)},
-    draw(ctx,X,Y,s){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=a[y*w+x];if(!c)continue;ctx.fillStyle=DJP[c]||c;ctx.fillRect(X+x*s,Y+y*s,s,s)}}};
+    // lay another grid on top, with a dark edge where it meets whatever is underneath
+    over(B){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=B.get(x,y);if(c)a[y*w+x]=c}
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(B.get(x,y))continue;if(B.get(x-1,y)||B.get(x+1,y)||B.get(x,y-1)||B.get(x,y+1))a[y*w+x]='o'}},
+    draw(ctx,X,Y,s){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=a[y*w+x];if(!c)continue;ctx.fillStyle=BHP[c]||c;ctx.fillRect(X+x*s,Y+y*s,s,s)}}};
   return G}
-// metal shading: lit from the upper left
-const djTube=(t,side)=>side<-.35?'h':side<.05?'l':side<.55?'m':'d';
+const lerp=(a,b,t)=>a+(b-a)*t;
 
-/* ---- the head ----
-   mood: asleep, boot, watch, scheme, grit, rage, roar, wince, panic, dead.  look: -1..1 where its eyes point.  thump: 0..1 on the beat.  dmg: 0..2 */
-function djFace(mood,look,thump,dmg,t){const F=djGrid(56,44);
-  // headphone band over the top
-  const band=[];for(let i=0;i<=20;i++){const a=Math.PI*(1.06+.88*i/20);band.push([28+Math.cos(a)*23,22+Math.sin(a)*20])}
-  F.cap(band,5.4,'d');const band2=band.map(([x,y])=>[28+(x-28)*.93,22+(y-22)*.93]);F.cap(band2,1.6,'l');
-  // head shell
-  F.rr(9,6,38,36,10,7,(x,y)=>{const lx=x-9,ly=y-6;if(ly<2&&lx<16)return 'h';if(ly<3||lx<3)return 'l';if(lx>34||ly>32)return 'd';return 'm'});
-  // ear cups
-  const cone=2.4+thump*1.1;
-  for(const s of[-1,1]){const x0=s<0?1:44;F.rr(x0,15,11,19,4,4,(x,y)=>x-x0<2?'l':x-x0>8?'d':'m');const cx=x0+5,cy=24.5;F.ell(cx,cy,3.8,5.6,'d');F.ell(cx,cy,cone+.6,cone+1.4,'o');F.ell(cx,cy,cone,cone+.8,'g');F.ell(cx-.5,cy-.6,cone*.45,cone*.5,'G')}
+/* face moods: angry (his first sketch), wince (second), shock (third, lopsided eyes), plus asleep and dead.  look: -1..1 where the pupils point */
+function bhFace(mood,look,dmg){const W=52,H=56,F=bhGrid(W,H),cx=26;
+  // ---- ears ----
+  for(const s of[-1,1]){const ex=cx+s*20;F.ell(ex,31,5.2,7.6,(x,y,u,v)=>u*s>.35?'t':v<-.4?'S':'s')}
+  // ---- head: narrower at the top, a big square jaw ----
+  const hw=y=>y<16?lerp(14.5,16.2,(y-12)/4):y<46?lerp(16.2,19.2,(y-16)/30):19.2*Math.sqrt(Math.max(0,1-((y-46)/8.6)**2));
+  for(let y=10;y<=54;y++){const w=hw(Math.max(12,y));for(let x=Math.ceil(cx-w-.5);x<=Math.floor(cx+w-.5);x++){const r=(x-cx)/w;let c='s';if(r>.72||y>50)c='t';else if(r<-.78)c='S';F.set(x,y,c)}}
   F.outline();
-  // panel lines, rivets, chin plate, cheek grilles
-  for(let y=7;y<13;y++){F.set(27,y,'d');F.set(28,y,'l')}
-  for(const [x,y] of [[13,10],[42,10],[13,37],[42,37]]){F.set(x,y,'o');F.set(x-1,y-1,'s')}
-  for(let x=14;x<42;x++)F.set(x,39,'d');for(let x=15;x<41;x++)F.set(x,40,'l');
-  for(const cx of[12,43])for(let j=0;j<3;j++)for(let i=0;i<2;i++)F.set(cx-1+i*2,29+j*2,'d');
+  for(const s of[-1,1]){const ex=cx+s*20;F.line([[ex+s*1,27],[ex-s*1,30],[ex+s*1,34]],'t')}
+  // ---- brow: a heavy rounded bean across the forehead ----
+  const B=bhGrid(W,H);
+  const BR={angry:{l:[11,15,20],r:[41,15,20],mid:[26,27.5]},wince:{l:[12,15.5,20],r:[40,15.5,20],mid:[26,20]},shock:{l:[10,14,18.5],r:[42,16.5,19.5],mid:[26,15]},
+    asleep:{l:[11,16,19.5],r:[41,16,19.5],mid:[26,20]},dead:{l:[11,15,18.5],r:[41,15,18.5],mid:[26,17]}}[mood];
+  {const {l,r,mid}=BR;for(let x=l[0];x<=r[0];x++){const u=(x-l[0])/(r[0]-l[0]),top=lerp(l[1],r[1],u)-Math.sin(u*Math.PI)*1.2,
+      bot=u<.5?lerp(l[2],mid[1],Math.pow(u*2,mood==='angry'?.85:1.6)):lerp(r[2],mid[1],Math.pow((1-u)*2,mood==='angry'?.85:1.6));for(let y=Math.round(top);y<=Math.round(bot);y++)B.set(x,y,'s')}
+    B.ell(l[0],(l[1]+l[2])/2,2.6,(l[2]-l[1])/2+.3,'s');B.ell(r[0],(r[1]+r[2])/2,2.6,(r[2]-r[1])/2+.3,'s')}
+  for(let x=0;x<W;x++){let top=-1,bot=-1;for(let y=0;y<H;y++)if(B.get(x,y)){if(top<0)top=y;bot=y}if(top>=0){B.set(x,top,'S');if(bot>top+2)B.set(x,bot,'t')}}
+  F.over(B);
+  if(mood==='wince')F.line([[18,13],[23,12],[29,12],[34,13]],'t');
   // ---- eyes ----
-  const EY=20,EX=[18,38],lx=Math.max(-1,Math.min(1,look))*1.6;
-  const open={asleep:0,boot:(Math.floor(t*12)%3?0:1),watch:1,scheme:.6,grit:.55,rage:.85,roar:.7,wince:0,panic:1.25,dead:0}[mood];
-  for(const [i,cx] of EX.entries()){const s=i?1:-1;F.ell(cx,EY,7.2,5.4,'o');
-    if(mood==='dead'){for(let k=-2;k<=2;k++){F.set(cx+k,EY+k,'G');F.set(cx+k,EY-k,'G')}continue}
-    if(mood==='wince'){for(let k=0;k<4;k++){F.set(cx-3+k,EY-1+Math.floor(k/2)*(s<0?1:1),'l');F.set(cx-3+k+3,EY+1-Math.floor(k/2),'l')}F.set(cx-3,EY,'l');F.set(cx+3,EY,'l');continue}
-    if(open===0){F.ell(cx,EY,6,4.2,'d');for(let x=cx-4;x<=cx+4;x+=2)F.set(x,EY,'m');continue}
-    const ry=Math.max(1,4.2*Math.min(1.15,open));F.ell(cx,EY+.3,6.1,ry,(x,y)=>y>EY+ry-1.2?'e':'E');
-    const ix=cx+lx,iy=EY+(open<.7?.8:.2),big=mood!=='panic';
-    if(big){F.ell(ix,iy,2.7,Math.min(2.7,ry),'g');F.ell(ix-.2,iy-.3,1.6,Math.min(1.6,ry-.4),'G');F.set(ix,iy,'o');F.set(ix-1,iy-1,'w')}else{F.set(ix,iy,'o');F.set(ix+1,iy,'g');F.set(ix-1,iy,'g')}}
-  // ---- brows: heavy metal plates. tilt > 0 tips the inner ends down (anger), < 0 lifts them (worry) ----
-  const BT={asleep:[-.15,-.15,1],boot:[0,0,0],watch:[.2,.2,0],scheme:[-.7,.9,0],grit:[.85,.85,0],rage:[1,1,0],roar:[1.1,1.1,-1],wince:[.9,.9,1],panic:[-.9,-.9,-3],dead:[-.4,-.4,1]}[mood];
-  for(const [i,cx] of EX.entries()){const s=i?1:-1,tl=BT[i],lift=BT[2]+(mood==='scheme'&&i===0?-2:0),cy=13.2+lift,k=(s<0?1:-1)*tl*.42;
-    F.ell(cx,cy,10.2,4.1,'o',k);F.ell(cx,cy,9.2,3.1,(x,y,dx,dy)=>dy<-1.4?'l':dy>1.3?'d':'m',k);F.set(cx+s*-6,cy+k*(s*-6)-.4,'s')}
-  // ---- nose: a little vent grille ----
-  for(let j=0;j<3;j++){for(let x=25;x<=30;x++)F.set(x,25+j*2,'o');for(let x=25;x<=30;x++)F.set(x,26+j*2,'l')}
-  // ---- mouth: piano-key teeth ----
-  const W=x=>Math.round(Math.sin((x-27.5)*.32)*1),MX0=14,MX1=41;
-  const keys=(y0,hh,top)=>{for(let x=MX0+2;x<=MX1-2;x++){const kx=(x-MX0-2)%3;for(let y=y0;y<y0+hh;y++){const yy=y+W(x);if(F.get(x,yy)!=='k'&&F.get(x,yy)!=='g'&&F.get(x,yy)!=='G'&&F.get(x,yy)!=='r')continue;F.set(x,yy,kx===2?'o':(y===y0+(top?0:hh-1)?'s':'E'))}}
-    if(top){let n=0;for(let x=MX0+4;x<=MX1-4;x+=3){n++;if(n%7===3||n%7===0)continue;F.set(x,y0+W(x),'k');F.set(x,y0+1+W(x),'k');F.set(x+1,y0+W(x),'k')}}};
-  const MO={asleep:'shut',boot:'shut',watch:'smirk',scheme:'grin',grit:'grit',rage:'grit',roar:'roar',wince:'wince',panic:'o',dead:'wavy'}[mood];
-  if(MO==='shut'||MO==='smirk'||MO==='wavy'){for(let x=MX0;x<=MX1;x++){let y=33+W(x);if(MO==='smirk'&&x>31)y-=Math.round((x-31)/3);if(MO==='wavy')y=33+Math.round(Math.sin(x*.9+t*8));F.set(x,y,'o');F.set(x,y+1,'d');F.set(x,y+2,'l')}}
-  else if(MO==='grin'){for(let x=MX0;x<=MX1;x++){const u=(x-27.5)/13.5,bot=33+Math.round(3.2*(1-u*u)),top=31-Math.round(u*u*2);for(let y=top;y<=bot;y++)F.set(x,y,y===top||y===bot?'o':'k');F.set(x,bot+1,'l')}keys(32,2,true)}
-  else if(MO==='grit'||MO==='wince'){const y0=MO==='wince'?31:30,y1=MO==='wince'?35:36;for(let x=MX0;x<=MX1;x++){const edge=x<MX0+2||x>MX1-2;for(let y=y0+(edge?1:0);y<=y1-(edge?1:0);y++)F.set(x,y+W(x),y===y0+(edge?1:0)||y===y1-(edge?1:0)?'o':'k');F.set(x,y1+1+W(x),'l')}
-    keys(y0+1,MO==='wince'?2:3,true);keys(MO==='wince'?y0+3:y0+3,MO==='wince'?1:2,false);for(let x=MX0+2;x<=MX1-2;x++)F.set(x,(MO==='wince'?y0+3:y0+4)+W(x)-(MO==='wince'?0:0),F.get(x,(y0+4)+W(x))==='o'?'o':F.get(x,(y0+4)+W(x)))}
-  else if(MO==='roar'){for(let x=MX0-1;x<=MX1+1;x++){const u=(x-27.5)/15,top=29+Math.round(u*u*2),bot=40-Math.round(u*u*3);for(let y=top;y<=bot;y++){const mid=y>top+3&&y<bot-3;F.set(x,y,y===top||y===bot?'o':mid?(Math.abs(x-27.5)<5&&Math.abs(y-34.5)<2?'G':'g'):'k')}}
-    keys(30,3,true);keys(36,3,false);F.ell(27.5,34.5,2,1.4,'w')}
-  else if(MO==='o'){F.ell(27.5,34,4.6,4.2,'o');F.ell(27.5,34,3.6,3.2,'k');F.ell(27.5,35,2.4,1.8,'g');F.ell(27.5,35.4,1.2,1,'G');for(let x=25;x<=30;x++)F.set(x,31,x%3===2?'o':'E')}
-  // ---- battle damage: a dent, then a cracked ear cup ----
-  if(dmg>=1){F.set(36,9,'o');F.set(37,10,'o');F.set(38,9,'o');F.set(37,8,'d');F.set(35,10,'d')}
-  if(dmg>=2){[[46,17],[47,19],[46,21],[48,22]].forEach(([x,y])=>F.set(x,y,'o'));F.set(49,23,'y')}
-  return F}
+  const lx=Math.round(Math.max(-1,Math.min(1,look))*1.4);
+  if(mood==='angry'){for(const s of[-1,1]){const ex=cx+s*8.5;const E=bhGrid(W,H);E.ell(ex,26.8,4.8,3.6,(x,y,u,v)=>v>.55?'e':'E');
+      for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(E.get(x,y)&&(F.get(x,y)==='o'||F.get(x,y)==='t'||F.get(x,y)==='S'||(B.get(x,y))))E.a[y*W+x]=null;
+      F.over(E);const px2=ex-s*1.5+lx;F.set(px2,27,'K');F.set(px2,28,'K');F.set(px2+1,27,'K');F.set(px2+1,28,'K')}}
+  else if(mood==='wince'){for(const s of[-1,1]){const ex=cx+s*9;F.line([[ex-s*4,23],[ex+s*1,25.5],[ex-s*4,28]],'o');F.line([[ex-s*4,24],[ex,25.5]],'o')}}
+  else if(mood==='shock'){const E=bhGrid(W,H);E.ell(cx-9.5,26,6.4,6.2,(x,y,u,v)=>v>.6?'e':'E');E.ell(cx+9.5,24.5,4.2,4,(x,y,u,v)=>v>.55?'e':'E');F.over(E);
+    F.set(cx-12+lx,24,'K');F.set(cx-11+lx,24,'K');F.set(cx-12+lx,25,'K');F.set(cx-11+lx,25,'K');F.set(cx+10+lx,24,'K');F.set(cx+10+lx,25,'K')}
+  else if(mood==='dead'){for(const s of[-1,1]){const ex=cx+s*8.5;F.line([[ex-2,24],[ex+2,28]],'o');F.line([[ex+2,24],[ex-2,28]],'o')}}
+  else{for(const s of[-1,1]){const ex=cx+s*8.5;F.line([[ex-4,26],[ex-2,27],[ex+2,27],[ex+4,26]],'o')}}
+  // ---- mouth ----
+  const MO=bhGrid(W,H);
+  const mouthShape={angry:[[10,41],[17,37],[26,39],[35,37],[42,41],[40,48],[26,50],[12,48]],
+                    wince:[[9,38],[26,37],[43,38],[43,45],[26,47],[9,45]],
+                    shock:[[13,40],[20,37],[32,37],[39,40],[38,48],[26,51],[14,48]],
+                    asleep:null,dead:[[14,42],[38,42],[36,47],[16,47]]}[mood];
+  if(mouthShape){MO.poly(mouthShape,'M');
+    const fangs=(T,base)=>{const P=[[T[0][0],base]].concat(T).concat([[T[T.length-1][0],base]]);MO.poly(P,(x,y)=>MO.get(x,y)?'E':null)};
+    if(mood==='angry'){fangs([[11,40],[14,45],[17,39],[20,44],[23,40]],35);fangs([[29,40],[32,44],[35,39],[38,45],[41,41]],35);
+      for(let x=0;x<W;x++)for(let y=46;y<H;y++)if(MO.get(x,y)==='M'&&MO.get(x,y-1)==='M')MO.set(x,y,'m')}
+    else if(mood==='wince'){for(let x=10;x<=42;x++)for(let y=38;y<=46;y++)if(MO.get(x,y))MO.set(x,y,'E');
+      const Z=[];for(let x=10;x<=42;x+=2.6)Z.push([x,(Math.round((x-10)/2.6)%2)?40:44]);MO.line(Z,'o');for(let x=13;x<=40;x+=4){MO.set(x,39,'e');MO.set(x+1,45,'e')}}
+    else if(mood==='shock'){fangs([[14,40],[17,44],[20,39],[23,44],[26,39],[29,44],[32,39],[35,44],[38,40]],35);MO.ell(26,48,5,2,(x,y)=>MO.get(x,y)?'m':null)}
+    F.over(MO)}
+  else F.line([[13,43],[19,42],[26,43],[33,42],[39,43]],'o');
+  // ---- nose: a big bulb, in front of everything ----
+  const N=bhGrid(W,H);N.cap([[cx,21.5],[cx,30]],7,(x,y,u)=>u<-.3?'S':u>.4?'t':'s');N.ell(cx,33.5,6.4,4.8,(x,y,u,v)=>v>.5||u>.6?'t':(u<-.3&&v<0)?'S':'s');
+  if(mood==='wince'){N.set(cx-3,26,'t');N.set(cx+3,26,'t');N.set(cx-3,29,'t');N.set(cx+3,29,'t')}
+  F.over(N);F.set(cx-2,35,'T');F.set(cx+2,35,'T');
+  // battle damage: a bump, then a bandage
+  if(dmg>=1){F.ell(37,12.5,2.2,1.6,'s');F.set(37,12,'S')}
+  if(dmg>=2){F.line([[34,10],[40,15]],'E');F.line([[40,10],[34,15]],'E')}
+  // ---- hair: tall wild spikes, behind the head (drawn into a taller grid) ----
+  const O=bhGrid(W,64),OY=8;
+  O.poly([[6,27],[0,21],[8,18],[6,5],[14,13],[17,0],[23,11],[27,1],[31,11],[36,0],[40,13],[47,4],[45,18],[52,21],[46,27]],(x,y)=>{const u=y+(x-cx)*.12;return u<9?'H':u<18?'h':'j'});
+  O.outline();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=F.get(x,y);if(c)O.set(x,y+OY,c)}
+  // the crown sits over the top of the head
+  for(let x=0;x<W;x++){const yy=OY+11+Math.round(Math.abs(Math.sin(x*.55))*1.6);for(let y=OY+10;y<=yy;y++){const c=O.get(x,y);if(c&&c!=='o')O.set(x,y,y===yy?'o':'j')}}
+  return O}
 
-/* ---- the hands ----  pose: claw, slam, clap, point.  flex: 0..1 squeezes the claw on the beat.  Drawn as the RIGHT hand (thumb on the inside, toward the head) */
-function djHand(pose,flex,glow){const H=djGrid(36,40);const tip=(x,y)=>{H.set(x,y,'c');H.set(x,y-1,'C')};
-  const metal=(x,y,q,side)=>djTube(0,side);
-  if(pose==='slam'){// flat palm smashing down, seen from the front: wrist from above on the outside, back of the hand on top, fingers stretched flat toward the middle
-    H.rr(26,0,8,12,2,1,(x,y)=>x<28?'l':x>31?'d':'m');
-    const F=[[10,3.4],[13.2,1.6],[16.4,2.6],[19.2,6]];
-    F.slice().reverse().forEach(([y,x])=>H.cap([[17,y],[x,y]],3.6,(xx,yy,q,sd)=>q>.75&&yy>y?'d':yy<y-.6?'l':'m'));
-    H.rr(14,7,17,13,3,3,(x,y)=>{const ly=y-7;return ly<2?'h':ly<4?'l':ly>10?'d':'m'});
-    H.cap([[23,21],[12,21.6]],3.6,(x,y,q,sd)=>y<21?'l':'m');
-    H.outline();
-    F.forEach(([y,x])=>{H.set(Math.round(x),Math.round(y),'C');H.set(Math.round(x)+1,Math.round(y),'c');H.set(15,Math.round(y)-1,'h')});H.set(11,22,'c');
-    for(let x=14;x<29;x++)H.set(x,23,glow?'G':'g');for(let x=15;x<28;x+=2)H.set(x,24,'g');
-    for(let y=2;y<11;y+=3)H.set(30,y,'G');
-    return H}
-  if(pose==='clap'){// side on, palm toward the middle: fingers straight up together, thumb in front
-    H.rr(9,26,10,7,1,2,(x,y)=>x<11?'l':x>16?'d':'m');
-    H.cap([[17,24],[17,6]],4.4,(x,y,q,s)=>s<0?'m':'d');H.cap([[15,24],[15,3]],4.4,(x,y,q,s)=>s<-.3?'l':s<.4?'m':'d');H.cap([[12.5,24],[12.5,2]],4.6,metal);
-    H.rr(9,14,11,14,3,2,(x,y)=>x<11?'l':x>17?'d':'m');H.cap([[10,25],[7,15]],4.2,metal);
-    H.outline();
-    tip(12,1);tip(15,2);tip(7,14);for(const y of[10,17]){H.set(11,y,'d');H.set(12,y,'d');H.set(13,y,'d');H.set(14,y,'o');H.set(15,y,'d')}
-    for(let x=10;x<18;x++)H.set(x,29,glow?'G':'g');
-    return H}
-  if(pose==='point'){// one finger straight out, the rest curled tight, thumb across the palm
-    H.cap([[10,16],[9,1.5]],5,metal);
-    [[15,15],[19,15],[23,17]].forEach(([x,y])=>{H.cap([[x,y],[x,y-5]],5,metal)});
-    H.rr(6,15,20,13,4,4,(x,y)=>{const lx=x-6,ly=y-15;return ly<2||lx<2?'l':lx>17||ly>10?'d':'m'});
-    [[15,10],[19,10],[23,12]].forEach(([x,y])=>{H.ell(x,y,2.8,2.6,(xx,yy,dx,dy)=>dy<-1?'l':'m');H.cap([[x,y],[x,y+3.4]],3.2,metal)});
-    H.cap([[7,25],[13,20]],4.4,metal);H.rr(10,27,12,5,1,2,(x,y)=>x<12?'l':x>19?'d':'m');
-    H.outline();
-    tip(9,1);[[15,13],[19,13],[23,15]].forEach(([x,y])=>{H.set(x,y+1,'c')});
-    for(let x=11;x<21;x++)H.set(x,29,glow?'G':'g');
-    return H}
-  // claw (rest): palm toward you, fingers spread, each one bent forward at the top joint so the glowing tip hooks down in front of the finger
-  const f=flex?1:0;
-  const FING=[[[11,21],[8.5,13],[7.2,8.4],[8,14.6],5.2],[[16,20],[15.2,11.4],[14.8,6.4],[15.2,13.2],5.4],[[21,20],[21.8,11.8],[22.6,7.2],[22.2,13.6],5.4],[[25.5,22],[27.6,15.4],[29,11.4],[28.4,16.6],4.6]];
-  const TH=[[10,29],[5.6,25],[3.8,21],[5.6,25.4],4.8];const ALL=FING.concat([TH]);
-  for(const [b,k1,k2,tp,wd] of ALL){H.cap([b,k1],wd,(x,y,q,sd)=>sd<-.3?'l':sd<.45?'m':'d');H.cap([k1,k2],wd*.9,(x,y,q,sd)=>sd<-.3?'m':'d')}
-  H.rr(7,19,21,15,5,4,(x,y)=>{const lx=x-7,ly=y-19;if(ly<2&&lx<9)return 'h';return ly<3||lx<2?'l':lx>18||ly>12?'d':'m'});
-  H.rr(12,33,12,6,1,2,(x,y)=>x<14?'l':x>21?'d':'m');
-  H.outline();
-  // the hooked fingertips sit in front, with their own outline so they read as folded toward you
-  const HK=djGrid(36,40);for(const [b,k1,k2,tp,wd] of ALL){const T=[tp[0],tp[1]+f];HK.ell(k2[0],k2[1]+.2,wd*.52,wd*.48,(x,y,dx,dy)=>dy<-.8?'h':'l');HK.cap([[k2[0],k2[1]+.6],T],wd*.78,(x,y,q,sd)=>sd<-.25?'h':sd<.45?'l':'m')}
-  for(let y=0;y<40;y++)for(let x=0;x<36;x++){const c=HK.get(x,y);if(c)H.set(x,y,c)}
-  for(let y=0;y<40;y++)for(let x=0;x<36;x++){if(HK.get(x,y))continue;if(HK.get(x-1,y)||HK.get(x+1,y)||HK.get(x,y-1)||HK.get(x,y+1))H.set(x,y,'o')}
-  for(const [b,k1,k2,tp,wd] of ALL){const tx=Math.round(tp[0]),ty=Math.round(tp[1]+f+wd*.32);
-    H.set(tx,ty,'C');H.set(tx-1,ty,'c');H.set(tx+1,ty,'c');H.set(tx,ty+1,'o');H.set(tx,ty+2,'d');H.set(tx-1,ty+2,'d');H.set(tx+1,ty+2,'d'); // glowing tip with a shadow under it
-    const jx=Math.round(k1[0]),jy=Math.round(k1[1]+2);if(!HK.get(jx,jy)){H.set(jx-1,jy,'d');H.set(jx,jy,'d');H.set(jx+1,jy,'d')}}
-  const R=3.8+(glow?.7:0);H.ell(17.5,26.5,R+1,R+1,'o');H.ell(17.5,26.5,R,R,'d');H.ell(17.5,26.5,R-1.1,R-1.1,'g');H.ell(17.5,26.5,R-2.4,R-2.4,'G');H.set(17,26,'w');
-  for(let x=13;x<23;x++)H.set(x,35,'G');
-  return H}
+/* hands, in his mitten style. Drawn as the RIGHT hand (on the right of the screen, reaching toward the middle); mirrored for the left */
+function bhHand(pose,flex){const shade=(x,y,u,v)=>v<-.45?'S':v>.5?'t':'s';
+  if(pose==='slam'){// flat palm, smashing down: fingers stretched flat toward the middle
+    const G=bhGrid(40,20);G.ell(30,9,8.5,6.5,shade);G.outline();
+    [[4.5,4.6],[2,9],[3.5,13.4]].forEach(([tx,y])=>{const Fg=bhGrid(40,20);Fg.cap([[28,y],[tx,y]],4.2,shade);G.over(Fg)});
+    {const T=bhGrid(40,20);T.cap([[27,16.5],[14,17]],3.6,shade);G.over(T)}return G}
+  if(pose==='windupOLD'){// the raised claw from his sketch: knuckles up, fingers hooked down, about to slam
+    const G=bhGrid(38,28);G.ell(29,12,8,7,shade);G.outline();
+    [[22,5],[15,4],[8,6]].forEach(([kx,ky])=>{const Fg=bhGrid(38,28);Fg.cap([[kx+5,ky+6],[kx+1,ky],[kx-2.5,ky+2],[kx-3,ky+12]],4.6,shade);Fg.set(kx-3,ky+13,'S');G.over(Fg)});
+    const T=bhGrid(38,28);T.cap([[25,18],[16,22]],4.2,shade);G.over(T);return G}
+  if(pose==='clap'){// side on, fingers up together, thumb on the inside
+    const G=bhGrid(22,34);G.ell(12,24,7,8,shade);[[9,5],[12.5,3],[16,6]].forEach(([x,y])=>G.cap([[x,22],[x,y]],4,shade));G.cap([[6,24],[3,16]],3.8,shade);
+    G.outline();G.line([[11,12],[11,20]],'t');G.line([[14.5,12],[14.5,20]],'t');return G}
+  if(pose==='point'){// a fist with one finger pointing (drawn pointing left)
+    const G=bhGrid(34,22);G.ell(24,11,8,7.5,shade);G.cap([[20,9],[3,9]],4.4,shade);[[13],[17]].forEach(([y])=>G.cap([[22,y],[15,y]],4.2,shade));
+    G.outline();G.line([[18,15],[18,19]],'t');return G}
+  if(pose==='windup')return bhHand('rest',3);
+  // at rest: a fist with the back of the hand toward you (his photo): knuckles along the inner edge, curled fingers wrapping round the front, thumb tucked under
+  const G=bhGrid(34,32),f=flex||0;
+  G.ell(21,15,11,12.5,(x,y,u,v)=>{const q=u*.6+v*.8;return q<-.55?'S':q>.55?'t':'s'});G.outline();
+  // tendons on the back of the hand
+  G.line([[14,9],[22,7],[29,9]],'t');G.line([[15,15],[23,14],[30,15]],'t');
+  // knuckles: a ridge along the inner edge
+  for(const ky of[6,12,18,24]){const K=bhGrid(34,32);K.ell(12,ky+f*.5,3.6,3.1,(x,y,u,v)=>v<-.3?'S':u>.4?'t':'s');G.over(K)}
+  // the curled fingers, seen from the front-left, tucked under the knuckles
+  for(const ky of[8.5,14.5,20.5]){const Fg=bhGrid(34,32);Fg.ell(6.6,ky+f,3.6,3.2,(x,y,u,v)=>v<-.35?'S':v>.4?'t':'s');G.over(Fg)}
+  {const T=bhGrid(34,32);T.cap([[20,27.5],[9,27]],4.6,(x,y,u,v)=>v<-.3?'S':v>.4?'t':'s');G.over(T)}
+  return G}
 
-/* DJ COLOSSUS: a giant robot DJ head in headphones, with two robot hands held up like claws.
-   Its face runs through moods: powering up, watching, a scheming grin with one brow up, gritted piano-key teeth,
-   a roar, a wince when hit, panic when you knock out a hand, and X'd-out eyes when it dies. */
-function djMood(M){const now=performance.now(),hk=now-M.hitT<220,up=mtUp().length,wind=M.H.find(h=>h.act&&beat-h.act.b0<2.2),u=wind?beat-wind.act.b0:0;
-  if(M.dying)return 'dead';if(beat<M.b0+2)return 'asleep';if(beat<M.b0+4)return 'boot';if(hk)return 'wince';if(up<2)return 'panic';
-  if(M.ph===2)return wind?'roar':'rage';if(wind)return u<1.2?'scheme':'grit';return 'watch'}
-let djCv=null,djG=null;
-function djBlit(G,X,Y,s,flip){if(!djCv){djCv=document.createElement('canvas');djCv.width=64;djCv.height=48;djG=djCv.getContext('2d')}djG.clearRect(0,0,64,48);G.draw(djG,0,0,1);
-  cx.save();cx.imageSmoothingEnabled=false;cx.translate(X,Y);if(flip)cx.scale(-1,1);cx.drawImage(djCv,0,0,64,48,0,0,64*s,48*s);cx.restore()}
-function drawDJHand(h,now,thump){const pose=h.ko?'claw':h.pose==='open'?'claw':h.pose,G=djHand(pose,thump>.5?1:0,thump>.5),rec=Math.max(0,1-(now-h.hitT)/160),X=Math.round(h.x),Y=Math.round(h.y)-Math.round(rec*4);
+/* his impact burst: a spiky star with speed lines, for when the slam lands */
+function bhBurst(t){const G=bhGrid(34,30),k=Math.min(1,t*3),r=6+k*6;const P=[];for(let i=0;i<14;i++){const a=Math.PI*(1+i/13),rr=i%2?r*.55:r;P.push([17+Math.cos(a)*rr*1.3,26+Math.sin(a)*rr])}
+  G.poly(P.concat([[17+r*1.3,26],[17-r*1.3,26]]),(x,y)=>y<20?'Y':'y');G.outline();
+  for(const [x0,y0,x1,y1] of [[17,10-k*4,17,2-k*4],[10,12-k*3,6,5-k*3],[24,12-k*3,28,5-k*3]])G.line([[x0,y0],[x1,y1]],'o');return G}
+
+/* the boss from Damon's sketches, drawn in game: his angry face most of the time, a wince when hit,
+   the lopsided shocked face when you knock out a hand, eyes shut while it powers up, X'd out when it dies */
+function bhMood(M){const now=performance.now();if(M.dying)return 'dead';if(beat<M.b0+2.5)return 'asleep';if(now-M.hitT<240)return 'wince';if(mtUp().length<2)return 'shock';return 'angry'}
+let bhCv=null,bhC=null;
+function bhBlit(G,X,Y){if(!bhCv){bhCv=document.createElement('canvas');bhCv.width=64;bhCv.height=64;bhC=bhCv.getContext('2d')}bhC.clearRect(0,0,64,64);G.draw(bhC,0,0,1);
+  cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(bhCv,0,0,G.w,G.h,X,Y,G.w*2,G.h*2);cx.restore()}
+function drawBHHand(h,now,thump){const A=h.act,u=A?beat-A.b0:0;let pose=h.ko?'rest':h.pose;if(pose==='open')pose='rest';if(pose==='slam'&&A&&u<2.02)pose='windup';
+  const G=bhHand(pose,pose==='rest'?(thump>.5?1:0):0),rec=Math.max(0,1-(now-h.hitT)/160),X=Math.round(h.x),Y=Math.round(h.y)-Math.round(rec*4);
   cx.save();cx.translate(X,Y);
-  if(h.ko){cx.rotate(h.side*1.9);if(h.side<0)cx.scale(-1,1);djBlit(G,-36,-40,2,false)}
-  else if(pose==='point'){const a=Math.atan2(py-h.y,px-h.x),base=Math.atan2(1-26,9-17.5);cx.rotate(a-base);djBlit(G,-35,-53,2,false)}
-  else if(pose==='slam'){if(h.side<0)cx.scale(-1,1);djBlit(G,-40,-24,2,false)}
-  else if(pose==='clap'){if(h.side<0)cx.scale(-1,1);djBlit(G,-12,-40,2,false)}
-  else{if(h.side<0)cx.scale(-1,1);djBlit(G,-36,-40,2,false)}
+  if(h.ko){cx.rotate(h.side*1.6);if(h.side<0)cx.scale(-1,1);bhBlit(G,-34,-32)}
+  else if(pose==='point'){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1);bhBlit(G,-48,-22)}
+  else{if(h.side<0)cx.scale(-1,1);if(pose==='slam')bhBlit(G,-40,-20);else if(pose==='clap')bhBlit(G,-6,-34);else bhBlit(G,-34,-32)}
   cx.restore();
-  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*22),Math.round(h.y-34+Math.sin(a)*3),6,'#ffd23f')}}
-  for(const d of h.debris){cx.save();cx.translate(Math.round(d.x),Math.round(d.y));cx.rotate(d.r);cx.fillStyle='#6b8fbe';cx.fillRect(-2,-2,4,4);cx.fillStyle='#253150';cx.fillRect(0,0,2,2);cx.restore()}}
+  if(h.burstT){const t=(now-h.burstT)/1000;if(t<.45){const B=bhBurst(t);bhBlit(B,X-34,py-46)}else h.burstT=0}
+  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*22),Math.round(h.y-36+Math.sin(a)*3),6,'#ffd23f')}}
+  for(const d of h.debris){cx.save();cx.translate(Math.round(d.x),Math.round(d.y));cx.rotate(d.r);cx.fillStyle='#f2a66e';cx.fillRect(-2,-2,4,4);cx.fillStyle='#cf7a52';cx.fillRect(0,0,2,2);cx.restore()}}
 function drawMaestro(){const M=maestro,now=performance.now(),X=Math.round(M.x),dead=!!M.dying,P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
-  // slam warning: a shadow on your row under the hovering palm, and a dashed drop line
-  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x)+(h.side>0?-6:6),py+8,26+Math.round(u*3),3,'#000000');cx.globalAlpha=1;
-      cx.strokeStyle='#ff4fd8';cx.globalAlpha=u>1.5?.6:.25;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(h.x,h.y+24);cx.lineTo(h.x,py);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}}
-  const bt=((beat%1)+1)%1,thump=Math.max(0,1-bt*4),mood=djMood(M),hk=Math.max(0,1-(now-M.hitT)/200),bob=mood==='asleep'?0:Math.round(Math.sin(beat*Math.PI)*1),
-    shake=dead||mood==='roar'?Math.round((Math.random()-.5)*(dead?4:2)):0,Y=Math.round(M.y)-Math.round(hk*3)+bob+(dead?Math.round(M.dying*8):0);
-  const look=(px-M.x)/60,dmg=M.hp<M.max*.33?2:M.hp<M.max*.66?1:0;
-  const F=djFace(mood,look,mood==='asleep'?0:thump,dmg,now/1000);
-  // when it's badly hurt its eyes flicker
-  djBlit(F,X-56+shake,Y-44,2,false);
-  if(dmg>=2&&!dead&&Math.random()<.04)burst(X+40,Y-16,'#ffd23f',4);
-  for(const h of M.H)drawDJHand(h,now,mood==='asleep'?0:thump);
-  if(M.hint&&!dead&&beat>=M.b0+4&&Math.floor(now/400)%2)txt('SHOOT THE HANDS',120,Y+56,5,'#f4f1ff')}
+  // slam warning: a shadow on your row under the hovering hand, and a dashed drop line
+  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x),py+8,28+Math.round(u*3),3,'#000000');cx.globalAlpha=1;
+      cx.strokeStyle='#ff5a4e';cx.globalAlpha=u>1.5?.6:.25;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(h.x,h.y+30);cx.lineTo(h.x,py);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
+    if(A&&A.k==='slam'&&A.hit&&!h.burstT&&beat-A.b0<2.4)h.burstT=now}
+  const bt=((beat%1)+1)%1,thump=Math.max(0,1-bt*4),mood=bhMood(M),hk=Math.max(0,1-(now-M.hitT)/200),bob=mood==='asleep'?0:Math.round(Math.sin(beat*Math.PI)*1),
+    shake=dead||(M.ph===2&&Math.random()<.3)?Math.round((Math.random()-.5)*(dead?4:2)):0,Y=Math.round(M.y)-Math.round(hk*3)+bob+(dead?Math.round(M.dying*8):0);
+  const dmg=M.hp<M.max*.33?2:M.hp<M.max*.66?1:0;
+  bhBlit(bhFace(mood,(px-M.x)/60,dmg),X-52+shake,Y-70);
+  for(const h of M.H)drawBHHand(h,now,mood==='asleep'?0:thump);
+  if(M.hint&&!dead&&beat>=M.b0+4&&Math.floor(now/400)%2)txt('SHOOT THE HANDS',120,Y+66,5,'#f4f1ff')}
 
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
