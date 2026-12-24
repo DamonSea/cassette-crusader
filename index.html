@@ -2151,6 +2151,7 @@ const DN_POSE={
   slide:{N:[24,16],P:[20,31],Le:[17,18],Lh:[9,12],Re:[29,22],Rh:[35,27],Lk:[14,40],Lf:[5,50],Rk:[24,41],Rf:[26,50]},
   splits:{N:[20,27],P:[20,41],Le:[14,20],Lh:[9,12],Re:[26,20],Rh:[31,12],Lk:[10,45],Lf:[2,50],Rk:[30,45],Rf:[38,50]},
   strut:{N:[20,15],P:[20,30],Le:[12,11],Lh:[17,7],Re:[28,11],Rh:[23,7],Lk:[16,35],Lf:[17,43],Rk:[23,40],Rf:[24,50]},
+  finale:{N:[21,15],P:[19,30],Le:[12,23],Lh:[14,30],Re:[28,8],Rh:[35,0],Lk:[14,40],Lf:[11,50],Rk:[23,40],Rf:[26,50]},
   bow:{N:[25,22],P:[20,32],Le:[28,28],Lh:[24,34],Re:[33,22],Rh:[37,16],Lk:[17,41],Lf:[16,50],Rk:[23,41],Rf:[24,50]}};
 function dnLerp(A,B,t){const o={};for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*t,A[k][1]+(B[k][1]-A[k][1])*t];return o}
 /* draw the figure from its joints: back arm, legs, body, head, front arm */
@@ -2216,10 +2217,12 @@ function dnHit(dmg,x,y,perfect){const D=dancer;if(!D||D.dying)return;D.hp-=dmg;D
   sfx(t=>{tone(t,55,'square',.08,.06,2200);noise(t,2000,.06,.06)});rumble(.25,.15,60);
   if(D.ph===1&&D.hp<=D.max/2){D.ph=2;D.nextOff=Math.ceil(beat)+2;pop('THE MUSIC GETS FASTER',120,180,'#ff7ad0')}
   if(D.hp<=0)killDancer()}
-function killDancer(){const D=dancer;if(D.dying)return;D.dying=.01;D.off=null;eb=[];dnSetPose('splits');const pts=award(7000*mult());pop("SHOW'S OVER!",120,150,'#ff7ad0');pop('+'+pts,120,164,'#ffd23f');
-  sfx(x=>{[79,76,72,67,60].forEach((n,i)=>tone(x+i*.1,n,'square',.06,.12,3000));noise(x+.5,800,.4,.5)})}
+function killDancer(){const D=dancer;if(D.dying)return;D.dying=.01;D.off=null;D.aim=null;eb=[];dnSetPose('finale');D.confetti=[];const pts=award(7000*mult());D.pts=pts;
+  sfx(x=>{noise(x,200,.25,.5);[67,72].forEach((n,i)=>tone(x+.3+i*.12,n,'square',.06,.1,3000));[72,76,79,84].forEach(n=>tone(x+.6,n,'square',.05,.9,3000))})}
 function updDancer(dt){const D=dancer;
-  if(D.dying){D.dying+=dt;if(Math.random()<dt*14)burst(D.x+(Math.random()-.5)*50,D.y-Math.random()*80,['#ff3fa4','#ffd23f','#3fe0ff'][Math.floor(Math.random()*3)],8);if(D.dying>1.8){for(let i=0;i<6;i++)burst(D.x+(Math.random()-.5)*60,D.y-Math.random()*90,['#ff3fa4','#ffd23f','#ffffff'][i%3],20);rumble(1,1,500);dancer=null}return}
+  if(D.dying){D.dying+=dt;const C=D.confetti;if(D.dying>.6&&!D.ta){D.ta=1;pop("SHOW'S OVER!",120,170,'#ff7ad0');pop('+'+D.pts,120,184,'#ffd23f')}if(D.dying>.35&&D.dying<2.4)for(let i=0;i<Math.round(dt*90);i++)C.push({x:Math.random()*240,y:-4,vx:(Math.random()-.5)*20,vy:30+Math.random()*40,c:['#ff3fa4','#ffd23f','#3fe0ff','#b06ce8','#ffffff'][Math.floor(Math.random()*5)],ph:Math.random()*6,w:Math.random()<.5?2:3});
+    for(const q of C){q.ph+=dt*8;q.x+=(q.vx+Math.sin(q.ph)*14)*dt;q.y+=q.vy*dt}D.confetti=C.filter(q=>q.y<H+4);
+    if(D.dying>2.8){for(let i=0;i<6;i++)burst(D.x+(Math.random()-.5)*60,D.y-Math.random()*90,['#ff3fa4','#ffd23f','#ffffff'][i%3],20);rumble(1,1,500);dancer=null}return}
   const k=Math.min(1,Math.max(0,(beat-D.b0)/4));D.y=124-(1-k)*(1-k)*150;
   const spd=D.off?260:D.move==='slide'?220:60;if(Math.abs(D.tx-D.x)>1)D.x+=Math.sign(D.tx-D.x)*Math.min(Math.abs(D.tx-D.x),dt*spd);
   if(D.move==='slide'&&!D.calm&&Math.abs(D.tx-D.x)>4&&Math.random()<dt*7)eb.push({boss:1,spark:1,x:D.x,y:D.y-30,vx:0,vy:70});
@@ -2231,8 +2234,11 @@ function updDancer(dt){const D=dancer;
     if(Math.abs(s.x-D.x)<13&&s.y<D.y&&s.y>D.y-100){s.dead=1;dnHit(s.p?2:1,s.x,s.y,!!s.p);if(!dancer||dancer.dying)return}}}
 function dancerLaser(x){const D=dancer;if(!D||D.dying||beat<D.b0+4||performance.now()-D.hitT<180)return;if(Math.abs(x-D.x)<13)dnHit(1,x,D.y-50,false)}
 function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,bp=((beat%1)+1)%1;
+  // the big finish: a spotlight drops onto him
+  if(D.dying){const a=Math.min(1,D.dying/.3)*(D.dying>2.4?Math.max(0,1-(D.dying-2.4)/.4):1);cx.save();cx.globalAlpha=a;const g=cx.createLinearGradient(0,0,0,D.y+12);g.addColorStop(0,'rgba(255,250,220,.05)');g.addColorStop(1,'rgba(255,240,180,.38)');cx.fillStyle=g;
+    cx.beginPath();cx.moveTo(D.x-8,0);cx.lineTo(D.x+8,0);cx.lineTo(D.x+36,D.y+8);cx.lineTo(D.x-36,D.y+8);cx.fill();cx.fillStyle='rgba(255,240,180,.35)';cx.beginPath();cx.ellipse(D.x,D.y+6,36,6,0,0,6.283);cx.fill();cx.restore()}
   // dance floor
-  for(let i=0;i<4;i++){const lit=now-D.tiles[i]<260,cue=D.off&&D.off.show===i,on=lit||cue||(Math.floor(beat)+i)%4===0;
+  for(let i=0;i<4;i++){const lit=now-D.tiles[i]<260,cue=D.off&&D.off.show===i,on=lit||cue||(D.dying?(Math.floor(now/90)+i)%2===0:(Math.floor(beat)+i)%4===0);
     cx.fillStyle='#0b0614';cx.fillRect(DN_TILES[i]-20,D.y,40,12);cx.globalAlpha=on?.95:.28;cx.fillStyle=DN_TCOL[i];cx.fillRect(DN_TILES[i]-19,D.y+1,38,10);cx.globalAlpha=on?.6:.15;cx.fillStyle='#ffffff';cx.fillRect(DN_TILES[i]-17,D.y+2,34,2);cx.globalAlpha=1;
     if(D.off&&D.off.turn){txt(String(i+1),DN_TILES[i],D.y+10,6,'#0b0614')}}
   // pose
@@ -2241,7 +2247,8 @@ function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,b
     if(sd>0){J.Re=E;J.Rh=Hh;J.Le=[13,22];J.Lh=[16,29]}else{J.Le=E;J.Lh=Hh;J.Re=[27,22];J.Rh=[24,29]}}
   let flip=false,back=false;if(D.pose==='spin'&&beat-D.poseB<1.2){const q=Math.floor((beat-D.poseB)*8)%4;flip=q>=2;back=q===1||q===3}
   const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):0;
-  dnBlit(dnFigure(J,back,D.dying?'dead':hurt?'hurt':'ok'),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
+  dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok'),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
+  if(D.confetti)for(const q of D.confetti){cx.fillStyle=q.c;const fl=Math.abs(Math.cos(q.ph));cx.fillRect(Math.round(q.x),Math.round(q.y),Math.max(1,Math.round(q.w*fl)),q.w)}
   // aim telegraph
   if(D.aim&&!D.calm){const A=D.aim;cx.fillStyle=Math.floor(beat*8)%2?'#ff7ad0':'#ffffff';for(let i=1;i<26;i++){cx.fillRect(Math.round(A.x+Math.cos(A.a)*i*9),Math.round(A.y+Math.sin(A.a)*i*9),1,1)}}}
 
