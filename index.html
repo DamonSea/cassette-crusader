@@ -704,9 +704,12 @@ function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`<h2>Boss lab</h2>
   <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div></section>
   <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
+  const LK=document.getElementById('bl-look');LK.addEventListener('change',()=>{teLook=LK.value;LK.blur()});
   P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.act,play=state==='play',E=teater&&!teater.dying?teater:null;
+    if(a==='lk-1'||a==='lk1'){const i=TE_LOOKS.findIndex(l=>l[0]===teLook),n=TE_LOOKS.length;teLook=TE_LOOKS[(i+(a==='lk1'?1:-1)+n)%n][0];LK.value=teLook}
     if(a==='fight'&&play){boss=null;queen=null;en=[];eb=[];chal=null;if(teater)teater=null;stageB=Math.ceil(beat);spawnTE(Math.ceil(beat));if(teCalm)teater.calm=true}
     else if(a==='auto')bossAuto=!bossAuto;
     else if(a==='p2'&&E&&E.ph===1){E.hp=Math.floor(E.max/2);teFF()}
@@ -1387,6 +1390,44 @@ function updTE(dt){const E=teater;
     else{burst(s.x,s.y,'#a8f0ff',2);const n=performance.now();if(n-E.ting>120){E.ting=n;sfx(x=>tone(x,100,'triangle',.03,.05,8000))}if(n-E.blk>900){E.blk=n;pop(E.jam?'JAMMED':'BLOCKED',s.x,s.y+6,'#7fb8d8')}}}}
 function teJaw(){const E=teater;if(!E||E.dying)return 4;const bp=((beat%1)+1)%1;if(E.jam)return 3+Math.abs(Math.sin(beat*Math.PI*6))*3;return teOpen()?11*Math.min(1,bp*5):11*Math.max(0,1-bp*7)}
 function teLaser(x){const E=teater;if(!E||E.dying||E.jam||performance.now()-E.hitT<180||beat<E.b0+4)return;if(Math.abs(x-E.x)>16||teJaw()<=5)return;teHit(1,x,E.y+12,false)}
+/* looks for the Tape Eater: every one keeps the same chomping mouth and cassette-reel eyes, only the head around them changes.
+   Each returns its colours [outline, body, highlight] so the jaw matches */
+const TE_LOOKS=[['blob','Original'],['cassette','Living cassette'],['boombox','Boombox'],['shaggy','Shaggy'],['walkman','Walkman']];
+let teLook='blob';
+function teHead(look,P2,P,ell,now){const bt=((beat%1)+1)%1,thump=Math.max(0,1-bt*4);
+  if(look==='cassette'){const C=P2?['#1a0a10','#5a2030','#7a3448']:['#101018','#3a3a4c','#55556e'];
+    // a cassette shell with a cream label up top, corner screws and a dark window round the reels
+    P(-34,-24,68,40,C[0]);P(-33,-23,66,38,C[1]);P(-33,-23,66,2,C[2]);
+    P(-28,-21,56,8,'#f0e6c8');P(-28,-17,56,2,P2?'#ff3a4a':'#e8504a');P(-26,-20,18,1,'#b8ae90');P(8,-20,16,1,'#b8ae90');
+    P(-24,-12,48,13,'#12060f');P(-23,-11,46,1,'#2a2a3a');
+    for(const [x,y] of [[-31,-21],[29,-21],[-31,12],[29,12]]){P(x,y,3,3,'#12060f');P(x+1,y+1,1,1,'#b8b0c8')}
+    return C}
+  if(look==='boombox'){const C=P2?['#140810','#7a1e2e','#a8384a']:['#14101e','#c23a4a','#e86a76'];
+    // a boombox: carry handle, antenna, and speakers on the cheeks that pump on every beat
+    P(-20,-31,40,3,C[0]);P(-20,-31,3,9,C[0]);P(17,-31,3,9,C[0]);P(-19,-30,38,1,'#8a8a9a');
+    cx.strokeStyle='#b8b0c8';cx.lineWidth=1;cx.beginPath();cx.moveTo(26,-22);cx.lineTo(38,-40);cx.stroke();P(37,-42,3,3,'#f4f1ff');
+    P(-38,-22,76,36,C[0]);P(-37,-21,74,34,C[1]);P(-37,-21,74,2,C[2]);P(-24,-14,48,16,'#2a1020');
+    for(const s of[-1,1]){const r=7+Math.round(thump*1.5);ell(s*30,-3,r,r,'#12060f');ell(s*30,-3,r-2,r-2,'#3a3a4c');ell(s*30,-3,2,2,'#8a8a9a')}
+    for(let i=0;i<6;i++)P(-10+i*4,-19,2,2,i<Math.round(thump*6)?'#4dff6a':'#2a4a30');
+    return C}
+  if(look==='shaggy'){const C=P2?['#2a0808','#a8302a','#d8503a']:['#0f2a1c','#2f9f6d','#4ee39a'];
+    // a shaggy monster: fur spiking out all round, two stubby horns
+    for(const s of[-1,1]){P(s*16-2,-27,4,6,'#e8dcc0');P(s*16-1+s,-30,3,4,'#e8dcc0');P(s*16+s*2,-32,2,3,'#e8dcc0')}
+    for(let k=0;k<26;k++){const a=k/26*Math.PI*2,w=Math.sin(now/220+k*1.7)*1.5,rx=34+w,ry=22+w;P(Math.cos(a)*rx-2,-2+Math.sin(a)*ry-2,4,4,C[0]);P(Math.cos(a)*(rx-1)-1,-2+Math.sin(a)*(ry-1)-1,3,3,C[1])}
+    ell(0,-2,32,20,C[0]);ell(0,-3,31,19,C[1]);for(let k=0;k<12;k++)P(-24+k*4+(k%2),-16+(k%3)*2,1,3,C[2]);
+    return C}
+  if(look==='walkman'){const C=P2?['#140a0a','#6a2a2a','#9a4040']:['#0e1a2a','#2a6ab0','#5aa0e0'];
+    // a walkman: headphone band over the top with fat ear pads, a metal faceplate and a belt clip ridge
+    cx.strokeStyle='#12060f';cx.lineWidth=4;cx.beginPath();cx.arc(0,-6,36,Math.PI*1.08,Math.PI*1.92);cx.stroke();cx.strokeStyle='#8a8a9a';cx.lineWidth=2;cx.stroke();cx.lineWidth=1;
+    P(-30,-24,60,40,C[0]);P(-29,-23,58,38,C[1]);P(-29,-23,58,2,C[2]);P(-26,-15,52,15,'#b8b0c8');P(-25,-14,50,13,'#12060f');
+    for(const s of[-1,1]){P(s*37-6,-14,12,16,'#12060f');P(s*37-5,-13,10,14,'#f0a030');P(s*37-4,-12,3,12,'#ffd27a')}
+    P(-18,-21,36,2,'#d8d0e8');for(let i=0;i<4;i++)P(-14+i*8,-21,3,2,'#5a5a72');
+    return C}
+  // the original: a round purple head with little screw ears
+  const C=P2?['#2a0f20','#8a2d4a','#b84468']:['#1e0f30','#5b2d8a','#7a44b0'];
+  ell(0,-2,32,20,C[0]);ell(0,-3,30,18,C[1]);ell(-4,-10,18,6,C[2]);
+  for(const s of[-1,1]){P(s*31-2,-10,4,4,C[0]);P(s*31-1,-9,2,2,'#b8b0c8')}
+  return C}
 function drawTE(){const E=teater,now=performance.now(),X=Math.round(E.x),Y=Math.round(E.y),T=E.dying?0:E.T,jo=Math.round(teJaw()),dead=!!E.dying,P2=E.ph===2;
   const P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
@@ -1395,11 +1436,7 @@ function drawTE(){const E=teater,now=performance.now(),X=Math.round(E.x),Y=Math.
   cx.lineCap='round';for(const [w,c] of [[3,'#3a2010'],[1.4,'#c98a52']]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();
     for(let i=0;i<=28;i++){const u=i/28;if(u<snap)continue;const yy=330+(ty-330)*u,xx=120+(X-120)*u+Math.sin(u*10+now/(160-T*80))*amp*Math.sin(u*Math.PI);if(i===0||u-1/28<snap)cx.moveTo(xx,yy);else cx.lineTo(xx,yy)}cx.stroke()}cx.lineWidth=1;
   const hk=Math.max(0,1-(now-E.hitT)/200),wince=hk>.25&&!dead,sh=dead||E.jam?(Math.random()-.5)*3:0;cx.save();cx.translate(X+sh,Y-Math.round(hk*4));cx.scale(1+hk*.08,1-hk*.1);
-  const C=P2?['#2a0f20','#8a2d4a','#b84468']:['#1e0f30','#5b2d8a','#7a44b0'];
-  // head
-  ell(0,-2,32,20,C[0]);ell(0,-3,30,18,C[1]);ell(-4,-10,18,6,C[2]);
-  // ears: little cassette screws
-  for(const s of[-1,1]){P(s*31-2,-10,4,4,C[0]);P(s*31-1,-9,2,2,'#b8b0c8')}
+  const C=teHead(teLook,P2,P,ell,now);
   // eyes are cassette reels, spinning as it chews (fast forward spins them hard)
   for(const s of[-1,1]){const ex=s*13,ey=-6;if(wince){ell(ex,ey,7,3,'#12060f');P(ex-5,ey-1,10,2,'#f4f1ff');continue}ell(ex,ey,7,7,'#12060f');ell(ex,ey,6,6,dead?'#8a8a9a':'#f4f1ff');ell(ex,ey,2,2,'#12060f');
     for(let j=0;j<3;j++){const a=E.reel*s+j*Math.PI*2/3;P(ex+Math.cos(a)*4-1,ey+Math.sin(a)*4-1,2,2,'#12060f')}
