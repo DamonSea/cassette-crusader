@@ -2833,7 +2833,7 @@ function onBeat(b){
 /* in-game modifier menu (title / game-over screens): up/down to move, fire to toggle, back to close */
 let modMenu=null;
 // mods menu order: Tutorial first, then easiest to hardest by multiplier (ties in rough order of difficulty), Endless last
-const MOD_EASE=['quake','surf','tuning','mirror','flips','closeup','nogreat','infest','armor','double','signal','fragile','avalanche','silent','blind','onelife'];
+const MOD_EASE=['quake','surf','weak','tuning','mirror','flips','closeup','nogreat','infest','armor','double','signal','fragile','avalanche','silent','blind','onelife'];
 const MM_ROWS=()=>(labMode?[]:['tutorial']).concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless'&&!(k==='double'&&HALF(song))).sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
 const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
@@ -2973,11 +2973,11 @@ function sigRoll(a,speed){if(a<=0)return;const y=((performance.now()/1000*speed)
 function sigBars(){const C=['#c0c0c0','#c0c000','#00c0c0','#00c000','#c000c0','#c00000','#0000c0'];C.forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(i*W/7,0,W/7+1,H*.68)});
   const D=['#0000c0','#131313','#c000c0','#131313','#00c0c0','#131313','#c0c0c0'];D.forEach((c,i)=>{cx.fillStyle=c;cx.fillRect(i*W/7,H*.68,W/7+1,H*.08)});cx.fillStyle='#00214c';cx.fillRect(0,H*.76,W*.18,H);cx.fillStyle='#fff';cx.fillRect(W*.18,H*.76,W*.18,H);cx.fillStyle='#32006a';cx.fillRect(W*.36,H*.76,W*.18,H);cx.fillStyle='#131313';cx.fillRect(W*.54,H*.76,W,H)}
 function sigOSD(t,col){cx.fillStyle='#0008';cx.fillRect(160,30,70,16);txt(t,195,42,8,col||'#7dff7d')}
-function applySignal(){const esc=song&&song.id==='final',fl=hasMod('flips'),ys=hasMod('signal'),tu=hasMod('tuning');if(state!=='play'||paused||!(esc||fl||ys||tu))return;sigInit();const b=mbeat,bar=Math.floor(b/4),bp2=b-bar*4,now=performance.now()/1000;
+function applySignal(){const esc=song&&song.id==='final',wk=hasMod('weak'),fl=hasMod('flips'),ys=hasMod('signal'),tu=hasMod('tuning');if(state!=='play'||paused||!(esc||wk||fl||ys||tu))return;sigInit();const b=mbeat,bar=Math.floor(b/4),bp2=b-bar*4,now=performance.now()/1000;
   cx.save();cx.setTransform(sc,0,0,sc,0,0);
   const fst=esc&&song.file?ac.currentTime-songT0-18:-9,fmute=fst<-.15||fst>1.65?1:fst<0?-fst/.15:fst>1.5?(fst-1.5)/.15:0; // the weak signal steps aside for the 0:18 flicker
-  if(esc){ // Escapism: every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
-    const ph=(b%32)/4,et=ac.currentTime-songT0;escArm=et>=30&&(escArm||ph<4); // no weak signal for the first 30 seconds, then it starts on the next clean cycle
+  if(esc||wk){ // Weak Signal (Escapism's own, or the modifier): every 8 bars the station drifts out (2 bars), is at its worst for a bar, then clears (1 bar)
+    const ph=(b%32)/4,et=ac.currentTime-songT0;escArm=(esc?et>=30:true)&&(escArm||ph<4); // Escapism waits 30 seconds; the modifier starts on the first clean cycle
     const k=!escArm?0:(ph<4?0:ph<6?(ph-4)/2:ph<7?1:ph<8?1-(ph-7):0)*fmute,j=k*(.85+.15*Math.sin(now*23));
     if(k>0){sigTear(j*.9);sigRoll(j,.6);sigSnow(j*.55)}}
   if(esc&&song.file){ // Escapism: one tuning flicker at 0:18, about a second and a half
@@ -3369,6 +3369,7 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a
   quake:{mult:1.1,tag:'eq',name:'Earthquake',code:'QUAK',col:'#ffb84f',desc:'the screen shakes hard on every beat, shot and explosion'},
   advance:{mult:1.25,tag:'ci',name:'Closing In',code:'CLOS',col:'#ff6b6b',desc:'the swarm creeps down toward you on every beat until you clear the stage'},
   avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
+  weak:{mult:1.2,tag:'ws',name:'Weak Signal',code:'WEAK',col:'#a8a8ff',desc:'every 8 bars the station drifts out: snow, tearing and a rolling bar build up for a few bars, then the picture clears'},
   tuning:{mult:1.2,tag:'tn',name:'Tuning',code:'TUNE',col:'#ffb347',desc:'a haze of static, and every few bars the picture loses the station, smearing into colour fringes until it locks back in'},
   flips:{mult:1.2,tag:'cf',name:'Channel Flips',code:'CHAN',col:'#d8d8e8',desc:'on the first beat of some bars the picture cuts to static, colour bars or another channel for a beat'},
   signal:{mult:1.3,tag:'ys',name:'Your Signal',code:'SIGN',col:'#7dff7d',desc:'every miss adds static to the picture; Perfects tune it back in'},
@@ -3380,8 +3381,8 @@ const MOD_SHORT={tutorial:'Learn the basics. Neon Drive only.',blind:'Beat guide
   fragile:'Every miss costs you a ship.',silent:'Bugs only visible on beat.',mirror:'Flipped upside down.',
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'More bugs on screen.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
-  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',tuning:'The picture drifts off the station every few bars.',flips:'The picture cuts to another channel for a beat.',signal:'Misses add static. Perfects tune it back in.',endless:'The fun will never end.'};
-const MOD_LIST=['tutorial','nogreat','onelife','fragile','silent','mirror','double','surf','tuning','flips','signal','armor','avalanche','quake','closeup','endless'];
+  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',weak:'Every 8 bars the station fades into snow, then clears.',tuning:'The picture drifts off the station every few bars.',flips:'The picture cuts to another channel for a beat.',signal:'Misses add static. Perfects tune it back in.',endless:'The fun will never end.'};
+const MOD_LIST=['tutorial','nogreat','onelife','fragile','silent','mirror','double','surf','weak','tuning','flips','signal','armor','avalanche','quake','closeup','endless'];
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
