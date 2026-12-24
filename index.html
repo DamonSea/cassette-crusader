@@ -703,12 +703,11 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P.hidden=false;document.body.classList.add('lab');if(labBuilt){bossRead();return}labBuilt=true;
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`<h2>Boss lab</h2>
-  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
-  <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p><div class="pick" style="margin-top:6px">${B('fc-1','‹')}<select id="bl-face" style="flex:1;min-width:120px">${MT_FACES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('fc1','›')}</div><p class="note">Face for the head-and-hands boss.</p></section>
+  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">The Monolith</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
   const BS=document.getElementById('bl-boss');BS.addEventListener('change',()=>{labBoss=BS.value;BS.blur();if(state==='play'){boss=null;queen=null;en=[];eb=[];chal=null;stageB=Math.ceil(beat);labSpawnBoss(Math.ceil(beat))}});
-  const FC=document.getElementById('bl-face');FC.addEventListener('change',()=>{mtFace=FC.value;FC.blur()});
   const LK=document.getElementById('bl-look');LK.addEventListener('change',()=>{teLook=LK.value;LK.blur()});
   P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=b.dataset.act,play=state==='play',E=teater&&!teater.dying?teater:null,R=trio&&!trio.dying?trio:null,TB=E||R,DV=dev&&!dev.dying?dev:null;
     if(a==='p2'&&DV&&DV.ph===1){DV.hp=Math.floor(DV.max/2);devPanel()}
@@ -719,7 +718,6 @@ function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P
     if(a==='p2'&&maestro&&!maestro.dying&&maestro.ph===1){maestro.ph=2;maestro.hp=Math.floor(maestro.max/2);pop('FORTISSIMO!',120,150,'#ff5a4e')}
     if(a==='kill'&&maestro&&!maestro.dying)killMaestro();
     if(a==='kill'&&DV)killDev();
-    if(a==='fc-1'||a==='fc1'){const i=MT_FACES.findIndex(l=>l[0]===mtFace),n=MT_FACES.length;mtFace=MT_FACES[(i+(a==='fc1'?1:-1)+n)%n][0];FC.value=mtFace}
     if(a==='lk-1'||a==='lk1'){const i=TE_LOOKS.findIndex(l=>l[0]===teLook),n=TE_LOOKS.length;teLook=TE_LOOKS[(i+(a==='lk1'?1:-1)+n)%n][0];LK.value=teLook}
     if(a==='fight'&&play){boss=null;queen=null;en=[];eb=[];chal=null;stageB=Math.ceil(beat);labSpawnBoss(Math.ceil(beat))}
     else if(a==='auto')bossAuto=!bossAuto;
@@ -1739,7 +1737,7 @@ function drawRival(){const R=rival,now=performance.now(),X=Math.round(R.x),Y=Mat
 let maestro=null;
 function mtHand(side){return {side,x:120+side*64,y:-40,tx:0,ty:0,hp:12,max:12,ko:0,act:null,hitT:0,pose:'open',debris:[]}}
 function spawnMaestro(b){maestro={x:120,y:-70,hp:44,max:44,b0:b,ph:1,hitT:0,ting:0,blk:0,dying:0,calm:false,H:[mtHand(-1),mtHand(1)],hat:null,hint:true};eb=[];
-  pop((MT_FACES.find(f=>f[0]===mtFace)||MT_FACES[0])[2],120,150,'#ffd23f');pop('KNOCK OUT A HAND',120,164,'#f4f1ff');
+  pop('THE MONOLITH',120,150,'#b896f0');pop('KNOCK OUT A HAND',120,164,'#f4f1ff');
   sfx(x=>{[48,52,55,60].forEach((n,i)=>tone(x+i*.12,n,'sawtooth',.08,.5,1500));noise(x+.5,1200,.15,.4)});rumble(.5,.3,400)}
 const mtUp=()=>maestro.H.filter(h=>!h.ko);
 function mtBeat(b){const M=maestro;if(!M||M.dying||b<M.b0+4)return;const r=b-M.b0;
@@ -1769,7 +1767,7 @@ function mtHit(target,dmg,x,y,perfect){const M=maestro;
   const h=target;h.hp-=dmg;h.hitT=performance.now();burst(x,y,'#f4f1ff',4);h.debris.push({x,y,vx:(Math.random()-.5)*70,vy:-60,r:0});pop('-'+dmg,h.x,h.y-14,'#f4f1ff');sfx(t=>{tone(t,66,'square',.06,.05,3000)});
   if(h.hp<=0){h.ko=Math.ceil(beat)+(M.ph===2?6:8);h.act=null;pop('HAND DOWN!',h.x,h.y-18,'#ffd23f');M.hint=false;sfx(t=>{tone(t,60,'square',.07,.08,3000);tone(t+.08,48,'square',.07,.2,2000)});rumble(.4,.3,150)}}
 function killMaestro(){const M=maestro;if(M.dying)return;M.dying=.01;eb=[];for(const h of M.H){h.ko=1e9;h.act=null}
-  const pts=award(7000*mult());pop('BRAVO! +'+pts,120,140,'#ffd23f');sfx(x=>{[72,67,64,60,55,48].forEach((n,i)=>tone(x+i*.09,n,'sawtooth',.07,.15,2000))})}
+  const pts=award(7000*mult());pop('CRUMBLED +'+pts,120,140,'#ffd23f');sfx(x=>{[72,67,64,60,55,48].forEach((n,i)=>tone(x+i*.09,n,'sawtooth',.07,.15,2000))})}
 function updMaestro(dt){const M=maestro,k=Math.min(1,Math.max(0,(beat-M.b0)/4));
   for(const h of M.H)h.debris=h.debris.filter(d=>{d.vy+=280*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=dt*10;return d.y<340});
   if(M.hat){const T=M.hat;T.vy+=260*dt;T.x+=T.vx*dt;T.y+=T.vy*dt;T.r+=dt*8;if(T.y>360)M.hat=null}
@@ -1792,99 +1790,83 @@ function updMaestro(dt){const M=maestro,k=Math.min(1,Math.max(0,(beat-M.b0)/4));
     if(Math.abs(s.x-M.x)>38||s.y<M.y-40||s.y>M.y+36)continue;s.dead=1;mtHit('head',s.p?2:1,s.x,s.y,!!s.p);if(!maestro||maestro.dying)return}}
 function mtLaser(x){const M=maestro;if(!M||M.dying||performance.now()-M.hitT<180||beat<M.b0+4)return;M.hitT=performance.now();
   const h=M.H.find(h=>!h.ko&&Math.abs(x-h.x)<15&&h.y<py-14);if(h){mtHit(h,1,x,h.y,false);return}if(Math.abs(x-M.x)<38)mtHit('head',1,x,M.y+30,false)}
-/* the head-and-hands boss has four faces to pick from in the Boss lab. Every face shares one expression system:
-   eyes that follow your ship, blinks, eyebrows, and a mouth that changes with its mood (smug, scheming grin, wince, panic, rage, dizzy) */
-const MT_FACES=[['conductor','Grand conductor','THE MAESTRO'],['mask','Theater mask','THE MASK'],['emperor','Alien emperor','THE EMPEROR'],['host','Retro TV host','THE HOST']];
-let mtFace='conductor';
-const MT_SKIN={conductor:['#5a3420','#f0c8a0','#ffe0c0','#d89a78'],mask:['#3a3048','#f4f1ff','#ffffff','#c9c2e8'],emperor:['#0c2a1c','#7fc898','#a8e8bc','#4f9a6c'],host:['#4a2a18','#e0a878','#f8c898','#b87a50']};
-function mtMood(M){const now=performance.now(),hk=now-M.hitT<220,up=mtUp().length,wind=M.H.some(h=>h.act&&beat-h.act.b0<2);
-  if(M.dying)return 'dizzy';if(hk)return 'wince';if(up<2)return 'panic';if(M.ph===2)return wind?'rage':'angry';if(wind)return 'scheme';return 'smug'}
-function drawFace(M,X,Y,look,mood,now){const K=MT_SKIN[look],P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(X+Math.round(x),Y+Math.round(y),w,h)};
-  const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
-  const lx=Math.max(-1,Math.min(1,(px-M.x)/70))*3,blink=(now%3700)<110&&mood!=='panic'&&mood!=='dizzy',wink=look==='host'&&mood==='scheme';
-  // brows: positive tilt = angry (inner ends down), negative = worried
-  const tilt={smug:.15,scheme:.5,angry:.9,rage:1,wince:.6,panic:-.8,dizzy:-.3}[mood],open={smug:.85,scheme:.7,angry:.75,rage:.9,wince:0,panic:1.35,dizzy:1}[mood];
-  // ---- the head itself ----
-  if(look==='mask'){ell(0,0,38,36,K[0]);ell(0,-1,36,34,K[1]);for(let y=18;y<36;y++){const w=Math.round(36*(1-(y-18)/20));if(w>0)P(-w,y,w*2,1,K[1])}ell(-12,-16,14,8,K[2]);
-    for(let a=0;a<28;a++){const t=a/28*Math.PI*2;P(Math.cos(t)*37-1,Math.sin(t)*35-1,2,2,'#d8a030')}}
-  else{ell(0,0,38,36,K[0]);ell(0,-1,36,34,K[1]);ell(-10,-14,16,9,K[2]);ell(0,26,22,6,K[3])}
-  // ears
-  if(look!=='mask')for(const s of[-1,1]){ell(s*37,2,5,8,K[0]);ell(s*37,2,4,7,K[1]);P(s*37-1,0,2,5,K[3])}
-  // ---- hair, hats, crowns ----
-  if(look==='conductor'){// wild white hair bursting out the top and sides
-    const tufts=[[-34,-10,9],[-30,-24,10],[-18,-34,11],[0,-38,12],[18,-34,11],[30,-24,10],[34,-10,9],[-38,4,7],[38,4,7]];
-    for(const [x,y,r] of tufts){const w=Math.sin(now/300+x)*1.5;ell(x+w,y,r,r-2,'#b8b0c8');ell(x+w,y-1,r-1,r-3,'#f4f1ff')}ell(0,-26,26,10,'#f4f1ff');for(let i=0;i<6;i++)P(-20+i*8,-30+(i%2)*3,2,6,'#d8d0e8')}
-  if(look==='emperor'){for(const s of[-1,1]){P(s*12-1,-50,2,16,'#0c2a1c');ell(s*13,-52,3,3,'#ffd23f')}
-    P(-26,-44,52,12,'#7a5a10');P(-25,-43,50,10,'#ffd23f');for(let i=0;i<5;i++){P(-24+i*12,-52,6,10,'#7a5a10');P(-23+i*12,-51,4,9,'#ffd23f')}P(-3,-41,6,6,'#ff3a4a');P(-17,-40,4,4,'#3fe0d0');P(13,-40,4,4,'#3fe0d0');P(-25,-35,50,2,'#b88a20');
-    for(const s of[-1,1])P(s*30-3,24,6,14,'#5b2d8a');P(-28,34,56,6,'#5b2d8a');P(-28,34,56,2,'#7a44b0')}
-  if(look==='host'){// slick pompadour with a shine
-    ell(0,-28,34,14,'#12101a');ell(4,-38,26,10,'#12101a');ell(10,-40,14,5,'#2a2838');P(-4,-42,18,2,'#5a5a78');for(const s of[-1,1])P(s*34-3,-16,6,14,'#12101a');
-    P(-10,36,20,6,'#ff3a4a');P(-2,36,4,6,'#a8202a');P(-12,35,6,8,'#ff3a4a');P(6,35,6,8,'#ff3a4a')}
+/* THE MONOLITH: a carved granite head, drawn chunky (every logical pixel is 2x2) with stone shading.
+   Its face works in stages, like it's waking up and getting angrier: eyes closed > half open > open > glaring,
+   mouth shut > gritted teeth > roaring. It winces when hit, gapes when you knock out a hand, and cracks apart when it dies. */
+const ST=['#140a24','#2e1850','#4a2a7a','#6a40a8','#8e66d0','#b896f0']; // outline, shadow, base, light, highlight, shine
+let monoCv=null,monoG=null;
+function monoCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');return [c,g]}
+const stHash=(x,y)=>((x*73856093)^(y*19349663))>>>0;
+function monoMood(M){const now=performance.now(),hk=now-M.hitT<220,up=mtUp().length,wind=M.H.some(h=>h.act&&beat-h.act.b0<2),intro=beat<M.b0+4;
+  if(M.dying)return 'dead';if(intro)return beat<M.b0+2?'asleep':'waking';if(hk)return 'wince';if(up<2)return 'panic';if(M.ph===2)return wind?'roar':'rage';if(wind)return 'grit';return 'watch'}
+function drawMonoFace(M,X,Y,mood,now){if(!monoCv)[monoCv,monoG]=monoCanvas(40,36);const g=monoG;g.clearRect(0,0,40,36);
+  const p=(x,y,c,w=1,h=1)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  // ---- the stone block ----
+  for(let y=1;y<35;y++)for(let x=2;x<38;x++){const cx2=x<5?5-x:x>34?x-34:0,cy2=y<4?4-y:y>31?y-31:0;if(cx2*cx2+cy2*cy2>10)continue;
+    let c=2;if(y<4)c=3;if(x<5)c=3;if(x>34||y>31)c=1;if(y<3&&x<12)c=4;const hsh=stHash(x,y)%11;if(c===2&&hsh===0)c=3;if(c===2&&hsh===1)c=1;if(c===3&&hsh===2)c=4;p(x,y,ST[c])}
+  // outline
+  for(let y=0;y<36;y++)for(let x=1;x<39;x++){const inside=(xx,yy)=>{if(xx<2||xx>37||yy<1||yy>34)return false;const a=xx<5?5-xx:xx>34?xx-34:0,b=yy<4?4-yy:yy>31?yy-31:0;return a*a+b*b<=10};
+    if(!inside(x,y)&&(inside(x-1,y)||inside(x+1,y)||inside(x,y-1)||inside(x,y+1)))p(x,y,ST[0])}
+  // ---- brows: two heavy carved lobes either side of a centre ridge. Anger tips their inner ends down over the eyes, fear lifts them ----
+  const tilt={asleep:0,waking:.1,watch:.25,grit:.75,rage:.9,roar:1,wince:.8,panic:-.8,dead:-.3}[mood],lift=mood==='panic'?-2:mood==='asleep'?1:0;
+  for(const s of[-1,1]){const bx=s<0?12:27,by=10+lift,rx=7.5,ry=3.6,k=(s<0?1:-1)*tilt*.5;
+    for(let y=by-7;y<=by+8;y++)for(let x=bx-8;x<=bx+8;x++){const dx=x-bx,dy=y-by-k*dx,q=(dx/rx)**2+(dy/ry)**2;if(q<=1){p(x,y,dy>ry-1.6?ST[1]:ST[0])}
+      else{const dy2=y+1-by-k*dx;if((dx/rx)**2+(dy2/ry)**2<=1&&dy<0)p(x,y,ST[4])}}
+    for(let x=bx-6;x<=bx+6;x++)p(x,Math.round(by+ry+1.5+k*(x-bx)),ST[3])}
+  for(let y=2;y<14;y++){p(19,y,ST[1]);p(20,y,ST[3])}p(18,3,ST[1]);p(21,3,ST[3]);p(18,4,ST[1]);p(21,4,ST[3]);
   // ---- eyes ----
-  for(const s of[-1,1]){const ex=s*15,ey=-4;
-    if(look==='mask'){// dark eye holes that change shape with the mood, a glowing pupil inside
-      const ry=Math.max(1,Math.round(7*Math.max(.25,open)));ell(ex,ey,10,ry+1,'#12060f');if(mood==='wince'){P(ex-6,ey,12,2,'#ff3a4a');continue}if(mood==='dizzy'){txt('@',X+ex,Y+ey+3,6,'#ff3a4a');continue}
-      if(!blink)P(ex-1+lx,ey-1,3,3,mood==='rage'||mood==='angry'?'#ff3a4a':'#ffd23f');if(s<0)P(ex-2,ey+ry+2,2,8,'#5a8ad8');continue}
-    if(mood==='dizzy'){P(ex-4,ey-4,2,2,'#12060f');P(ex+2,ey-4,2,2,'#12060f');P(ex-1,ey-1,2,2,'#12060f');P(ex-4,ey+2,2,2,'#12060f');P(ex+2,ey+2,2,2,'#12060f');continue}
-    if(mood==='wince'){for(let i=0;i<4;i++){P(ex-s*4+s*i*2-1,ey-3+i,2,1,'#12060f');P(ex-s*4+s*i*2-1,ey+3-i,2,1,'#12060f')}continue}
-    if(blink||(wink&&s>0)){P(ex-7,ey,14,2,'#12060f');if(wink&&s>0){P(ex-7,ey-1,2,1,'#12060f');P(ex+5,ey-1,2,1,'#12060f')}continue}
-    const ry=Math.max(1,Math.round(6*open));ell(ex,ey,8,ry,'#12060f');ell(ex,ey,7,Math.max(1,ry-1),'#ffffff');
-    const ic=look==='emperor'?'#ff9f3f':look==='host'?'#3a7ad8':'#4a7a3a';ell(ex+lx,ey+1,3,Math.min(3,ry),ic);P(ex+lx-1,ey,2,2,'#12060f');P(ex+lx+1,ey-1,1,1,'#ffffff');
-    if(mood==='rage'||mood==='angry')P(ex-7,ey-ry,14,2,K[1])}
-  // ---- eyebrows ----
-  for(const s of[-1,1]){const bx=s*15,by=-15-(mood==='panic'?4:0),thick=look==='conductor'?4:look==='mask'?2:3,col=look==='conductor'?'#f4f1ff':look==='mask'?'#3a3048':look==='emperor'?'#0c2a1c':'#12101a';
-    for(let i=0;i<14;i+=2){const t=(i-7)/7,yy=by+Math.round(t*s*tilt*-4)+(look==='conductor'?Math.round(Math.sin(i*1.3)*1):0);if(look==='conductor')P(bx-7+i,yy+thick,2,1,'#8a6a5a');P(bx-7+i,yy,2,thick,col)}
-    if(look==='conductor')P(bx+s*7,by-2,2,3,'#f4f1ff')}
+  const open={asleep:0,waking:1,watch:3,grit:2,rage:2,roar:2,wince:0,panic:4,dead:0}[mood];
+  for(const s of[-1,1]){const ex=s<0?12:27,ey=16+lift,lx=Math.max(-1,Math.min(1,Math.round((px-M.x)/50))),inner=0;
+    for(let x=ex-5;x<=ex+5;x++)for(let y=ey-1;y<=ey+2;y++)if(Math.abs(x-ex)/5.5+Math.abs(y-ey-.5)/2.6<1)p(x,y,ST[0]); // socket
+    if(mood==='dead'){p(ex-2,ey,ST[1],5,1);continue}
+    if(open===0){if(mood==='wince'){for(let i=0;i<4;i++)p(ex-3+i*(s<0?1:1),ey-1+Math.abs(i-1.5)|0,ST[3],1,1);p(ex-4,ey,ST[3],9,1);p(ex-3,ey-2,ST[1],7,1)}else p(ex-4,ey+1,ST[3],9,1);continue}
+    if(open===1){p(ex-3,ey+1,'#d8d0e0',7,1);p(ex+lx-1,ey+1,'#ff8a20',2,1);p(ex-4,ey,ST[3],9,1);continue}
+    const top=open===2?ey:open===3?ey-1:ey-2,bot=ey+2;
+    for(let y=top;y<=bot;y++){const half=y===top||y===bot?3:4;p(ex-half,y,'#e8e0f0',half*2+1,1)}
+    p(ex-4,bot,'#a898c0',9,1);
+    const iy=open===2?ey+1:ey;p(ex+lx-1,iy,'#ff9a20',3,open>=3?3:2);p(ex+lx,iy+(open>=3?1:0),'#3a0a04',1,1);if(open>=3)p(ex+lx-1,iy,'#ffe0a0',1,1);
+    if(open===2)p(ex-4,top-1,ST[0],9,1)} // glaring: heavy lid
   // ---- nose ----
-  if(look==='conductor'){ell(0,8,6,6,K[3]);ell(-1,7,5,5,K[1]);P(-3,11,2,1,K[0]);P(1,11,2,1,K[0])}
-  else if(look==='host'){P(-2,2,3,10,K[3]);P(-4,11,8,2,K[3])}else if(look==='emperor'){P(-1,4,2,8,K[3]);P(-3,11,2,1,K[0]);P(1,11,2,1,K[0])}
-  else{P(-1,6,2,5,'#c9c2e8')}
+  for(let y=14;y<20;y++){p(18,y,ST[3]);p(19,y,ST[4]);p(20,y,ST[2]);p(21,y,ST[1])}p(15,19,ST[3],3,1);p(22,19,ST[1],3,1);p(15,20,ST[0],3,1);p(22,20,ST[0],3,1);p(18,20,ST[3],4,1);p(16,21,ST[1],8,1);
+  // cheek folds
+  for(let i=0;i<7;i++){p(7+Math.round(i*.4),18+i,ST[1]);p(32-Math.round(i*.4),18+i,ST[1]);p(8+Math.round(i*.4),18+i,ST[3])}
   // ---- mouth ----
-  const my=21;const lip=look==='mask'?'#e8304a':K[0];
-  const curve=(w,c,amt,th)=>{for(let x=-w;x<=w;x++){const y=Math.round(amt*(1-(x/w)**2));P(x,my-y,1,th,c)}};
-  if(mood==='smug'){if(look==='host'){P(-16,my-2,32,8,'#12060f');P(-15,my-2,30,3,'#ffffff');curve(16,lip,-3,2)}else{for(let x=-10;x<=12;x++)P(x,my+Math.round((x+10)/22*-4),1,2,lip)}}
-  else if(mood==='scheme'){P(-14,my-2,28,9,'#12060f');for(let i=0;i<7;i++)P(-13+i*4,my-2,3,3,'#ffffff');for(let i=0;i<6;i++)P(-11+i*4,my+4,3,3,'#ffffff');curve(15,lip,-4,2);if(look==='host'&&Math.floor(now/300)%3===0){P(12,my-6,1,5,'#ffffff');P(10,my-4,5,1,'#ffffff')}}
-  else if(mood==='angry'||mood==='rage'){P(-14,my,28,7,'#12060f');for(let i=0;i<7;i++){P(-13+i*4,my,3,2,'#ffffff');P(-13+i*4,my+5,3,2,'#ffffff')}curve(15,lip,3,2);if(mood==='rage')P(-14,my+3,28,1,'#8a1020')}
-  else if(mood==='wince'){P(-10,my+1,20,5,'#12060f');for(let i=0;i<5;i++)P(-9+i*4,my+1,3,2,'#ffffff');P(-10,my+3,20,1,'#ffffff')}
-  else if(mood==='panic'){ell(0,my+3,6,7,'#12060f');ell(0,my+6,4,3,'#c03040');if(Math.floor(now/300)%2){P(30,-24,3,6,'#8ad8ff');P(31,-26,1,2,'#8ad8ff')}}
-  else if(mood==='dizzy'){for(let x=-12;x<=12;x++)P(x,my+Math.round(Math.sin(x*.6+now/120)*2),1,2,lip)}
-  // the conductor's big mustache sits on top of the mouth
-  if(look==='conductor'){const wig=mood==='rage'||mood==='angry'?Math.round(Math.sin(now/60)*1):0;for(const s of[-1,1]){ell(s*9,my-5+wig,10,4,'#b8b0c8');ell(s*9,my-6+wig,9,3,'#f4f1ff');P(s*18-(s>0?0:3),my-9+wig,3,4,'#f4f1ff');P(s*20-(s>0?0:2),my-11+wig,2,3,'#f4f1ff')}}
-  if(look==='mask')for(const s of[-1,1])ell(s*22,10,4,2,'#ff9ab0');
-  if(look==='emperor'&&mood==='smug')P(8,my-4,2,3,'#ffffff')}
-// big hands: four styles to match the faces, with knuckles, nails or glove seams, thumbs and cuffs
-function drawHand(h,look,now){const X=Math.round(h.x),Y=Math.round(h.y),s=h.side,hk=now-h.hitT<120;
-  const glove=look==='conductor'||look==='mask',sk=look==='emperor'?MT_SKIN.emperor:look==='host'?MT_SKIN.host:null;
-  const O='#1a1030',B=glove?(look==='mask'?'#3a2a52':'#f4f1ff'):sk[1],L=glove?(look==='mask'?'#5a4a78':'#ffffff'):sk[2],D=glove?(look==='mask'?'#221836':'#c9c2e8'):sk[3],cuff=look==='conductor'?'#ffffff':look==='mask'?'#d8a030':look==='emperor'?'#ffd23f':'#3a7ad8';
-  cx.save();cx.translate(X,Y);if(h.ko)cx.rotate(s*1.25);if(h.pose==='point'&&!h.ko){const a=Math.atan2(py-Y,px-X);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1)}else cx.scale(-s,1); // drawn as a right hand facing left, mirrored for the other side
-  const P=(x,y,w,hh,c)=>{cx.fillStyle=hk&&c!==O?'#ffe08a':c;cx.fillRect(x,y,w,hh)};
-  const finger=(x,y,w,len,nail)=>{P(x-1,y-1,w+2,len+2,O);P(x,y,w,len,B);P(x,y,1,len,L);P(x,y+Math.round(len*.45),w,1,D);P(x,y+Math.round(len*.75),w,1,D);if(nail&&!glove){P(x+1,y,w-2,3,look==='emperor'?'#0c2a1c':'#f8e0d0')}if(glove&&look==='conductor')P(x+w-1,y+2,1,len-4,D)};
-  const cuffAt=(y)=>{P(-11,y-1,22,8,O);P(-10,y,20,6,cuff);P(-10,y,20,1,'#ffffff55');if(look==='conductor'){P(-2,y+2,3,3,'#c9c2e8')}if(look==='emperor'){P(-8,y+2,3,2,'#ff3a4a');P(5,y+2,3,2,'#3fe0d0')}};
-  if(h.pose==='fist'){// knuckles toward you, thumb wrapped across
-    P(-13,-12,26,22,O);P(-12,-11,24,20,B);P(-12,-11,24,3,L);for(let i=0;i<4;i++){P(-11+i*6,-11,5,6,L);P(-11+i*6+5,-11,1,8,D);P(-10+i*6,-5,3,1,D)}
-    P(-12,1,16,5,O);P(-11,2,14,3,B);P(-11,2,14,1,L);if(!glove)P(-3,2,3,2,'#f8e0d0');cuffAt(11);if(look==='emperor')P(4,-6,4,3,'#ffd23f')}
-  else if(h.pose==='point'){// index finger out toward the player, the rest curled
-    P(-10,-8,18,18,O);P(-9,-7,16,16,B);P(-9,-7,16,2,L);for(let i=0;i<3;i++)P(-8,-2+i*4,14,1,D);
-    finger(-26,-6,17,5,false);P(-26,-6,3,5,!glove?'#f8e0d0':B);P(-9,-11,8,5,O);P(-8,-10,6,3,B);cuffAt(10)}
-  else if(h.pose==='clap'){// side-on, flat and stiff
-    P(-6,-24,12,36,O);P(-5,-23,10,34,B);P(-5,-23,2,34,L);for(let i=0;i<3;i++)P(-5,-20+i*4,10,1,D);P(-9,-6,4,12,O);P(-8,-5,3,10,B);cuffAt(12)}
-  else{// open hand, palm toward you, fingers spread
-    P(-12,-6,24,18,O);P(-11,-5,22,16,B);P(-11,-5,22,2,L);P(-6,2,12,1,D);P(-4,6,8,1,D);
-    finger(-11,-22,5,17,true);finger(-5,-25,5,20,true);finger(1,-24,5,19,true);finger(7,-19,4,14,true);
-    P(-18,-3,8,7,O);P(-19,-8,6,8,O);P(-17,-2,6,5,B);P(-18,-7,4,6,B);P(-18,-7,1,6,L);cuffAt(12);
-    if(look==='host')P(1,-11,5,2,'#ffd23f');if(look==='emperor'){P(-5,-12,5,2,'#ffd23f');P(1,-11,5,2,'#ffd23f')}}
-  cx.restore();
-  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',X+Math.cos(a)*14,Y-18+Math.sin(a)*3,6,'#ffd23f')}}
-  for(const d of h.debris){cx.save();cx.translate(Math.round(d.x),Math.round(d.y));cx.rotate(d.r);cx.fillStyle=B;cx.fillRect(-1,-1,3,2);cx.restore()}}
+  const wv=x=>Math.round(Math.sin((x-20)*.42)*1.2),mo={asleep:'shut',waking:'shut',watch:'shut',grit:'grit',rage:'grit',roar:'roar',wince:'grit',panic:'roar',dead:'shut'}[mood];
+  if(mo==='shut'){for(let x=8;x<=31;x++){p(x,25+wv(x),ST[0]);p(x,26+wv(x),ST[1]);p(x,27+wv(x),ST[3]);p(x,28+wv(x),ST[1])}}
+  else{const t0=mo==='grit'?23:22,t1=mo==='grit'?28:31;
+    for(let x=7;x<=32;x++){const w=wv(x),edge=x<9||x>30;const a=t0+w+(edge?1:0),b=t1+w-(edge?1:0);for(let y=a;y<=b;y++)p(x,y,ST[0]);p(x,a-1,ST[1]);p(x,b+1,ST[3]);p(x,b+2,ST[1])}
+    const tooth=(x,y,h)=>{p(x,y,'#d8d0c8',2,h);p(x,y,'#fff6ea',1,1);p(x+2,y,'#6a6060',1,h)};
+    if(mo==='grit'){for(let x=9;x<=29;x+=3){tooth(x,24+wv(x),2);tooth(x,26+wv(x)+0,2)}if(mood==='wince')p(10,25,ST[0],20,1)}
+    else{for(let x=9;x<=29;x+=3)tooth(x,23+wv(x),3);for(let x=10;x<=28;x+=3)tooth(x,28+wv(x),3);for(let x=13;x<=26;x++)p(x,26+wv(x),'#7a1028',1,2);for(let x=16;x<=23;x++)p(x,27+wv(x),'#c03050',1,1)}}
+  // cracks when it's dying, and as it gets hurt
+  const cr=M.dying?3:M.hp<M.max*.33?2:M.hp<M.max*.66?1:0;const CR=[[[6,4],[8,7],[7,10],[9,12]],[[33,5],[31,8],[32,11]],[[14,30],[16,32],[15,34]]];
+  for(let i=0;i<cr;i++){const L=CR[i];for(let j=0;j<L.length-1;j++){const [a,b]=L[j],[c,d]=L[j+1];for(let k=0;k<=4;k++)p(Math.round(a+(c-a)*k/4),Math.round(b+(d-b)*k/4),ST[0])}}
+  cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(monoCv,Math.round(X-40),Math.round(Y-36),80,72);cx.restore()}
+// stone hands, chunky like the face
+let handCv=null,handG=null;
+function drawMonoHand(h,now){if(!handCv)[handCv,handG]=monoCanvas(24,24);const g=handG;g.clearRect(0,0,24,24);const p=(x,y,c,w=1,hh=1)=>{g.fillStyle=c;g.fillRect(x,y,w,hh)};
+  const hk=now-h.hitT<120,S=hk?['#3a1a10','#8a5a30','#c08040','#e0a860','#ffd08a','#fff0c0']:ST;
+  const blk=(x0,y0,w,hh,lit)=>{for(let y=y0;y<y0+hh;y++)for(let x=x0;x<x0+w;x++){let c=2;if(y===y0||x===x0)c=3;if(y===y0&&x<x0+w/2&&lit)c=4;if(y===y0+hh-1||x===x0+w-1)c=1;if(c===2&&stHash(x,y)%9===0)c=3;p(x,y,S[c])}};
+  const outline=()=>{const d=g.getImageData(0,0,24,24).data,a=(x,y)=>x>=0&&y>=0&&x<24&&y<24&&d[(y*24+x)*4+3]>0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(!a(x,y)&&(a(x-1,y)||a(x+1,y)||a(x,y-1)||a(x,y+1)))p(x,y,S[0])};
+  if(h.pose==='fist'){blk(4,6,16,12,1);for(let i=0;i<4;i++){blk(4+i*4,3,4,4,1);p(7+i*4,4,S[1],1,3)}blk(4,13,9,4,0);p(5,13,S[4],7,1);p(4,18,S[1],16,1)}
+  else if(h.pose==='point'){blk(9,6,12,13,1);for(let i=0;i<3;i++)p(10,9+i*3,S[1],10,1);blk(1,7,9,4,1);p(1,7,S[4],3,1);blk(10,3,6,4,1)}
+  else if(h.pose==='clap'){blk(8,1,8,20,1);for(let i=0;i<3;i++)p(8,4+i*3,S[1],8,1);blk(4,10,4,7,0)}
+  else{blk(5,10,14,11,1);const F=[[5,2,8],[9,0,10],[13,1,9],[17,4,6]];for(const [x,y,l] of F){blk(x,y,3,l+1,1);p(x,y+Math.round(l*.45),S[1],3,1)}blk(1,11,4,6,1);p(7,15,S[1],9,1)}
+  outline();
+  cx.save();cx.translate(Math.round(h.x),Math.round(h.y));if(h.ko)cx.rotate(h.side*1.25);
+  if(h.pose==='point'&&!h.ko){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1)}else cx.scale(-h.side,1);
+  cx.imageSmoothingEnabled=false;cx.drawImage(handCv,-24,-24,48,48);cx.restore();
+  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*16),Math.round(h.y-22+Math.sin(a)*3),6,'#ffd23f')}}
+  for(const d of h.debris){cx.save();cx.translate(Math.round(d.x),Math.round(d.y));cx.rotate(d.r);cx.fillStyle=ST[3];cx.fillRect(-2,-2,4,4);cx.fillStyle=ST[1];cx.fillRect(0,0,2,2);cx.restore()}}
 function drawMaestro(){const M=maestro,now=performance.now(),X=Math.round(M.x),dead=!!M.dying,P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
-  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x),py+8,13+Math.round(u*2),3,'#000000');cx.globalAlpha=1;
-      cx.strokeStyle='#ff3a4a';cx.globalAlpha=u>1.5?.6:.25;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(h.x,h.y+14);cx.lineTo(h.x,py);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}}
-  const mood=mtMood(M),hk=Math.max(0,1-(now-M.hitT)/200),bob=Math.round(Math.sin(beat*Math.PI)*1.5),Y=Math.round(M.y)-Math.round(hk*4)+bob+(dead?Math.round(M.dying*6):0);
-  drawFace(M,X+(dead?Math.round((Math.random()-.5)*3):0),Y,mtFace,mood,now);
-  if(M.hat){cx.save();cx.translate(Math.round(M.hat.x),Math.round(M.hat.y));cx.rotate(M.hat.r);cx.fillStyle='#f4f1ff';cx.fillRect(-10,-4,20,8);cx.restore()}
-  for(const h of M.H)drawHand(h,mtFace,now);
-  if(M.hint&&!dead&&beat>=M.b0+4&&Math.floor(now/400)%2)txt('SHOOT THE HANDS',120,Y+52,5,'#f4f1ff')}
+  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x),py+8,14+Math.round(u*2),3,'#000000');cx.globalAlpha=1;
+      cx.strokeStyle='#ff3a4a';cx.globalAlpha=u>1.5?.6:.25;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(h.x,h.y+16);cx.lineTo(h.x,py);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}}
+  const mood=monoMood(M),hk=Math.max(0,1-(now-M.hitT)/200),bob=mood==='asleep'?0:Math.round(Math.sin(beat*Math.PI)*1),
+    shake=dead||mood==='roar'?Math.round((Math.random()-.5)*(dead?4:2)):0,Y=Math.round(M.y)-Math.round(hk*3)+bob+(dead?Math.round(M.dying*8):0);
+  drawMonoFace(M,X+shake,Y,mood,now);
+  for(const h of M.H)drawMonoHand(h,now);
+  if(M.hint&&!dead&&beat>=M.b0+4&&Math.floor(now/400)%2)txt('SHOOT THE HANDS',120,Y+46,5,'#f4f1ff')}
 
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
