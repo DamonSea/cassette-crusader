@@ -780,6 +780,7 @@ function buildDevPanel(){if(BOSS_LAB)return buildBossPanel();const P=document.ge
     <h4 class="tsh">Finale <span>(stage 11, never used by drop morph)</span></h4><div class="pick"><select id="ts-fin" style="flex:1;width:100%;min-width:180px"></select></div>
     <h4 class="tsh">Dances</h4><div class="tsgrid" id="ts-dances"></div>
     <h4 class="tsh">Extras</h4><div class="tsgrid"><label><input type="checkbox" id="ts-drop"> Drop morph</label><label><input type="checkbox" id="ts-spell"> Lettering</label></div>
+    <div id="ts-dropbox" class="pick" style="align-items:center;gap:8px;font-size:12px">Change formation every <select id="ts-dropbars" style="width:auto">${[2,4,8,12,16].map(n=>`<option value="${n}">${n} bars</option>`).join('')}</select></div>
     <div id="ts-phbox"><h4 class="tsh">Phrases <span>(none ticked = random)</span></h4><div class="tsgrid" id="ts-phrases"></div></div>
     <div class="row"><button class="act" id="ts-try">Try it</button><button id="ts-reset">Reset track</button><button id="ts-export">Export all</button></div>
     <textarea id="ts-out" readonly hidden style="width:100%;height:90px;margin-top:6px;font:11px monospace;background:#0a0618;color:#b9b0e6;border:1px solid #4a3a9a;border-radius:6px"></textarea>
@@ -814,7 +815,7 @@ function tsBuild(){const T=document.getElementById('ts-track');if(!T)return;cons
     document.getElementById('ts-special').innerHTML=shapeList(true).map(n=>box('s',n,nm(n),o.shapes.includes(n))).join('');
     const F=document.getElementById('ts-fin');F.innerHTML='<option value="">None</option>'+SHAPE_NAMES().map(n=>`<option value="${n}">${nm(n)}</option>`).join('');F.value=o.fin||'';
     document.getElementById('ts-dances').innerHTML=DANCES.map(d=>box('d',d.name,d.name.toLowerCase(),o.dances.includes(d.name))).join('');
-    document.getElementById('ts-drop').checked=!!o.drop;document.getElementById('ts-spell').checked=!!o.spell;
+    document.getElementById('ts-drop').checked=!!o.drop;document.getElementById('ts-dropbars').value=String(o.dropBars||8);document.getElementById('ts-dropbox').hidden=!o.drop;document.getElementById('ts-spell').checked=!!o.spell;
     document.getElementById('ts-phrases').innerHTML=PHRASES.map((f,i)=>{const w=f();return box('p',i,w[0]==='WAVE'?'WAVE #':w.join(' '),(o.phrases||[]).includes(i))}).join('');
     document.getElementById('ts-phbox').hidden=!o.spell;
     const S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);const st2=[];let k=0;for(let L2=1;L2<=12&&k<S.length;L2++){if(L2%3===0){st2.push(L2+' skull');continue}st2.push(L2+' '+nm(S[k++]))}
@@ -825,7 +826,7 @@ function tsBuild(){const T=document.getElementById('ts-track');if(!T)return;cons
     if(t.dataset.k==='s')edit(o=>{o.shapes=o.shapes.filter(n=>n!==t.value);if(t.checked)o.shapes.push(t.value)});
     else if(t.dataset.k==='d')edit(o=>{o.dances=o.dances.filter(n=>n!==t.value);if(t.checked)o.dances.push(t.value)});
     else if(t.dataset.k==='p')edit(o=>{o.phrases=(o.phrases||[]).filter(n=>n!==+t.value);if(t.checked)o.phrases.push(+t.value)});
-    else if(t.id==='ts-fin')edit(o=>{o.fin=t.value});else if(t.id==='ts-drop')edit(o=>{o.drop=t.checked});else if(t.id==='ts-spell')edit(o=>{o.spell=t.checked});t.blur&&t.blur()});
+    else if(t.id==='ts-fin')edit(o=>{o.fin=t.value});else if(t.id==='ts-drop')edit(o=>{o.drop=t.checked});else if(t.id==='ts-dropbars')edit(o=>{o.dropBars=+t.value});else if(t.id==='ts-spell')edit(o=>{o.spell=t.checked});t.blur&&t.blur()});
   document.getElementById('ts-reset').addEventListener('click',e=>{delete trackSetup[T.value];saveTrackSetup();const op=T.selectedOptions[0];if(op)op.textContent=SONGS.find(x=>x.id===T.value).name;draw();e.target.blur()});
   document.getElementById('ts-export').addEventListener('click',e=>{const O=document.getElementById('ts-out');O.hidden=false;O.value=JSON.stringify(trackSetup);O.select();try{navigator.clipboard.writeText(O.value)}catch(x){}e.target.textContent='Copied!';setTimeout(()=>e.target.textContent='Export all',1200);e.target.blur()});
   document.getElementById('ts-try').addEventListener('click',e=>{const id=T.value,k=SONGS.findIndex(x=>x.id===id);e.target.blur();if(k<0)return;
@@ -838,7 +839,7 @@ function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getEl
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
-function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||dancer||guitarist||virus||blackout||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
+function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||dancer||guitarist||virus||blackout||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const per=4*((fx&&fx.dropBars)||8),k=Math.floor((beat-stageB)/per);if(k<1||k===lastDrop)return;lastDrop=k;
   const N=(labMode&&!labTry?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
@@ -957,7 +958,7 @@ function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitSh
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
 // extra slots are filled by bugs splitting off a neighbour, and extra bugs fly into a neighbour and merge away
 function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;morphTo(N[(i+d+N.length)%N.length])}
-function morphTo(name){if(labMode)forceShape=name;else stageShape=name;
+function morphTo(name){if(labMode&&!labTry)forceShape=name;else stageShape=name;
   const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
   const P=shapePts(name),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
   for(const sameType of [true,false]){const cand=[];old.forEach((e,bi)=>{if(bugUsed[bi])return;P.forEach((p,si)=>{if(slotUsed[si]||(sameType&&p[2]!==e.type))return;cand.push([Math.hypot(e.hx-p[0],e.hy-p[1]),bi,si])})});
@@ -988,12 +989,12 @@ const TRACK_FX={
 const TS_DEF={plan:JSON.parse(JSON.stringify(TRACK_PLAN)),fx:JSON.parse(JSON.stringify(TRACK_FX))};
 let trackSetup={};try{trackSetup=JSON.parse(st('sb_tracksetup')||'{}')||{}}catch(e){trackSetup={}}
 let labTry=false,labTryNext=false;
-function tsDefault(id){const P=TS_DEF.plan[id],F=TS_DEF.fx[id]||{},fin=(F.noDrop||[])[0]||'';return{shapes:P.shapes.filter(n=>n!==fin),fin,dances:(F.dances||[]).slice(),drop:!!F.drop,spell:false,phrases:[]}}
+function tsDefault(id){const P=TS_DEF.plan[id],F=TS_DEF.fx[id]||{},fin=(F.noDrop||[])[0]||'';return{shapes:P.shapes.filter(n=>n!==fin),fin,dances:(F.dances||[]).slice(),drop:!!F.drop,dropBars:8,spell:false,phrases:[]}}
 function applyTrackSetup(){for(const id in TS_DEF.plan){const o=trackSetup[id],P=TRACK_PLAN[id];
     if(!o){P.shapes=TS_DEF.plan[id].shapes.slice();if(TS_DEF.fx[id])TRACK_FX[id]=JSON.parse(JSON.stringify(TS_DEF.fx[id]));else delete TRACK_FX[id];continue}
     let S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);
     for(const n of TS_DEF.plan[id].shapes){if(S.length>=2)break;if(!S.includes(n))S.push(n)}
-    P.shapes=S;TRACK_FX[id]={dances:(o.dances||[]).slice(),drop:!!o.drop,noDrop:o.fin?[o.fin]:[],spell:!!o.spell,phrases:(o.phrases||[]).slice()}}}
+    P.shapes=S;TRACK_FX[id]={dances:(o.dances||[]).slice(),drop:!!o.drop,dropBars:o.dropBars||8,noDrop:o.fin?[o.fin]:[],spell:!!o.spell,phrases:(o.phrases||[]).slice()}}}
 function saveTrackSetup(){st('sb_tracksetup',JSON.stringify(trackSetup));applyTrackSetup()}
 applyTrackSetup();
 function danceNow(){const fx=trackFX();if(fx){const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
