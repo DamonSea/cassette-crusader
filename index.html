@@ -703,7 +703,7 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P.hidden=false;document.body.classList.add('lab');if(labBuilt){bossRead();return}labBuilt=true;
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`<h2>Boss lab</h2>
-  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Surge</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Boss</h3><div class="pick"><select id="bl-boss" style="flex:1;min-width:140px"><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="rival">The Rival</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Surge</option><option value="dancer">The Dancer</option></select></div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Fight</h3><div class="row">${B('p2','Skip to fast forward','act')}${B('jam','Jam the tape','act')}${B('tg+','More tangle','act')}${B('tg-','Less tangle','act')}${B('kill','Kill it','act')}</div></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
@@ -720,6 +720,8 @@ function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P
     if(a==='p2'&&fb&&!fb.dying&&fb.ph===1&&!fb.cont)fbKillP1();
     if(a==='p2'&&sg&&!sg.dying&&sg.ph===1){sg.hp=Math.floor(sg.max/2);sgPhase2()}
     if(a==='kill'&&sg&&!sg.dying){sg.hp=0;killSurge()}
+    if(a==='p2'&&dancer&&!dancer.dying&&dancer.ph===1){dancer.hp=Math.floor(dancer.max/2)+1;dnHit(1,dancer.x,dancer.y-60,false)}
+    if(a==='kill'&&dancer&&!dancer.dying){dancer.hp=0;killDancer()}
     if(a==='kill'&&fb&&!fb.dying){if(fb.ph===1){fb.cont=null;fbPhase2(Math.ceil(beat))}fb.hp=0;killFB()}
     if(a==='kill'&&DV)killDev();
     if(a==='lk-1'||a==='lk1'){const i=TE_LOOKS.findIndex(l=>l[0]===teLook),n=TE_LOOKS.length;teLook=TE_LOOKS[(i+(a==='lk1'?1:-1)+n)%n][0];LK.value=teLook}
@@ -732,12 +734,13 @@ function buildBossPanel(){const P=document.getElementById('devp');if(!P)return;P
     else if(a==='tg-'&&TB)TB.T=Math.max(0,TB.T-.25);
     else if(a==='kill'&&E)killTE();
     else if(a==='kill'&&R){for(const M of trioLive())if(trio&&!trio.dying)trioHit(M,M.hp,M.x,M.y+10,false)}
-    else if(a==='calm'){teCalm=!teCalm;if(teater)teater.calm=teCalm;if(trio)trio.calm=teCalm;if(dev)dev.calm=teCalm;if(ms)ms.calm=teCalm;if(rival)rival.calm=teCalm;if(maestro)maestro.calm=teCalm;if(fb)fb.calm=teCalm;if(sg)sg.calm=teCalm;if(teCalm)eb=[]}
+    else if(a==='calm'){teCalm=!teCalm;if(teater)teater.calm=teCalm;if(trio)trio.calm=teCalm;if(dev)dev.calm=teCalm;if(ms)ms.calm=teCalm;if(rival)rival.calm=teCalm;if(maestro)maestro.calm=teCalm;if(fb)fb.calm=teCalm;if(sg)sg.calm=teCalm;if(dancer)dancer.calm=teCalm;if(teCalm)eb=[]}
     else if(a==='god')godMode=!godMode;
     b.blur();bossRead()});
   setInterval(bossRead,200);bossRead()}
 function bossRead(){const P=document.getElementById('devp');if(!P||!labBuilt)return;const on=(a,v)=>{const b=P.querySelector(`[data-act="${a}"]`);if(b)b.setAttribute('aria-pressed',v?'true':'false')};
   on('auto',bossAuto);on('calm',teCalm);on('god',godMode);const R=document.getElementById('bl-read');if(!R)return;const E=teater;
+  if(dancer){const D=dancer;R.textContent=D.dying?"Show's over!":`Health ${Math.max(0,D.hp)}/${D.max} · ${D.off?'Dance off: '+(D.off.turn?'your turn ('+D.off.got+'/4)':'watch'):(D.ph===2?'Phase 2 · ':'')+'Routine '+(D.routine+1)+': '+DN_ROUTINES[D.routine].join(', ')}`;return}
   if(sg){const S=sg;R.textContent=S.dying?'Wiped out!':`Health ${Math.max(0,S.hp)}/${S.max} · ${S.flood?'THE DROP: flooding':S.ph===2?'Rising (floods every 8 bars)':'Phase 1'} · droplets ${S.drops.length}`;return}
   if(fb){const F=fb;R.textContent=F.dying?'Thanks for playing!':F.cont?'CONTINUE? countdown':`Health ${Math.max(0,F.hp)}/${F.max} · ${F.ph===2?'Glitched: real one is copy '+(F.real+1):'Phase 1'}`;return}
   if(maestro){const M=maestro;R.textContent=M.dying?'Bravo!':`Head ${Math.max(0,M.hp)}/${M.max} · ${M.ph===2?'Fortissimo':'Phase 1'} · `+M.H.map(h=>(h.side<0?'Left':'Right')+' hand '+(h.ko?'KO':h.hp+'/'+h.max)).join(' · ');return}
@@ -785,7 +788,7 @@ function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getEl
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
-function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
+function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||dancer||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const k=Math.floor((beat-stageB)/32);if(k<1||k===lastDrop)return;lastDrop=k;
   const N=(labMode?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
@@ -811,7 +814,7 @@ function startSpell(b){const L=pickPhrase(),T=spellPts(L),A=en.slice(),used=T.ma
     en.push({type:near.type,hx:t[0],hy:t[1],hp:(near.type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:near.ent,d:near.d,dur:near.dur,i:en.length,fin:near.fin,spellOnly:true})});
   spell={at:spellHold?Infinity:b+7}}
 // Bug lab: switch the spelled word in place, with no stage restart; bugs slide from wherever they are into the new letters
-function morphToText(L){if(state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||chal)return;const A=en.filter(e=>e.hp>0&&!e.merge);if(!A.length)return;const T=spellPts(L),used=T.map(()=>0),got=A.map(()=>-1),b0=beat;
+function morphToText(L){if(state!=='play'||boss||queen||teater||trio||dev||ms||rival||maestro||fb||sg||dancer||chal)return;const A=en.filter(e=>e.hp>0&&!e.merge);if(!A.length)return;const T=spellPts(L),used=T.map(()=>0),got=A.map(()=>-1),b0=beat;
   if(!spell){A.forEach(e=>{e.fin=[e.tx!=null&&e.mb!=null?e.tx:e.hx,e.ty!=null&&e.mb!=null?e.ty:e.hy]});spell={at:spellHold?Infinity:b0+6}}else if(spell.go){spell={at:spellHold?Infinity:b0+6};A.forEach(e=>{if(!e.fin)e.fin=[e.hx,e.hy]})}
   const cand=[];A.forEach((e,ai)=>T.forEach((t,ti)=>cand.push([Math.hypot(e.hx-t[0],e.hy-t[1]),ai,ti])));cand.sort((a,b)=>a[0]-b[0]);for(const [,ai,ti] of cand){if(got[ai]>=0||used[ti])continue;got[ai]=ti;used[ti]=1}
   A.forEach((e,ai)=>{let ti=got[ai];if(ti<0){let bd=1e9;T.forEach((t,j)=>{const d=Math.hypot(e.hx-t[0],e.hy-t[1]);if(d<bd){bd=d;ti=j}})}if(e.st==='in')e.st='form';e.fx0=e.hx;e.fy0=e.hy;e.tx=T[ti][0];e.ty=T[ti][1];e.mb=b0});
@@ -978,8 +981,8 @@ function drawChal(){if(!chal||state!=='play')return;
   if(t>.6)txt(String(chal.hits)+' / '+chal.total,120,92,10,'#ffd23f');
   if(t>1.2){if(T.perfect){const c=['#ff5a4e','#ffd23f','#3fe0d0','#b77bff'][Math.floor(t*10)%4];txt('PERFECT!',120,112,10,c);txt('+'+T.bonus,120,126,8,c)}
     else txt('BONUS +'+T.bonus,120,112,8,'#3fe0d0')}}
-function labSpawnBoss(b){teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='rival'){spawnRival(b);if(teCalm)rival.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
-function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
+function labSpawnBoss(b){teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='rival'){spawnRival(b);if(teCalm)rival.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
+function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&!dancer){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if(spellOn&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
@@ -1008,7 +1011,7 @@ function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap
 function setState(v){if(v==='title'&&pendCadet&&!st('sb_name')&&!labMode){pendCadet=false;setTimeout(()=>{if(state==='title'&&!lbEntry)cadetOpen('cadet')},700)}if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over'){overSel=0;lbChecked=false;lbEntry=null}{const I=document.getElementById('namein');if(I&&!(lbEntry&&lbEntry.phase==='type'))I.hidden=true}if(v!=='over'&&v!=='title'){lbEntry=null;lbView=null}if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
 function start(){runT0=performance.now();runSecs=0;lbEntry=null;lbView=null;endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
   score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
-  boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;teWire(false);cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(labMode?selMods.filter(m=>m!=='tutorial'):selMods);deaths=0;stageDeaths=0;noHit=0;if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
+  boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;teWire(false);cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(labMode?selMods.filter(m=>m!=='tutorial'):selMods);deaths=0;stageDeaths=0;noHit=0;if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
 /* unlocks: each shelf is a ladder. The first tape is open; an A or better on a Song Clear of a track unlocks the next one */
@@ -1195,7 +1198,7 @@ function updLaser(dt){if(!laser)return;laser.t+=dt;if(laser.t>=laser.len||dead>0
       if(e.hp>0)burst(e.x,e.y,'#ffffff',5);
       else{kill(e);const m=mult(),pts=award(PTS[e.type]*(e.st==='dive'?2:1)*m);escortBonus(e,m);burst(e.x,e.y,COL[e.type],14);if(e.cs)chalHit(e);pop(String(pts),e.x,e.y-6,'#f4f1ff');sfx(t=>noise(t,900,.25,.18))}}}
     for(const b of eb)if(Math.abs(b.x-x)<5&&b.y<py-4){b.y=999;burst(b.x,b.y,'#ffffff',2)}
-    queenLaser(x);teLaser(x);trioLaser(x);devLaser(x);rivalLaser(x);mtLaser(x);fbLaser(x);surgeLaser(x);
+    queenLaser(x);teLaser(x);trioLaser(x);devLaser(x);rivalLaser(x);mtLaser(x);fbLaser(x);surgeLaser(x);dancerLaser(x);
     if(boss&&!boss.dying&&beat>=(boss.introTo||0)&&Math.abs(x-boss.x)<17*boss.s&&now-laser.bt>=.18){const B=boss;laser.bt=now;B.hp-=beat<B.stunTo?2:1;B.flash=.07;B.hitT=performance.now();
       burst(x,B.y+8*B.s,'#ffffff',4);sfx(t=>tone(t,50,'square',.05,.04));if(B.hp<=0){killBoss();return}}}}
 /* the Ghost Skull's beam is a frost beam: it freezes you in a block of ice instead of killing you.
@@ -2135,6 +2138,113 @@ function drawSurge(){const S=sg,now=performance.now(),hurt=now-S.hitT<220,t=Math
   for(const d of S.drops){const r=d.size*2.5,X=Math.round(d.x),Y=Math.round(d.y);cx.fillStyle='#030b1e';cx.beginPath();cx.arc(X,Y,r+1,0,6.283);cx.moveTo(X-r*.7,Y-r*.5);cx.lineTo(X,Y-r*2.4);cx.lineTo(X+r*.7,Y-r*.5);cx.fill();
     cx.fillStyle='#2b8cf0';cx.beginPath();cx.arc(X,Y,r,0,6.283);cx.moveTo(X-r*.6,Y-r*.5);cx.lineTo(X,Y-r*2.1);cx.lineTo(X+r*.6,Y-r*.5);cx.fill();cx.fillStyle='#e8fbff';cx.fillRect(X-Math.ceil(r*.5),Y-Math.ceil(r*.4),2,2)}}
 
+/* ---------- THE DANCER ----------
+   A disco star in a sequined jumpsuit and mirrored visor, on a lit dance floor. Every dance move is an attack, called out as it starts:
+   POINT aims at you, then fires a beam down the arm.  SPIN flings a ring of sparkles.  SLIDE glides across the stage dropping sequins.  SPLITS sends a V of sparkles.
+   Moves come in a routine that loops, so you can learn it. At half health: DANCE OFF. He steps out four floor tiles, then it's your turn: shoot the same tiles in the same order. */
+let dancer=null,dnCv=null,dnC=null;
+const DNP={o:'#0b0614',j:'#ff3fa4',J:'#b8227a',g:'#ffd23f',G:'#c98a00',c:'#e6ecf6',C:'#8a94a8',v:'#1a0f3a',V:'#3fe0ff',p:'#ff7ad0',w:'#ffffff',W:'#c4c4dc',s:'#fff3a0',h:'#2a1a10'};
+const DN_POSE={
+  idle:{N:[20,15],P:[20,30],Le:[13,22],Lh:[14,29],Re:[27,22],Rh:[26,29],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
+  point:{N:[20,15],P:[20,30],Le:[13,22],Lh:[16,29],Re:[27,10],Rh:[33,3],Lk:[15,40],Lf:[12,50],Rk:[23,40],Rf:[23,50]},
+  spin:{N:[20,15],P:[20,30],Le:[11,16],Lh:[3,15],Re:[29,16],Rh:[37,15],Lk:[19,40],Lf:[19,50],Rk:[21,40],Rf:[22,50]},
+  slide:{N:[24,16],P:[20,31],Le:[17,18],Lh:[9,12],Re:[29,22],Rh:[35,27],Lk:[14,40],Lf:[5,50],Rk:[24,41],Rf:[26,50]},
+  splits:{N:[20,27],P:[20,41],Le:[14,20],Lh:[9,12],Re:[26,20],Rh:[31,12],Lk:[10,45],Lf:[2,50],Rk:[30,45],Rf:[38,50]},
+  strut:{N:[20,15],P:[20,30],Le:[12,11],Lh:[17,7],Re:[28,11],Rh:[23,7],Lk:[16,35],Lf:[17,43],Rk:[23,40],Rf:[24,50]},
+  bow:{N:[25,22],P:[20,32],Le:[28,28],Lh:[24,34],Re:[33,22],Rh:[37,16],Lk:[17,41],Lf:[16,50],Rk:[23,41],Rf:[24,50]}};
+function dnLerp(A,B,t){const o={};for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*t,A[k][1]+(B[k][1]-A[k][1])*t];return o}
+/* draw the figure from its joints: back arm, legs, body, head, front arm */
+function dnFigure(J,back,mood){const G=bhGrid(40,52),n=J.N,p=J.P;
+  const arm=(e,h,side)=>{const sh=[n[0]+side*5,n[1]+2];G.cap([sh,e],4,(x,y,u)=>u*side>.3?'J':'j');G.cap([e,h],3.4,(x,y,u)=>u*side>.3?'J':'j');G.ell(h[0],h[1],2,2,(x,y,u,v)=>v>.3?'W':'w');G.set(e[0],e[1],'s')};
+  const leg=(k,f,side)=>{const hp=[p[0]+side*3,p[1]];G.cap([hp,k],4.6,(x,y,u)=>u*side>.3?'J':'j');
+    for(let i=0;i<4;i++){const t0=i/4,t1=(i+1)/4;G.cap([[k[0]+(f[0]-k[0])*t0,k[1]+(f[1]-k[1])*t0],[k[0]+(f[0]-k[0])*t1,k[1]+(f[1]-k[1])*t1]],4+i*.55,(x,y,u)=>u*side>.3?'J':'j')}
+    G.rr(Math.round(f[0])-3,Math.round(f[1])-1,6,3,1,0,(x,y)=>y>=Math.round(f[1])+1?'G':'g')};
+  arm(J.Le,J.Lh,-1);leg(J.Lk,J.Lf,-1);leg(J.Rk,J.Rf,1);
+  // torso with the big collar, deep V and gold belt
+  G.poly([[n[0]-6,n[1]+1],[n[0]+6,n[1]+1],[p[0]+5,p[1]],[p[0]-5,p[1]]],(x,y)=>x>n[0]+3?'J':'j');
+  if(!back){G.poly([[n[0]-2,n[1]+1],[n[0]+2,n[1]+1],[n[0]+(p[0]-n[0])*.45,n[1]+(p[1]-n[1])*.45]],'h');
+    G.poly([[n[0]-6,n[1]],[n[0]-1,n[1]+1],[n[0]-4,n[1]+6]],'w');G.poly([[n[0]+6,n[1]],[n[0]+1,n[1]+1],[n[0]+4,n[1]+6]],'w')}
+  G.rr(Math.round(p[0])-5,Math.round(p[1])-2,11,2,0,0,'g');G.set(Math.round(p[0]),Math.round(p[1])-2,'w');
+  // sequins
+  for(let i=0;i<6;i++){const t=(i*.37+.1)%1;G.set(n[0]+(p[0]-n[0])*t+((i*5)%9)-4,n[1]+3+(p[1]-n[1]-4)*t,'s')}
+  // helmet with a mirrored visor
+  const hx=n[0],hy=n[1]-6;G.ell(hx,hy,5.6,6,(x,y,u,v)=>u>.45?'C':'c');
+  if(!back){G.rr(Math.round(hx)-5,Math.round(hy)-2,11,5,2,2,(x,y)=>(x-y+20)%7<2?'V':(x-y+20)%7<3?'p':'v');
+    if(mood==='hurt'){G.line([[hx-4,hy],[hx-1,hy+1]],'w');G.line([[hx+4,hy],[hx+1,hy+1]],'w')}
+    else if(mood==='dead'){G.line([[hx-4,hy-1],[hx-2,hy+1]],'w');G.line([[hx-2,hy-1],[hx-4,hy+1]],'w');G.line([[hx+2,hy-1],[hx+4,hy+1]],'w');G.line([[hx+4,hy-1],[hx+2,hy+1]],'w')}}
+  else G.rr(Math.round(hx)-4,Math.round(hy)-3,9,2,1,1,'C');
+  G.set(hx-2,hy-4,'w');
+  arm(J.Re,J.Rh,1);
+  G.outline('o');return G}
+function dnBlit(G,X,Y,flip){if(!dnCv){dnCv=document.createElement('canvas');dnCv.width=40;dnCv.height=52;dnC=dnCv.getContext('2d')}
+  dnC.clearRect(0,0,40,52);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;dnC.fillStyle=DNP[k]||k;dnC.fillRect(x,y,1,1)}
+  cx.save();cx.imageSmoothingEnabled=false;if(flip){cx.translate(X+80,Y);cx.scale(-1,1);cx.drawImage(dnCv,0,0,80,104)}else cx.drawImage(dnCv,X,Y,80,104);cx.restore()}
+const DN_ROUTINES=[['point','spin','slide','splits'],['spin','point','spin','slide'],['slide','splits','point','spin'],['point','slide','point','splits']];
+const DN_TILES=[60,100,140,180],DN_TCOL=['#ff3fa4','#3fe0ff','#ffd23f','#b06ce8'],DN_TNOTE=[60,64,67,72];
+function spawnDancer(b){dancer={x:120,y:-40,tx:120,hp:40,max:40,b0:b,ph:1,hitT:0,dying:0,calm:false,pose:'idle',prev:'idle',poseB:b,move:null,moveB:0,routine:0,loops:0,aim:null,off:null,tiles:[0,0,0,0],nextOff:0};eb=[];
+  pop('THE DANCER',120,150,'#ff7ad0');sfx(x=>{[60,64,67,72,76].forEach((n,i)=>tone(x+i*.08,n,'square',.06,.1,3000))});rumble(.4,.3,300)}
+function dnSetPose(p){const D=dancer;if(D.pose===p)return;D.prev=D.pose;D.pose=p;D.poseB=beat}
+function dnSpark(x,y,vx,vy){eb.push({boss:1,spark:1,x,y,vx,vy})}
+function dnHand(){const D=dancer;const J=DN_POSE.point;return [D.x+(J.Rh[0]-20)*2,D.y-104+J.Rh[1]*2]}
+function dancerBeat(b){const D=dancer;if(!D||D.dying||b<D.b0+4)return;
+  if(D.off){dnOffBeat(b);return}
+  if(D.ph===2&&b>=D.nextOff&&(b-D.b0)%2===0){dnStartOff(b);return}
+  const r=b-D.b0-4,step=r%2,R=DN_ROUTINES[D.routine],mi=Math.floor(r/2)%4;
+  if(step===0){const m=R[mi];D.move=m;D.moveB=b;if(mi===0&&r>0){D.loops++;if(D.loops%3===0){D.routine=(D.routine+1)%DN_ROUTINES.length;pop('NEW ROUTINE',120,150,'#ff7ad0')}}
+    dnSetPose(m);pop(m.toUpperCase()+'!',D.x,D.y+26,'#ff7ad0');
+    if(m==='point'){const a0=Math.atan2(py-(D.y-72),px-D.x),sd=Math.cos(a0)<0?-1:1,sx=D.x+10*sd,sy=D.y-70,a=Math.atan2(py-sy,px-sx);D.aim={x:sx+Math.cos(a)*24,y:sy+Math.sin(a)*24,a,b}}
+    if(m==='slide'){const opts=[56,88,120,152,184].filter(x=>Math.abs(x-D.x)>30);D.tx=opts[Math.floor(Math.random()*opts.length)]}
+    if(D.calm)return;
+    if(m==='slide')sfx(x=>noise(x,2500,.3,.12));
+    return}
+  if(D.calm){if(D.move==='spin'||D.move==='splits')dnSetPose('idle');return}
+  const m=D.move,sp=(D.ph===2?92:80)+dlv()*3;
+  if(m==='point'&&D.aim){const A=D.aim;for(let i=0;i<5;i++)dnSpark(A.x+Math.cos(A.a)*i*9,A.y+Math.sin(A.a)*i*9,Math.cos(A.a)*150,Math.sin(A.a)*150);D.aim=null;sfx(x=>{tone(x,84,'square',.06,.05,6000);tone(x+.04,91,'square',.05,.12,6000)})}
+  if(m==='spin'){const n=D.ph===2?12:10;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+b*.3;dnSpark(D.x,D.y-60,Math.cos(a)*sp*.75,Math.sin(a)*sp*.75)}sfx(x=>{for(let k=0;k<4;k++)tone(x+k*.04,76+k*3,'triangle',.05,.06,6000)})}
+  if(m==='splits'){for(const s of[-1,1])for(let i=0;i<4;i++){const a=Math.PI/2+s*(.5+i*.12);dnSpark(D.x+s*10,D.y-10,Math.cos(a)*sp,Math.sin(a)*sp)}rumble(.3,.2,120);sfx(x=>{noise(x,600,.15,.3);tone(x,40,'square',.06,.12,800)})}
+  if(m==='splits'||m==='spin')dnSetPose('idle')}
+/* ---- dance off ---- */
+function dnStartOff(b){const D=dancer;const seq=[0,1,2,3].sort(()=>Math.random()-.5);D.off={b0:b,seq,got:0,bad:0,show:-1};dnSetPose('strut');eb=[];pop('DANCE OFF!',120,150,'#ffd23f');pop('WATCH HIS FEET',120,164,'#f4f1ff');sfx(x=>{[67,72,76,79].forEach((n,i)=>tone(x+i*.07,n,'square',.06,.1,4000))})}
+function dnOffBeat(b){const D=dancer,O=D.off,r=b-O.b0;
+  if(r>=2&&r<6){const t=O.seq[r-2];O.show=t;D.tx=DN_TILES[t];dnSetPose(r%2?'strut':'idle');D.tiles[t]=performance.now();sfx(x=>tone(x,DN_TNOTE[t],'square',.07,.15,4000))}
+  if(r===6){O.show=-1;O.turn=1;dnSetPose('point');pop('YOUR TURN!',120,150,'#3fe0ff')}
+  if(r>=12||(O.turn&&O.got+O.bad>=4&&r>=7)){const got=O.got;D.off=null;D.nextOff=b+16;
+    if(got===4){pop('PERFECT MOVES!',120,150,'#ffd23f');dnSetPose('bow');dnHit(8,D.x,D.y-60,true)}
+    else if(got>=2){pop('NOT BAD',120,150,'#3fe0ff');dnHit(got,D.x,D.y-60,false)}
+    else{pop('TOO SLOW!',120,150,'#ff5a4e');dnSetPose('spin');D.move='spin';if(!D.calm)for(let i=0;i<12;i++){const a=i/12*Math.PI*2;dnSpark(D.x,D.y-60,Math.cos(a)*70,Math.sin(a)*70)}}}}
+function dnHit(dmg,x,y,perfect){const D=dancer;if(!D||D.dying)return;D.hp-=dmg;D.hitT=performance.now();burst(x,y,'#ff7ad0',6);burst(x,y,'#ffd23f',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0e0');
+  sfx(t=>{tone(t,55,'square',.08,.06,2200);noise(t,2000,.06,.06)});rumble(.25,.15,60);
+  if(D.ph===1&&D.hp<=D.max/2){D.ph=2;D.nextOff=Math.ceil(beat)+2;pop('THE MUSIC GETS FASTER',120,180,'#ff7ad0')}
+  if(D.hp<=0)killDancer()}
+function killDancer(){const D=dancer;if(D.dying)return;D.dying=.01;D.off=null;eb=[];dnSetPose('splits');const pts=award(7000*mult());pop("SHOW'S OVER!",120,150,'#ff7ad0');pop('+'+pts,120,164,'#ffd23f');
+  sfx(x=>{[79,76,72,67,60].forEach((n,i)=>tone(x+i*.1,n,'square',.06,.12,3000));noise(x+.5,800,.4,.5)})}
+function updDancer(dt){const D=dancer;
+  if(D.dying){D.dying+=dt;if(Math.random()<dt*14)burst(D.x+(Math.random()-.5)*50,D.y-Math.random()*80,['#ff3fa4','#ffd23f','#3fe0ff'][Math.floor(Math.random()*3)],8);if(D.dying>1.8){for(let i=0;i<6;i++)burst(D.x+(Math.random()-.5)*60,D.y-Math.random()*90,['#ff3fa4','#ffd23f','#ffffff'][i%3],20);rumble(1,1,500);dancer=null}return}
+  const k=Math.min(1,Math.max(0,(beat-D.b0)/4));D.y=124-(1-k)*(1-k)*150;
+  const spd=D.off?260:D.move==='slide'?220:60;if(Math.abs(D.tx-D.x)>1)D.x+=Math.sign(D.tx-D.x)*Math.min(Math.abs(D.tx-D.x),dt*spd);
+  if(D.move==='slide'&&!D.calm&&Math.abs(D.tx-D.x)>4&&Math.random()<dt*7)eb.push({boss:1,spark:1,x:D.x,y:D.y-30,vx:0,vy:70});
+  if(k<1)return;
+  for(const s of shots){if(s.dead)continue;
+    const O=D.off;if(O&&O.turn&&s.y<D.y+12&&s.y>D.y-2){const t=DN_TILES.findIndex(x=>Math.abs(s.x-x)<19);if(t>=0){s.dead=1;
+        if(O.got+O.bad<4){if(O.seq[O.got+O.bad]===t&&!O.bad){O.got++;D.tiles[t]=performance.now();burst(DN_TILES[t],D.y+6,DN_TCOL[t],8);sfx(x=>tone(x,DN_TNOTE[t],'square',.07,.15,4000))}
+          else{O.bad++;pop('X',DN_TILES[t],D.y+2,'#ff5a4e');sfx(x=>tone(x,40,'square',.07,.15,800))}}continue}}
+    if(Math.abs(s.x-D.x)<13&&s.y<D.y&&s.y>D.y-100){s.dead=1;dnHit(s.p?2:1,s.x,s.y,!!s.p);if(!dancer||dancer.dying)return}}}
+function dancerLaser(x){const D=dancer;if(!D||D.dying||beat<D.b0+4||performance.now()-D.hitT<180)return;if(Math.abs(x-D.x)<13)dnHit(1,x,D.y-50,false)}
+function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,bp=((beat%1)+1)%1;
+  // dance floor
+  for(let i=0;i<4;i++){const lit=now-D.tiles[i]<260,cue=D.off&&D.off.show===i,on=lit||cue||(Math.floor(beat)+i)%4===0;
+    cx.fillStyle='#0b0614';cx.fillRect(DN_TILES[i]-20,D.y,40,12);cx.globalAlpha=on?.95:.28;cx.fillStyle=DN_TCOL[i];cx.fillRect(DN_TILES[i]-19,D.y+1,38,10);cx.globalAlpha=on?.6:.15;cx.fillStyle='#ffffff';cx.fillRect(DN_TILES[i]-17,D.y+2,34,2);cx.globalAlpha=1;
+    if(D.off&&D.off.turn){txt(String(i+1),DN_TILES[i],D.y+10,6,'#0b0614')}}
+  // pose
+  const t=Math.min(1,(beat-D.poseB)/.25),e=t*t*(3-2*t);let J=dnLerp(DN_POSE[D.prev]||DN_POSE.idle,DN_POSE[D.pose]||DN_POSE.idle,e);
+  if(D.pose==='point'&&D.aim){const a=D.aim.a,sd=Math.cos(a)<0?-1:1,sx=J.N[0]+5*sd,sy=J.N[1]+2,E=[sx+Math.cos(a)*6,sy+Math.sin(a)*6],Hh=[sx+Math.cos(a)*12,sy+Math.sin(a)*12];
+    if(sd>0){J.Re=E;J.Rh=Hh;J.Le=[13,22];J.Lh=[16,29]}else{J.Le=E;J.Lh=Hh;J.Re=[27,22];J.Rh=[24,29]}}
+  let flip=false,back=false;if(D.pose==='spin'&&beat-D.poseB<1.2){const q=Math.floor((beat-D.poseB)*8)%4;flip=q>=2;back=q===1||q===3}
+  const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):0;
+  dnBlit(dnFigure(J,back,D.dying?'dead':hurt?'hurt':'ok'),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob,flip);
+  // aim telegraph
+  if(D.aim&&!D.calm){const A=D.aim;cx.fillStyle=Math.floor(beat*8)%2?'#ff7ad0':'#ffffff';for(let i=1;i<26;i++){cx.fillRect(Math.round(A.x+Math.cos(A.a)*i*9),Math.round(A.y+Math.sin(A.a)*i*9),1,1)}}}
+
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
   const n=Math.min(10,4+2*t),c0=Math.round(4.5-(n-1)/2);for(let i=0;i<n;i++)en.push({type:'fly',hx:120+(c0+i-4.5)*19,hy:96,hp:1+(hasMod('armor')?1:0),st:'in',x:-99,y:-99,ent:'swoop',d:i*.15,dur:2,i:en.length});
@@ -2291,6 +2401,7 @@ function onBeat(b){
   if(maestro)mtBeat(b);
   if(fb)fbBeat(b);
   if(sg)surgeBeat(b);
+  if(dancer)dancerBeat(b);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(dlv()/2),4);i++)launch(b);
 
   if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.45+dlv()*.05)eshoot(e)});
@@ -2534,7 +2645,7 @@ let deathCause='shot',deathBoss='';
 function die(hi,cause){frozen=null;if(godMode){burst(px,py,'#ff5a4e',8);pop('HIT!',px,py-14,'#ff5a4e');inv=.6;return}if(tut){burst(px,py,'#ff5a4e',14);pop('HIT!',px,py-14,'#ff5a4e');inv=1.4;sfx(t=>noise(t,500,.3,.25));return}if(dual){const x=hi===0?px:px+DUAL_DX;dual=false;if(hi===0)px+=DUAL_DX;burst(x,py,'#f4f1ff',22);burst(x,py,'#ff5a4e',14);sfx(t=>noise(t,300,.4,.4));
     rumble(.7,.4,200);pop('FIGHTER DOWN',x,py-14,'#ff5a4e');cap=null;inv=1.6;eb=[];combo=0;return}
   if(boss&&boss.prisoner){boss.prisoner=false;const y=boss.y+9*boss.s+8;burst(boss.x,y,'#ff5a4e',18);pop('PRISONER LOST',boss.x,y+12,'#ff5a4e')}
-  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':teater?'TAPE EATER':trio?'TAPE TRIO':dev?'THE DEV':ms?'THE MOTHERSHIP':rival?'THE RIVAL':maestro?'BIG HEAD':fb?'THE FINAL BOSS':sg?'THE SURGE':'';
+  deathCause=cause||'shot';deathBoss=boss?boss.kind.name:queen?'HIVE QUEEN':teater?'TAPE EATER':trio?'TAPE TRIO':dev?'THE DEV':ms?'THE MOTHERSHIP':rival?'THE RIVAL':maestro?'BIG HEAD':fb?'THE FINAL BOSS':sg?'THE SURGE':dancer?'THE DANCER':'';
   lives--;deaths++;rumble(.9,.5,260);cap=null;burst(px,py,'#f4f1ff',30);burst(px,py,'#ff5a4e',20);sfx(t=>noise(t,300,.5,.5));
   combo=0;eb=[];dead=1;inv=2.6;
   if(lives<=0){finalDeath(cause==='captured');return}
@@ -2645,6 +2756,7 @@ function update(dt){
   if(maestro){updMaestro(dt);if(state!=='play')return}
   if(fb){updFB(dt);if(state!=='play')return}
   if(sg){updSurge(dt);if(state!=='play')return}
+  if(dancer){updDancer(dt);if(state!=='play')return}
   shots=shots.filter(s=>!s.dead&&s.y>-8&&s.x>-8&&s.x<W+8);
   en=en.filter(e=>e.hp>0);
   // enemy shots
@@ -2653,7 +2765,7 @@ function update(dt){
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&!queen&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
+  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&!queen&&!teater&&!trio&&!dev&&!ms&&!rival&&!maestro&&!fb&&!sg&&!dancer&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
     if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:wasChal?beat+5:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(!wasChal&&deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
@@ -3069,6 +3181,7 @@ function draw(){
   if(maestro)drawMaestro();
   if(fb)drawFB();
   if(sg)drawSurge();
+  if(dancer)drawDancer();
   for(const e of en){const a=swarmAlpha(e);if(a<.02)continue;cx.globalAlpha=a;const im=(e.type==='boss'&&e.hp<2?SP.boss2:SP[e.type])[fr];cx.drawImage(im,Math.round(e.x-4.5),Math.round(e.y-4));cx.globalAlpha=1}
   drawAsm(fr);drawDisco();drawHandFx();
   // a rescued ship spinning down to dock beside you
@@ -3076,6 +3189,7 @@ function draw(){
   if(state==='play'&&hasMod('silent')){const f=((mbeat%4)+4)%4;if(f<.45){cx.globalAlpha=(1-f/.45)*.35;cx.strokeStyle='#4fc1ff';cx.lineWidth=1;cx.beginPath();cx.arc(px,py,20+f*500,0,6.283);cx.stroke();cx.globalAlpha=1}}
   for(const s of shots){cx.fillStyle=s.c;cx.fillRect(Math.round(s.x)-.5,Math.round(s.y)-3,1,5);if(s.p){cx.globalAlpha=.35;cx.fillRect(Math.round(s.x)-1.5,Math.round(s.y)-2,3,4);cx.globalAlpha=1}}
   for(const b of eb){const X=Math.round(b.x),Y=Math.round(b.y);if(b.tl){cx.strokeStyle='#3a2010';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(X,Y,4,3,b.ph,0,Math.PI*2);cx.stroke();cx.strokeStyle='#c98a52';cx.lineWidth=1;cx.stroke();continue}
+    if(b.spark){const c=Math.floor(performance.now()/90+b.x)%2?'#ff7ad0':'#ffd23f';cx.fillStyle='#0b0614';cx.fillRect(X-1,Y-4,3,9);cx.fillRect(X-4,Y-1,9,3);cx.fillStyle=c;cx.fillRect(X,Y-3,1,7);cx.fillRect(X-3,Y,7,1);cx.fillStyle='#ffffff';cx.fillRect(X,Y,1,1);continue}
     if(b.drip){cx.fillStyle='#030b1e';cx.fillRect(X-3,Y-3,7,7);cx.fillRect(X-2,Y-5,5,2);cx.fillRect(X-1,Y-7,3,2);cx.fillStyle='#2b8cf0';cx.fillRect(X-2,Y-2,5,5);cx.fillRect(X-1,Y-4,3,2);cx.fillRect(X,Y-6,1,2);cx.fillStyle='#e8fbff';cx.fillRect(X-1,Y-1,1,2);continue}
     if(b.fire8){const sp=Math.floor(performance.now()/70+b.x*.3)%4,hw=[3,2,1,2][sp];cx.fillStyle='#7a4a00';cx.fillRect(X-hw-1,Y-3,hw*2+3,7);cx.fillRect(X-hw,Y-4,hw*2+1,9);cx.fillStyle='#ffc21a';cx.fillRect(X-hw,Y-3,hw*2+1,7);if(hw>1){cx.fillStyle='#fff3a0';cx.fillRect(X-hw,Y-3,1,3);cx.fillStyle='#c98a00';cx.fillRect(X,Y-1,1,3)}else{cx.fillStyle='#fff3a0';cx.fillRect(X,Y-3,1,2)}continue}
     if(b.note){cx.fillStyle='#ffd23f';cx.fillRect(X-2,Y,3,3);cx.fillRect(X,Y-5,1,5);cx.fillRect(X+1,Y-5,2,1);continue}
@@ -3253,7 +3367,7 @@ function mqTheme(){const q=performance.now()/1000,cl=x=>Math.max(0,Math.min(1,x)
   if(state==='over')return S('#4a4862','#7a1530',.1+.1*Math.sin(q*1.5),'#f4f1ff','#7a1530');
   if(state==='play'||state==='clear'){
     if(frozen)return S('#a8f0ff','#4fc1ff',.3+.3*Math.sin(q*6),'#0b2a4a','#a8f0ff');
-    if((boss&&!boss.dying)||(queen&&!queen.dying)||(teater&&!teater.dying)||(trio&&!trio.dying)||(dev&&!dev.dying)||(ms&&!ms.dying)||(rival&&!rival.dying)||(maestro&&!maestro.dying)||(fb&&!fb.dying)||(sg&&!sg.dying))return S(mix('#4a0a1a','#ff2a3a',pulse),mix('#ff2a3a','#4a0a1a',pulse),pulse,'#ffe0e0','#ff2a3a');
+    if((boss&&!boss.dying)||(queen&&!queen.dying)||(teater&&!teater.dying)||(trio&&!trio.dying)||(dev&&!dev.dying)||(ms&&!ms.dying)||(rival&&!rival.dying)||(maestro&&!maestro.dying)||(fb&&!fb.dying)||(sg&&!sg.dying)||(dancer&&!dancer.dying))return S(mix('#4a0a1a','#ff2a3a',pulse),mix('#ff2a3a','#4a0a1a',pulse),pulse,'#ffe0e0','#ff2a3a');
     if(song.solo&&soloAt(mbeat)){const h=(q*140)%360;return S('hsl('+h+',90%,65%)','hsl('+((h+140)%360)+',90%,65%)',pulse,'#14062e','#ff4fd8')}
     if(warp>1.5)return S('#ffffff','#4fc1ff',.8,'#0b2a4a','#a8f0ff')}
   return S(song.c1,song.c2,pulse,'#1b0f3d',song.c1)}
@@ -3397,7 +3511,7 @@ function endBoot(){if(state!=='boot')return;stopIntroSong();
   unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 // after the new game's tutorial (cleared or quit), the cassette deck is handed over, then Neon Drive
 function ngGift(){ngFlow=false;selMods=selMods.filter(k=>k!=='tutorial');st('sb_mods',JSON.stringify(selMods));stopFile(true);playing=false;hyper=null;warp=1;paused=false;
-  clr=null;boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;teWire(false);cap=null;en=[];eb=[];shots=[];parts=[];pops=[];px=120;py=296;unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
+  clr=null;boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;teWire(false);cap=null;en=[];eb=[];shots=[];parts=[];pops=[];px=120;py=296;unl={t0:performance.now(),conf:[],ev:{},typed:0,deck:1};setState('unlock')}
 function bootOnce(k,f){if(!bootEv[k]){bootEv[k]=1;sfx(f)}}
 function updBoot(){const t=(performance.now()-bootT)/1000;
   if(t>.7)bootOnce('chime',x=>{[60,64,67,72,76].forEach((m,i)=>tone(x+i*.09,m,'square',.05,.5-i*.05,3200));tone(x+.45,48,'triangle',.12,1.6,900);tone(x+.45,60,'triangle',.06,1.6,1500)});
@@ -3574,7 +3688,7 @@ function togglePause(){if(state!=='play'||!ac||dying)return;
   if(pauseBusy())return;resumeT=performance.now();deckClunk('play');paused=false;ac.resume().then(()=>{if(!paused)tapeStart()});if(ac.state==='running')tapeStart()}
 function toMenu(eject){if(ngFlow){paused=false;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();ngGift();return}const ra=reelA;hyper=null;warp=1;paused=false;pauseSel=0;resumeT=rewT=0;tapeReset();if(ac.state==='suspended')ac.resume();
   if(score>hiOf(hiKey())){HI[hiKey()]=score;st('sb_his',JSON.stringify(HI))}
-  playing=false;stopFile(false);boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;teWire(false);cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
+  playing=false;stopFile(false);boss=null;queen=null;teater=null;trio=null;dev=null;ms=null;rival=null;maestro=null;fb=null;sg=null;dancer=null;teWire(false);cap=null;py=296;en=[];shots=[];eb=[];parts=[];pops=[];clearB=-1;
   if(eject){beginOutro(true,ra);return}setState('title');pick(sel,true)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();
