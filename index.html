@@ -1735,7 +1735,7 @@ function drawRival(){const R=rival,now=performance.now(),X=Math.round(R.x),Y=Mat
    The head can't be hurt while both gloves are up. Knock a glove out and the head panics: now it takes damage (double with both out).
    Knocked-out gloves recover after two bars. At half health: FORTISSIMO, an attack every bar. */
 let maestro=null;
-function mtHand(side){return {side,x:120+side*64,y:-40,tx:0,ty:0,hp:12,max:12,ko:0,act:null,hitT:0,pose:'open',debris:[]}}
+function mtHand(side){return {side,x:120+side*74,y:-40,tx:0,ty:0,hp:12,max:12,ko:0,act:null,hitT:0,pose:'open',debris:[]}}
 function spawnMaestro(b){maestro={x:120,y:-70,hp:44,max:44,b0:b,ph:1,hitT:0,ting:0,blk:0,dying:0,calm:false,H:[mtHand(-1),mtHand(1)],hat:null,hint:true};eb=[];
   pop('THE MONOLITH',120,150,'#b896f0');pop('KNOCK OUT A HAND',120,164,'#f4f1ff');
   sfx(x=>{[48,52,55,60].forEach((n,i)=>tone(x+i*.12,n,'sawtooth',.08,.5,1500));noise(x+.5,1200,.15,.4)});rumble(.5,.3,400)}
@@ -1750,14 +1750,14 @@ function mtBeat(b){const M=maestro;if(!M||M.dying||b<M.b0+4)return;const r=b-M.b
   sfx(x=>tone(x,k==='slam'?44:k==='clap'?55:67,'triangle',.07,.2,1500))}
 // where each glove wants to be right now
 function mtHandTarget(h,M){const bt=beat,b=Math.floor(bt),bp=bt-b,A=h.act;
-  if(h.ko)return [h.x,py-2,'ko'];
+  if(h.ko)return [h.x,py-16,'ko'];
   if(A){const u=bt-A.b0;
-    if(A.k==='slam'){if(u<2){A.lane+=(px-A.lane)*.08;return [A.lane,166,'fist']}if(u<2.15)return [A.lane,166+(py-10-166)*((u-2)/.15),'fist'];if(u<3.6)return [A.lane,py-10,'fist'];if(u<5)return null;h.act=null}
-    else if(A.k==='clap'){if(u<2)return [120+h.side*94,172,'open'];if(u<2.12)return [120+h.side*(94-87*((u-2)/.12)),172,'clap'];if(u<3.8)return [120+h.side*7,172,'clap'];if(u<5)return null;h.act=null}
-    else if(A.k==='point'){if(u<4.2)return [M.x+h.side*52,M.y+52,'point'];h.act=null}}
+    if(A.k==='slam'){if(u<2){A.lane+=(px-A.lane)*.08;return [A.lane,166,'fist']}if(u<2.15)return [A.lane,166+(py-22-166)*((u-2)/.15),'fist'];if(u<3.6)return [A.lane,py-22,'fist'];if(u<5)return null;h.act=null}
+    else if(A.k==='clap'){if(u<2)return [120+h.side*94,172,'open'];if(u<2.12)return [120+h.side*(94-80*((u-2)/.12)),172,'clap'];if(u<3.8)return [120+h.side*14,172,'clap'];if(u<5)return null;h.act=null}
+    else if(A.k==='point'){if(u<4.2)return [M.x+h.side*62,M.y+58,'point'];h.act=null}}
   // conducting: down on 1, in on 2, out on 3, up on 4
   const q=((b%4)+4)%4,C=[[0,10],[-12,4],[14,4],[0,-8]],c0=C[q],c1=C[(q+1)%4],e=Math.min(1,bp*3);
-  return [M.x+h.side*64+h.side*c0[0],M.y+30+c0[1],'open']}
+  return [M.x+h.side*74+h.side*c0[0]*.6,M.y+34+c0[1]*.8,'open']}
 function mtHit(target,dmg,x,y,perfect){const M=maestro;
   if(target==='head'){const up=mtUp().length;if(up===2){burst(x,y,'#a8f0ff',2);const n=performance.now();if(n-M.ting>120){M.ting=n;sfx(t=>tone(t,100,'triangle',.03,.05,8000))}if(n-M.blk>900){M.blk=n;pop('HANDS UP',x,y+8,'#7fb8d8')}return}
     const d=dmg*(up===0?2:1);M.hp-=d;M.hitT=performance.now();burst(x,y,'#ffd23f',6);burst(x,y,'#ffffff',3);pop((up===0?'x2 ':'')+'-'+d,M.x+(Math.random()-.5)*20,M.y+30,perfect?'#ffd23f':'#ffe08a');
@@ -1774,22 +1774,22 @@ function updMaestro(dt){const M=maestro,k=Math.min(1,Math.max(0,(beat-M.b0)/4));
   if(M.dying){M.dying+=dt;for(const h of M.H){h.y+=(py-2-h.y)*Math.min(1,dt*3)}if(Math.random()<dt*16)burst(M.x+(Math.random()-.5)*56,M.y+(Math.random()-.5)*30,['#2f8f7a','#ffd23f','#ff6a3d'][Math.floor(Math.random()*3)],10);
     if(M.dying>1.6){for(let i=0;i<8;i++)burst(M.x+(Math.random()-.5)*60,M.y+(Math.random()-.5)*36,['#2f8f7a','#ffd23f','#f4f1ff'][i%3],26);for(const h of M.H)burst(h.x,h.y,'#f4f1ff',16);sfx(x=>{noise(x,180,.7,1);tone(x,34,'sawtooth',.2,1,500)});rumble(1,1,500);maestro=null}return}
   M.y=74-(1-k)*(1-k)*150;M.x+=(120+Math.sin(beat*Math.PI/8)*10-M.x)*Math.min(1,dt*2);
-  for(const h of M.H){const t=mtHandTarget(h,M);if(!t){const hx=M.x+h.side*64,hy=M.y+30;h.x+=(hx-h.x)*Math.min(1,dt*6);h.y+=(hy-h.y)*Math.min(1,dt*6);h.pose='open';continue}
+  for(const h of M.H){const t=mtHandTarget(h,M);if(!t){const hx=M.x+h.side*74,hy=M.y+34;h.x+=(hx-h.x)*Math.min(1,dt*6);h.y+=(hy-h.y)*Math.min(1,dt*6);h.pose='open';continue}
     const fast=h.act&&((h.act.k==='slam'&&beat-h.act.b0>=2&&beat-h.act.b0<2.2)||(h.act.k==='clap'&&beat-h.act.b0>=2&&beat-h.act.b0<2.15));
     if(fast){h.x=t[0];h.y=t[1]}else{const sp=h.ko?4:10;h.x+=(t[0]-h.x)*Math.min(1,dt*sp);h.y+=(t[1]-h.y)*Math.min(1,dt*sp)}h.pose=t[2];
     const A=h.act;if(!A||M.calm)continue;const u=beat-A.b0;
     // the slam lands: crushes you if you're under it
     if(A.k==='slam'&&u>=2.05&&!A.hit){A.hit=1;burst(h.x,py,'#f4f1ff',10);sfx(x=>{noise(x,300,.4,.4);tone(x,30,'sawtooth',.12,.3,400)});rumble(.6,.6,200);
-      if(dead<=0&&!shield()&&!cap){const hi=shipXs().findIndex(x=>Math.abs(x-h.x)<16);if(hi>=0){burst(px,py,'#ff3a4a',14);die(hi,'boss');return}}}
+      if(dead<=0&&!shield()&&!cap){const hi=shipXs().findIndex(x=>Math.abs(x-h.x)<22);if(hi>=0){burst(px,py,'#ff3a4a',14);die(hi,'boss');return}}}
     if(A.k==='clap'&&h.side<0&&u>=2.1&&!A.hit){A.hit=1;for(const O of M.H)if(O.act&&O.act.k==='clap')O.act.hit=1;const n=M.ph===2?11:9;for(let i=0;i<n;i++){const a=Math.PI*(.15+.7*i/(n-1));eb.push({boss:1,note:1,x:120,y:180,vx:Math.cos(a)*72,vy:Math.sin(a)*72})}
       burst(120,172,'#ffd23f',14);sfx(x=>{noise(x,2500,.35,.15);noise(x+.02,1200,.2,.2)});rumble(.4,.3,120)}
     if(A.k==='point'){const n=Math.floor(u);if(n>=1&&n<=3&&!(A.f&1<<n)){A.f=(A.f||0)|1<<n;const a0=Math.atan2(py-h.y,px-h.x),sp=96+dlv()*4;for(const a of M.ph===2?[-.18,0,.18]:[0])eb.push({boss:1,note:1,x:h.x,y:h.y+4,vx:Math.cos(a0+a)*sp,vy:Math.sin(a0+a)*sp});sfx(x=>tone(x,79,'square',.05,.06,4000))}}}
   if(k<1)return;
   for(const s of shots){if(s.dead)continue;
-    const h=M.H.find(h=>!h.ko&&Math.abs(s.x-h.x)<15&&Math.abs(s.y-h.y)<16);if(h){s.dead=1;mtHit(h,s.p?2:1,s.x,s.y,!!s.p);continue}
+    const h=M.H.find(h=>!h.ko&&Math.abs(s.x-h.x)<24&&s.y>h.y-28&&s.y<h.y+40);if(h){s.dead=1;mtHit(h,s.p?2:1,s.x,s.y,!!s.p);continue}
     if(Math.abs(s.x-M.x)>38||s.y<M.y-40||s.y>M.y+36)continue;s.dead=1;mtHit('head',s.p?2:1,s.x,s.y,!!s.p);if(!maestro||maestro.dying)return}}
 function mtLaser(x){const M=maestro;if(!M||M.dying||performance.now()-M.hitT<180||beat<M.b0+4)return;M.hitT=performance.now();
-  const h=M.H.find(h=>!h.ko&&Math.abs(x-h.x)<15&&h.y<py-14);if(h){mtHit(h,1,x,h.y,false);return}if(Math.abs(x-M.x)<38)mtHit('head',1,x,M.y+30,false)}
+  const h=M.H.find(h=>!h.ko&&Math.abs(x-h.x)<24&&h.y<py-30);if(h){mtHit(h,1,x,h.y,false);return}if(Math.abs(x-M.x)<38)mtHit('head',1,x,M.y+30,false)}
 /* THE MONOLITH: a carved granite head, drawn chunky (every logical pixel is 2x2) with stone shading.
    Its face works in stages, like it's waking up and getting angrier: eyes closed > half open > open > glaring,
    mouth shut > gritted teeth > roaring. It winces when hit, gapes when you knock out a hand, and cracks apart when it dies. */
@@ -1842,25 +1842,41 @@ function drawMonoFace(M,X,Y,mood,now){if(!monoCv)[monoCv,monoG]=monoCanvas(40,36
   const cr=M.dying?3:M.hp<M.max*.33?2:M.hp<M.max*.66?1:0;const CR=[[[6,4],[8,7],[7,10],[9,12]],[[33,5],[31,8],[32,11]],[[14,30],[16,32],[15,34]]];
   for(let i=0;i<cr;i++){const L=CR[i];for(let j=0;j<L.length-1;j++){const [a,b]=L[j],[c,d]=L[j+1];for(let k=0;k<=4;k++)p(Math.round(a+(c-a)*k/4),Math.round(b+(d-b)*k/4),ST[0])}}
   cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(monoCv,Math.round(X-40),Math.round(Y-36),80,72);cx.restore()}
-// stone hands, chunky like the face
+// big segmented stone hands: tube fingers with rounded shading, joint bands with pink energy seams, claw tips. Drawn chunky at 2x
 let handCv=null,handG=null;
-function drawMonoHand(h,now){if(!handCv)[handCv,handG]=monoCanvas(24,24);const g=handG;g.clearRect(0,0,24,24);const p=(x,y,c,w=1,hh=1)=>{g.fillStyle=c;g.fillRect(x,y,w,hh)};
-  const hk=now-h.hitT<120,S=hk?['#3a1a10','#8a5a30','#c08040','#e0a860','#ffd08a','#fff0c0']:ST;
-  const blk=(x0,y0,w,hh,lit)=>{for(let y=y0;y<y0+hh;y++)for(let x=x0;x<x0+w;x++){let c=2;if(y===y0||x===x0)c=3;if(y===y0&&x<x0+w/2&&lit)c=4;if(y===y0+hh-1||x===x0+w-1)c=1;if(c===2&&stHash(x,y)%9===0)c=3;p(x,y,S[c])}};
-  const outline=()=>{const d=g.getImageData(0,0,24,24).data,a=(x,y)=>x>=0&&y>=0&&x<24&&y<24&&d[(y*24+x)*4+3]>0;for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(!a(x,y)&&(a(x-1,y)||a(x+1,y)||a(x,y-1)||a(x,y+1)))p(x,y,S[0])};
-  if(h.pose==='fist'){blk(4,6,16,12,1);for(let i=0;i<4;i++){blk(4+i*4,3,4,4,1);p(7+i*4,4,S[1],1,3)}blk(4,13,9,4,0);p(5,13,S[4],7,1);p(4,18,S[1],16,1)}
-  else if(h.pose==='point'){blk(9,6,12,13,1);for(let i=0;i<3;i++)p(10,9+i*3,S[1],10,1);blk(1,7,9,4,1);p(1,7,S[4],3,1);blk(10,3,6,4,1)}
-  else if(h.pose==='clap'){blk(8,1,8,20,1);for(let i=0;i<3;i++)p(8,4+i*3,S[1],8,1);blk(4,10,4,7,0)}
-  else{blk(5,10,14,11,1);const F=[[5,2,8],[9,0,10],[13,1,9],[17,4,6]];for(const [x,y,l] of F){blk(x,y,3,l+1,1);p(x,y+Math.round(l*.45),S[1],3,1)}blk(1,11,4,6,1);p(7,15,S[1],9,1)}
+function drawMonoHand(h,now){if(!handCv)[handCv,handG]=monoCanvas(32,36);const g=handG;g.clearRect(0,0,32,36);const p=(x,y,c,w=1,hh=1)=>{g.fillStyle=c;g.fillRect(x,y,w,hh)};
+  const PINK='#ff6ad5',PINK2='#c03aa0';
+  const shade=(t)=>t<.18?5:t<.4?4:t<.65?3:t<.85?2:1;
+  // a vertical tube: rounded ends, lit from the left, joint bands across it; curl shifts the last rows inward like a claw
+  const tube=(x,y,w,hh,joints,curl)=>{for(let r=0;r<hh;r++){const yy=y+r,cur=curl&&r>hh-5?Math.round(curl*(r-(hh-5))/4):0;for(let c=0;c<w;c++){if((r===0||r===hh-1)&&(c===0||c===w-1))continue;let k=shade(c/(w-1));if(r===0)k=Math.min(5,k+1);if(r>=hh-2)k=Math.max(1,k-1);p(x+c+cur,yy,ST[k])}
+      if(joints.includes(r)){p(x+cur,yy,ST[1],w,1);p(x+cur+Math.floor(w/2)-(w>4?1:0),yy,PINK,w>4?2:1,1);p(x+cur,yy+1,ST[4],w,1)}}
+    // claw tip
+    const cx2=x+(curl?Math.round(curl):0);p(cx2+1,y+hh-1,ST[5],Math.max(1,w-2),1)};
+  // a horizontal tube (for a thumb across the front)
+  const htube=(x,y,w,hh)=>{for(let c=0;c<w;c++)for(let r=0;r<hh;r++){if((c===0||c===w-1)&&(r===0||r===hh-1))continue;p(x+c,y+r,ST[shade(r/(hh-1))])}p(x+Math.floor(w*.6),y,ST[1],1,hh);p(x+Math.floor(w*.6)+1,y+1,PINK,1,hh-2)};
+  // the back of the hand: a shaded dome with a carved spiral and a glowing gem
+  const back=(x,y,w,hh)=>{for(let r=0;r<hh;r++)for(let c=0;c<w;c++){const cx3=Math.min(c,w-1-c),ry=Math.min(r,hh-1-r);if(cx3+ry<2)continue;let k=r<2?4:r<4?3:2;if(c<2)k=Math.min(5,k+1);if(c>w-3||r>hh-3)k=1;if(k===2&&stHash(c+x,r+y)%9===0)k=3;p(x+c,y+r,ST[k])}
+    const gx=x+Math.floor(w/2)-1,gy=y+Math.floor(hh/2)-1;p(gx-2,gy-1,ST[1],6,1);p(gx-2,gy+3,ST[3],6,1);p(gx,gy,PINK2,2,2);p(gx,gy,PINK,1,1);
+    for(const s of[-1,1]){p(gx+s*5,gy-2,ST[1]);p(gx+s*6,gy-1,ST[1]);p(gx+s*6,gy,ST[3]);p(gx+s*5,gy+1,ST[3])}};
+  const outline=()=>{const d=g.getImageData(0,0,32,36).data,a=(x,y)=>x>=0&&y>=0&&x<32&&y<36&&d[(y*32+x)*4+3]>0;for(let y=0;y<36;y++)for(let x=0;x<32;x++)if(!a(x,y)&&(a(x-1,y)||a(x+1,y)||a(x,y-1)||a(x,y+1)))p(x,y,ST[0])};
+  if(h.pose==='fist'){// knuckles down: four short fat tubes, thumb wrapped across the front
+    back(3,1,26,15);for(let i=0;i<4;i++)tube(3+i*6+(i>1?1:0),12,6,15,[6],0);htube(5,23,18,6)}
+  else if(h.pose==='point'){// one finger pointing down at you, the rest curled into the fist
+    back(5,1,22,13);tube(5,11,6,25,[8,16],0);for(let i=1;i<4;i++)tube(5+i*6,10,6,11,[5],0);htube(10,17,15,5)}
+  else if(h.pose==='clap'){// side on: fingers straight up together
+    tube(10,0,12,30,[7,15,23],0);tube(4,14,6,12,[5],0)}
+  else{// at rest: a claw hanging down, fingers curled toward you
+    back(4,1,24,14);const F=[[4,11,6,19],[10,11,6,22],[16,11,6,21],[22,11,5,17]];F.forEach(([x,y,w,l],i)=>tube(x,y,w,l,[6,12],i<2?1:-1));tube(0,6,5,13,[6],1)}
   outline();
-  cx.save();cx.translate(Math.round(h.x),Math.round(h.y));if(h.ko)cx.rotate(h.side*1.25);
-  if(h.pose==='point'&&!h.ko){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI);if(Math.cos(a)>0)cx.scale(1,-1)}else cx.scale(-h.side,1);
-  cx.imageSmoothingEnabled=false;cx.drawImage(handCv,-24,-24,48,48);cx.restore();
-  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*16),Math.round(h.y-22+Math.sin(a)*3),6,'#ffd23f')}}
+  const rec=Math.max(0,1-(now-h.hitT)/160);
+  cx.save();cx.translate(Math.round(h.x),Math.round(h.y)-Math.round(rec*4));if(h.ko)cx.rotate(h.side*1.25);
+  if(h.pose==='point'&&!h.ko){const a=Math.atan2(py-h.y,px-h.x);cx.rotate(a-Math.PI/2)}else cx.scale(-h.side,1);
+  cx.imageSmoothingEnabled=false;cx.drawImage(handCv,-32,-30,64,72);cx.restore();
+  if(h.ko){for(let i=0;i<3;i++){const a=now/300+i*2.1;txt('*',Math.round(h.x+Math.cos(a)*20),Math.round(h.y-32+Math.sin(a)*3),6,'#ffd23f')}}
   for(const d of h.debris){cx.save();cx.translate(Math.round(d.x),Math.round(d.y));cx.rotate(d.r);cx.fillStyle=ST[3];cx.fillRect(-2,-2,4,4);cx.fillStyle=ST[1];cx.fillRect(0,0,2,2);cx.restore()}}
 function drawMaestro(){const M=maestro,now=performance.now(),X=Math.round(M.x),dead=!!M.dying,P=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
   const ell=(ox,oy,rx,ry,c)=>{for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y/ry)**2)));if(w>0)P(ox-w,oy+y,w*2,1,c)}};
-  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x),py+8,14+Math.round(u*2),3,'#000000');cx.globalAlpha=1;
+  for(const h of M.H){const A=h.act;if(A&&A.k==='slam'&&beat-A.b0<2.05&&!h.ko){const u=beat-A.b0;cx.globalAlpha=.25+.3*(u/2)+(u>1.5&&Math.floor(beat*8)%2?.2:0);ell(Math.round(h.x),py+8,20+Math.round(u*3),3,'#000000');cx.globalAlpha=1;
       cx.strokeStyle='#ff3a4a';cx.globalAlpha=u>1.5?.6:.25;cx.setLineDash([3,4]);cx.beginPath();cx.moveTo(h.x,h.y+16);cx.lineTo(h.x,py);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}}
   const mood=monoMood(M),hk=Math.max(0,1-(now-M.hitT)/200),bob=mood==='asleep'?0:Math.round(Math.sin(beat*Math.PI)*1),
     shake=dead||mood==='roar'?Math.round((Math.random()-.5)*(dead?4:2)):0,Y=Math.round(M.y)-Math.round(hk*3)+bob+(dead?Math.round(M.dying*8):0);
