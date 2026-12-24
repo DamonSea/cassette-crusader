@@ -2,7 +2,7 @@
 
 **A Galaga-style arcade shooter where your cannon only fires on the beat.**
 
-### [▶ Play it in your browser](https://damonsea.github.io/starbeat-squadron/)
+### [▶ Play it in your browser](https://damonsea.github.io/cassette-crusader/)
 
 The empire's insect armada has invaded Super Earth. Pick a cassette, find the rhythm and tear through the horde. Every shot has to land on the beat of the song. Nail it for a Perfect and your ship fires twin shots. Miss it and your combo is gone.
 
