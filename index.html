@@ -2543,7 +2543,7 @@ function svBeat(b,r){const V=virus;
 function vInfected(n){return !!(virus&&!virus.dying&&virus.marks[n])}
 function vPattern(n){const V=virus;if(V.crash&&n>=V.crash.b0&&n<V.crash.b0+4)return n!==V.crash.clean;
   const L=V.level;return L===1?n%4===3:L===2?n%2===1:(n%2===1||n%8===4)}
-function spawnVirus(b,sv){virus={sv:!!sv,mi:0,x:120,y:-40,tx:120,hp:44,max:44,b0:b,ph:1,hitT:0,dying:0,calm:false,level:1,marks:{},decided:b+4,dmgAcc:0,nextSpread:b+16,crash:null,nextCrash:0,blinkB:-9};eb=[];
+function spawnVirus(b,sv){virus={sv:!!sv,mi:0,packets:[],x:120,y:-40,tx:120,hp:44,max:44,b0:b,ph:1,hitT:0,dying:0,calm:false,level:1,marks:{},decided:b+4,dmgAcc:0,nextSpread:b+16,crash:null,nextCrash:0,blinkB:-9};eb=[];
   if(sv){pop('SUPER VIRUS',120,150,'#4dff6a');pop('IT MESSES WITH YOUR BEAT',120,164,'#f4f1ff')}else{pop('THE VIRUS',120,150,'#ff3a4a');pop('RED BEATS JAM YOUR GUN',120,164,'#f4f1ff')}sfx(x=>{for(let i=0;i<6;i++)tone(x+i*.05,40+((i*7)%12),'square',.05,.05,1500);noise(x+.3,4000,.3,.15)});rumble(.4,.3,300)}
 function vDecide(){const V=virus,upto=Math.floor(beat)+4;if(V.sv)return;while(V.decided<upto){V.decided++;const n=V.decided;if(n<V.b0+5)continue;V.marks[n]=vPattern(n);if(V.marks[n])V.packets.push({t:0,side:n%2})}}
 function vrFire(x,y,n,spread,sp){const a0=Math.atan2(py-y,px-x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,pk:1,sv:virus&&virus.sv?1:0,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}sfx(t=>{tone(t,70,'square',.04,.04,3000);noise(t,6000,.03,.05)})}
@@ -2575,7 +2575,7 @@ function updVirus(dt){const V=virus;V.packets=V.packets||[];
   for(const s of shots){if(s.dead)continue;if(Math.hypot(s.x-V.x,s.y-V.y)<20){s.dead=1;vrHit(s.p?2:1,s.x,s.y,!!s.p);if(!virus||virus.dying)return}}}
 function virusLaser(x){const V=virus;if(!V||V.dying||beat<V.b0+4||performance.now()-V.hitT<180)return;if(Math.abs(x-V.x)<18)vrHit(1,x,V.y,false)}
 function vCable(V,side,t){const x0=V.x+(side?10:-10),y0=V.y+14,x1=side?188:52,y1=313,cxp=side?V.x+60:V.x-60,cyp=(y0+y1)/2;const u=1-t;return [u*u*x0+2*u*t*cxp+t*t*x1,u*u*y0+2*u*t*cyp+t*t*y1]}
-function drawVirus(){const V=virus,now=performance.now(),hurt=now-V.hitT<200,bp=((beat%1)+1)%1;
+function drawVirus(){const V=virus;V.packets=V.packets||[];const now=performance.now(),hurt=now-V.hitT<200,bp=((beat%1)+1)%1;
   // cables down to the beat line, with red data crawling along them
   const VC=V.sv?'#4dff6a':'#ff3a4a';if(!V.dying){cx.save();for(const side of[0,1]){cx.globalAlpha=.4;cx.fillStyle=VC;for(let i=0;i<=120;i++){const [x,y]=vCable(V,side,i/120);if((i+Math.floor(beat*8))%6<4)cx.fillRect(Math.round(x),Math.round(y),1,1)}}
     cx.globalAlpha=.9;for(const p of V.packets){const [x,y]=vCable(V,p.side,p.t);cx.fillStyle='#0a0208';cx.fillRect(Math.round(x)-2,Math.round(y)-2,4,4);cx.fillStyle=VC;cx.fillRect(Math.round(x)-1,Math.round(y)-1,2,2)}cx.restore()}
