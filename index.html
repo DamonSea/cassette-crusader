@@ -2158,6 +2158,9 @@ const DN_POSE={
   kiss2:{N:[20,15],P:[20,30],Le:[13,22],Lh:[15,29],Re:[28,17],Rh:[34,21],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[27,49]},
   laugh:{N:[18,14],P:[20,30],Le:[13,23],Lh:[18,27],Re:[27,20],Rh:[33,26],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
   moonwalk:{N:[20,15],P:[20,30],Le:[13,22],Lh:[14,29],Re:[27,22],Rh:[26,29],Lk:[16,40],Lf:[14,50],Rk:[24,40],Rf:[26,50]},
+  shuffle:{N:[20,15],P:[20,30],Le:[14,21],Lh:[17,18],Re:[26,21],Rh:[23,18],Lk:[17,41],Lf:[15,50],Rk:[23,41],Rf:[25,50]},
+  shufA:{N:[21,15],P:[21,30],Le:[14,24],Lh:[12,31],Re:[29,18],Rh:[31,11],Lk:[13,39],Lf:[6,45],Rk:[23,40],Rf:[24,50]},
+  shufB:{N:[19,15],P:[19,30],Le:[11,18],Lh:[9,11],Re:[26,24],Rh:[28,31],Lk:[17,40],Lf:[16,50],Rk:[27,39],Rf:[34,45]},
   bow:{N:[25,22],P:[20,32],Le:[28,28],Lh:[24,34],Re:[33,22],Rh:[37,16],Lk:[17,41],Lf:[16,50],Rk:[23,41],Rf:[24,50]}};
 function dnLerp(A,B,t){const o={};for(const k in A)o[k]=[A[k][0]+(B[k][0]-A[k][0])*t,A[k][1]+(B[k][1]-A[k][1])*t];return o}
 /* draw the figure from its joints: back arm, legs, body, head, front arm */
@@ -2194,7 +2197,7 @@ function dnFigure(J0,back,mood,th,keep){const G=bhGrid(40,52);
 function dnBlit(G,X,Y,flip){if(!dnCv){dnCv=document.createElement('canvas');dnCv.width=40;dnCv.height=52;dnC=dnCv.getContext('2d')}
   dnC.clearRect(0,0,40,52);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const k=G.get(x,y);if(!k)continue;dnC.fillStyle=DNP[k]||k;dnC.fillRect(x,y,1,1)}
   cx.save();cx.imageSmoothingEnabled=false;if(flip){cx.translate(X+80,Y);cx.scale(-1,1);cx.drawImage(dnCv,0,0,80,104)}else cx.drawImage(dnCv,X,Y,80,104);cx.restore()}
-const DN_ROUTINES=[['point','spin','moonwalk','splits'],['spin','point','spin','slide'],['slide','splits','point','moonwalk'],['point','slide','moonwalk','splits']];
+const DN_ROUTINES=[['point','spin','moonwalk','shuffle','splits'],['spin','point','shuffle','slide'],['slide','splits','point','moonwalk'],['point','slide','moonwalk','splits']];
 const DN_TILES=[60,100,140,180],DN_TCOL=['#ff3fa4','#3fe0ff','#ffd23f','#b06ce8'],DN_TNOTE=[60,64,67,72];
 function spawnDancer(b){dancer={x:120,y:-40,tx:120,hp:40,max:40,b0:b,ph:1,hitT:0,dying:0,calm:false,pose:'idle',prev:'idle',poseB:b,move:null,moveB:0,routine:0,loops:0,aim:null,off:null,tiles:[0,0,0,0],nextOff:0};eb=[];
   pop('THE DANCER',120,150,'#ff7ad0');sfx(x=>{[60,64,67,72,76].forEach((n,i)=>tone(x+i*.08,n,'square',.06,.1,3000))});rumble(.4,.3,300)}
@@ -2204,8 +2207,8 @@ function dnHand(){const D=dancer;const J=DN_POSE.point;return [D.x+(J.Rh[0]-20)*
 function dancerBeat(b){const D=dancer;if(!D||D.dying||b<D.b0+4)return;if(D.taunt&&performance.now()-D.taunt.t0<(D.taunt.kind==='laugh'?1300:2100))return;
   if(D.off){dnOffBeat(b);return}
   if(D.ph===2&&b>=D.nextOff&&(b-D.b0)%2===0){dnStartOff(b);return}
-  const r=b-D.b0-4,step=r%2,R=DN_ROUTINES[D.routine],mi=Math.floor(r/2)%4;
-  if(step===0){const m=R[mi];D.move=m;D.moveB=b;if(mi===0&&r>0){D.loops++;if(D.loops%3===0){D.routine=(D.routine+1)%DN_ROUTINES.length;pop('NEW ROUTINE',120,150,'#ff7ad0')}}
+  const r=b-D.b0-4,step=r%2;
+  if(step===0){D.mi=D.mi||0;if(D.mi>=DN_ROUTINES[D.routine].length){D.mi=0;D.loops++;if(D.loops%3===0){D.routine=(D.routine+1)%DN_ROUTINES.length;pop('NEW ROUTINE',120,150,'#ff7ad0')}}const m=DN_ROUTINES[D.routine][D.mi++];D.move=m;D.moveB=b;
     dnSetPose(m);pop(m.toUpperCase()+'!',D.x,D.y+26,'#ff7ad0');
     if(m==='point'){const a0=Math.atan2(py-(D.y-72),px-D.x),sd=Math.cos(a0)<0?-1:1,sx=D.x+10*sd,sy=D.y-70,a=Math.atan2(py-sy,px-sx);D.aim={x:sx+Math.cos(a)*24,y:sy+Math.sin(a)*24,a,b}}
     if(m==='moonwalk'){const dir=D.x<120?1:-1;D.mwDir=dir;D.tx=Math.max(50,Math.min(190,D.x+dir*76));D.mwStep=-1;sfx(x=>{tone(x,55,'square',.05,.08,1500);tone(x+.09,58,'square',.05,.08,1500)})}
@@ -2246,6 +2249,9 @@ function updDancer(dt){const D=dancer;
   const k=Math.min(1,Math.max(0,(beat-D.b0)/4));D.y=124-(1-k)*(1-k)*150;
   const mw=D.pose==='moonwalk'&&beat-D.poseB<2,spd=D.off?260:D.move==='slide'?220:mw?78:60;
   if(mw){const st=Math.floor((beat-D.poseB)*2);if(st!==D.mwStep&&Math.abs(D.tx-D.x)>3){D.mwStep=st;if(!D.calm)(D.prints=D.prints||[]).push({x:D.x-D.mwDir*(st%2?6:10),b:beat})}}
+  if(D.pose==='shuffle'&&beat-D.poseB<2&&!D.taunt){const st=Math.floor((beat-D.poseB)*2);if(st!==D.shStep){D.shStep=st;const side=st%2?1:-1;D.x=Math.max(50,Math.min(190,D.x+side*7));D.tx=D.x;
+      if(!D.calm){const fx=D.x+side*28;dnSpark(fx,D.y-8,side*58,72);if(D.ph===2)dnSpark(fx,D.y-8,side*26,86)}sfx(x=>{noise(x,5000,.04,.08);tone(x,side>0?62:57,'square',.04,.05,2500)})}}
+  else if(D.pose!=='shuffle')D.shStep=-1;
   if(D.prints){for(const f of D.prints)if(beat>=f.b+1){f.done=1;dnSpark(f.x,D.y-2,0,74);burst(f.x,D.y,'#ffd23f',4)}D.prints=D.prints.filter(f=>!f.done)}if(Math.abs(D.tx-D.x)>1)D.x+=Math.sign(D.tx-D.x)*Math.min(Math.abs(D.tx-D.x),dt*spd);
   if(D.move==='slide'&&!D.calm&&Math.abs(D.tx-D.x)>4&&Math.random()<dt*7)eb.push({boss:1,spark:1,x:D.x,y:D.y-30,vx:0,vy:70});
   if(k<1)return;
@@ -2281,8 +2287,9 @@ function drawDancer(){const D=dancer,now=performance.now(),hurt=now-D.hitT<200,b
       const A={k:[20+f*4,39],f:[20+f*2,48]},B={k:[20+slide*.45,40],f:[20+slide,50]};const L=sw?A:B,R=sw?B:A;
       J={...J,Lk:L.k,Lf:L.f,Rk:R.k,Rf:R.f,Le:[20+f*2,22],Lh:[20+f*4,27],Re:[20-f*1,22],Rh:[20-f*1,28]};if(q>=1)keep={Lk:1,Lf:1,Rk:1,Rf:1,Le:1,Lh:1,Re:1,Rh:1}}
     else if(e1<2.25){th=(f<0?1:-1)*Math.PI/2*(1-(e1-2)/.25)}}
+  if(D.pose==='shuffle'&&!T&&beat-D.poseB<2){const e1=beat-D.poseB,k=Math.floor(e1*2),ph=e1*2-k;J=DN_POSE[ph<.6?(k%2?'shufB':'shufA'):'shuffle']}
   if(D.prints)for(const fp of D.prints){const a=1-(beat-fp.b);cx.fillStyle=Math.floor(beat*8)%2&&a<.4?'#ffffff':'#ffd23f';cx.globalAlpha=.5+.5*(1-a);cx.fillRect(Math.round(fp.x)-2,Math.round(D.y)+3,4,2);cx.fillRect(Math.round(fp.x)-1,Math.round(D.y)+6,3,2);cx.globalAlpha=1}
-  const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):0;
+  const bob=(D.pose==='idle'||D.pose==='strut')?Math.round(Math.max(0,1-bp*3)*2):D.pose==='shuffle'&&beat-D.poseB<2?Math.round(Math.max(0,1-((beat*2)%1)*3)*2):0;
   dnBlit(dnFigure(J,back,D.dying>2.2?'dead':hurt&&!D.dying?'hurt':'ok',T&&!D.dying?null:th,keep),Math.round(D.x)-40+(hurt?(Math.floor(now/30)%2?2:-2):0),Math.round(D.y)-104+bob-tbob,flip);
   if(D.confetti)for(const q of D.confetti){cx.fillStyle=q.c;const fl=Math.abs(Math.cos(q.ph));cx.fillRect(Math.round(q.x),Math.round(q.y),Math.max(1,Math.round(q.w*fl)),q.w)}
   // aim telegraph
