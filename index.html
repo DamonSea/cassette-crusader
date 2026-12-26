@@ -1090,7 +1090,7 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
     dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
       ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
     guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
-    stereo:()=>stereo&&!stereo.dying&&[...['bounce','spin','launch','merge'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const S=stereo,b=nb();if(m!=='bounce'&&m!=='launch'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mode=m;S.m0=b;S.mb=b+8;if(m==='spin'){S.spinA=Math.atan2(S.orbs[0].y-S.orbs[1].y,S.orbs[0].x-S.orbs[1].x);S.spinR=34}pop(m.toUpperCase(),120,140,'#ffd23f')}]),
+    stereo:()=>stereo&&!stereo.dying&&[...[['bounce','Bounce'],['launch','Launch'],['merge','Spin & merge']].map(([m,lab])=>[lab,()=>{const S=stereo,b=nb();if(m==='merge'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=m;S.m0=b;S.mb=b+(m==='merge'?14:8);pop(m==='merge'?'SPIN':m.toUpperCase(),120,140,'#ffd23f')}]),
       ['Kill one (overdrive)','act:p2'],['Kill it','act:kill']],
     svirus:()=>virus&&virus.sv&&!virus.dying&&[['Beat thief',()=>{virus.steal=null;svDo('thief',nb())}],['Mimic',()=>svDo('mimic',nb())],['Hacker',()=>svDo('hacker',nb())],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
     virus:()=>virus&&!virus.dying&&[['Spread infection',()=>{const V=virus;V.level=Math.min(3,V.level+1);pop('INFECTION SPREADING',120,180,'#ff3a4a')}],
@@ -2646,19 +2646,16 @@ const stLive=()=>stereo?stereo.orbs.filter(o=>!o.dead):[];
 const stR=()=>stereo&&stereo.merged>.5?15:9;
 function stFire(o,n,spread,sp,big){const a0=Math.atan2(py-o.y,px-o.x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,st:o.s+1,big:big?1:0,x:o.x,y:o.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
   panSfx(o.s?.85:-.85,t=>{tone(t,o.s?74:62,'square',.045,.06,3500)})}
-function stPick(){const S=stereo,L=stLive();if(L.length<2)return S.ri++%2?'launch':'bounce';const seq=['bounce','launch','spin','merge'];return seq[S.ri++%seq.length]}
+function stPick(){const S=stereo,L=stLive();if(L.length<2)return S.ri++%2?'launch':'bounce';const seq=['bounce','launch','merge'];return seq[S.ri++%seq.length]}
 function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
   const solo=stLive().length===1,blk=solo?6:8;
-  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=stPick();S.mb=b+blk;S.m0=b;
-    pop(S.mode.toUpperCase()+(S.mode==='merge'?'!':''),120,140,S.mode==='merge'?'#f4f1ff':'#ffd23f');if(S.mode==='spin'){S.spinA=Math.atan2(S.orbs[0].y-S.orbs[1].y,S.orbs[0].x-S.orbs[1].x);S.spinR=34}}
+  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=stPick();S.mb=b+(S.mode==='merge'?14:blk);S.m0=b;
+    pop(S.mode==='merge'?'SPIN':S.mode.toUpperCase(),120,140,'#ffd23f')}
   const r=b-S.m0,sp=(S.ph===2?88:76)+dlv()*3;
   for(const o of stLive()){const mine=solo||(b%2===o.s);if(!mine)continue;o.beatT=performance.now();
     if(S.mode==='bounce'){o.tx=24+Math.random()*192;o.ty=40+Math.random()*90;if(!S.calm)stFire(o,solo?3:2,.22,sp)}
     if(S.mode==='launch'&&!o.dash&&r<blk-2){o.dash={b0:b,lx:Math.max(14,Math.min(226,px)),ly:py,fx:o.x,fy:o.y};panSfx(o.s?.85:-.85,t=>{tone(t,50,'sawtooth',.06,.25,1200);tone(t+.1,55,'sawtooth',.05,.2,1200)})}}
-  if(S.mode==='spin'&&r===blk-2&&!S.calm){const[c0,c1]=[S.orbs[0],S.orbs[1]],cxp=(c0.x+c1.x)/2,cyp=(c0.y+c1.y)/2,n=18,gap=Math.atan2(py-cyp,px-cxp);
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.4)continue;eb.push({boss:1,st:1+i%2,x:cxp,y:cyp,vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.8})}
-    rumble(.4,.3,150);sfx(t=>{noise(t,2500,.12,.25);tone(t,84,'square',.05,.12,6000)})}
-  if(S.mode==='merge'){if(r===0)panSfx(0,t=>{tone(t,55,'sawtooth',.06,.4,800);tone(t,62,'sawtooth',.06,.4,800)});
+  if(S.mode==='merge'){if(r>=0&&r<6&&!S.fusedAt)panSfx(r%2?.7:-.7,t=>tone(t,55+r*3,'sawtooth',.04,.25,900+r*300));
     if(S.merged>.9&&b%2===0&&!S.calm){const M={x:S.orbs[0].x,y:S.orbs[0].y,s:0},a0=Math.atan2(py-M.y,px-M.x);for(let i=-2;i<=2;i++)eb.push({boss:1,st:3,big:1,x:M.x,y:M.y+24,vx:Math.cos(a0+i*.3)*sp*.6,vy:Math.sin(a0+i*.3)*sp*.6});sfx(t=>{kick(t,.5);tone(t,43,'square',.06,.15,1200)})}}}
 function stSplit(b){const S=stereo;S.merged=0;S.mc=null;S.fusedAt=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}burst(c.x,c.y,'#3fe0d0',14);burst(c.x,c.y,'#ff4fa0',14);rumble(.5,.4,200);
@@ -2677,22 +2674,23 @@ function updStereo(dt){const S=stereo;
   if(S.dying){S.dying+=dt;if(S.dying>1.2)stereo=null;return}
   const k=Math.min(1,Math.max(0,(beat-S.b0)/4)),solo=stLive().length===1,O=S.orbs;
   // merging pulls them together; spinning whips them round their middle, faster as the routine goes on
-  if(S.mode==='merge'&&!solo){const r=beat-S.m0;S.merged=Math.min(1,Math.max(0,(r-1)/1.5));const tx=120+Math.sin(beat*Math.PI/4)*50;
-    if(r>=.5&&!S.mc){S.mc={x:(O[0].x+O[1].x)/2,y:(O[0].y+O[1].y)/2,r:Math.max(24,Math.hypot(O[0].x-O[1].x,O[0].y-O[1].y)/2)};S.mA=Math.atan2(O[0].y-O[1].y,O[0].x-O[1].x)}
-    if(S.mc&&S.merged<.9){// spiral in: tighter and faster as they close
-      S.mA+=dt*(5+S.merged*22);const rad=S.mc.r*(1-S.merged/.9);for(const o of O){const a=S.mA+o.s*Math.PI;o.x+=(S.mc.x+Math.cos(a)*rad-o.x)*Math.min(1,dt*14);o.y+=(S.mc.y+Math.sin(a)*rad*.85-o.y)*Math.min(1,dt*14);if(Math.random()<.7)o.trail.push({x:o.x,y:o.y,t:performance.now()})}}
-    if(S.merged>.9){if(!S.fusedAt){S.fusedAt=performance.now();const c=S.mc||O[0];for(const o of O){o.x=c.x;o.y=c.y}
-        burst(c.x,c.y,'#ffffff',16);burst(c.x,c.y,'#3fe0d0',12);burst(c.x,c.y,'#ff4fa0',12);rumble(.6,.5,250);sfx(t=>{kick(t,.8);noise(t,1500,.2,.35);tone(t,43,'sawtooth',.08,.5,900);tone(t+.02,50,'sawtooth',.07,.5,900)})}
-      for(const o of O){o.tx=tx;o.ty=72}O[1].x=O[0].x;O[1].y=O[0].y}}
-  else if(S.mode==='spin'&&!solo){const r=beat-S.m0;S.spinA+=dt*(4+r*3.2);S.spinR=40-Math.min(10,r*2);const cxp=120+Math.sin(beat*Math.PI/3)*40,cyp=84;
-    for(const o of O){const a=S.spinA+o.s*Math.PI;o.tx=cxp+Math.cos(a)*S.spinR;o.ty=cyp+Math.sin(a)*S.spinR*.85;o.x+=(o.tx-o.x)*Math.min(1,dt*18);o.y+=(o.ty-o.y)*Math.min(1,dt*18)}}
+  if(S.mode==='merge'&&!solo){const r=beat-S.m0,FUSE=6,tx=120+Math.sin(beat*Math.PI/4)*50;
+    if(!S.fusedAt){if(!S.mc){S.mc={x:(O[0].x+O[1].x)/2,y:Math.min(100,(O[0].y+O[1].y)/2)};S.mA=Math.atan2(O[0].y-O[1].y,O[0].x-O[1].x)}
+      // spin: faster and faster, holding wide for a bit, then spiralling in until they fuse
+      const k=Math.max(0,Math.min(1,r/FUSE)),close=Math.max(0,Math.min(1,(r-2)/(FUSE-2)));S.merged=close*.9;S.mA+=dt*(4+r*3.6);const rad=40*(1-close*close*.92);
+      S.mc.x+=(120-S.mc.x)*Math.min(1,dt*.8);S.mc.y+=(84-S.mc.y)*Math.min(1,dt*.8);
+      for(const o of O){const a=S.mA+o.s*Math.PI;o.x+=(S.mc.x+Math.cos(a)*rad-o.x)*Math.min(1,dt*18);o.y+=(S.mc.y+Math.sin(a)*rad*.85-o.y)*Math.min(1,dt*18);if(Math.random()<.4+k*.5)o.trail.push({x:o.x,y:o.y,t:performance.now()})}
+      if(r>=FUSE){S.merged=1;S.fusedAt=performance.now();const c=S.mc;for(const o of O){o.x=c.x;o.y=c.y}pop('MERGE!',120,140,'#f4f1ff');
+        burst(c.x,c.y,'#ffffff',16);burst(c.x,c.y,'#3fe0d0',12);burst(c.x,c.y,'#ff4fa0',12);rumble(.7,.6,300);sfx(t=>{kick(t,.8);noise(t,1500,.2,.35);tone(t,43,'sawtooth',.08,.5,900);tone(t+.02,50,'sawtooth',.07,.5,900)});
+        // all that spin energy flies out as a ring, with one gap
+        if(!S.calm){const sp=(S.ph===2?88:76)+dlv()*3,n=18,gap=Math.atan2(py-c.y,px-c.x);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.4)continue;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.8})}}}}
+    if(S.fusedAt){for(const o of O){o.tx=tx;o.ty=72}O[0].x+=(tx-O[0].x)*Math.min(1,dt*2);O[0].y+=(72-O[0].y)*Math.min(1,dt*2);O[1].x=O[0].x;O[1].y=O[0].y}}
   for(const o of O){if(o.dead)continue;
     if(o.dash){const d=beat-o.dash.b0;if(d<1){o.x+=(o.dash.fx+Math.sin(performance.now()/25)*2-o.x)*.5}
       else if(d<1.4){const t=(d-1)/.4,e=1-(1-t)*(1-t);o.x=o.dash.fx+(o.dash.lx-o.dash.fx)*e;o.y=o.dash.fy+(o.dash.ly-o.dash.fy)*e;if(t<.95&&Math.random()<.6)o.trail.push({x:o.x,y:o.y,t:performance.now()})}
       else if(d<2.4){const t=(d-1.4);o.x+=(o.dash.fx-o.x)*Math.min(1,dt*5);o.y+=(o.dash.fy-o.y)*Math.min(1,dt*5)}else o.dash=null}
-    else if(S.mode!=='spin'&&!(S.mode==='merge'&&!solo&&beat-S.m0>=.5)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
+    else if(!(S.mode==='merge'&&!solo)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
     if(k<1)o.y=70-(1-k)*(1-k)*120;
-    if(S.mode==='spin'&&Math.random()<.5)o.trail.push({x:o.x,y:o.y,t:performance.now()});
     o.trail=o.trail.filter(p=>performance.now()-p.t<220)}
   if(k<1)return;
   // touching an orb hurts
