@@ -1090,7 +1090,7 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
     dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
       ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
     guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
-    stereo:()=>stereo&&!stereo.dying&&[...[['bounce','Bounce'],['launch','Launch'],['merge','Spin & merge'],['throw','Throw']].map(([m,lab])=>[lab,()=>{const S=stereo,b=nb();if(m==='merge'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=m;S.m0=b;S.mb=b+(m==='merge'?14:8);if(m==='throw')stThrowStart(b);pop(m==='merge'?'SPIN':m==='throw'?'THROW!':m.toUpperCase(),120,140,'#ffd23f')}]),
+    stereo:()=>stereo&&!stereo.dying&&[...[['bounce','Bounce'],['launch','Launch'],['merge','Spin & merge'],['throw','Throw'],['throw2','Double throw']].map(([m,lab])=>[lab,()=>{const S=stereo,b=nb();if((m==='merge'||m==='throw2')&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=m;S.m0=b;S.mb=b+(m==='merge'?14:8);S.th=null;S.th2=null;if(m==='throw')stThrowStart(b);if(m==='throw2')stThrow2Start(b);pop(m==='merge'?'SPIN':m==='throw'?'THROW!':m==='throw2'?'DOUBLE THROW!':m.toUpperCase(),120,140,'#ffd23f')}]),
       ...[['swap','Swap'],['bump','Bump'],['stack','Stack'],['five','High five']].map(([k,lab])=>[lab,()=>{const S=stereo;if(stLive().length<2)return;if(S.merged>0)stSplit(nb());S.th=null;S.mc=null;S.fusedAt=0;stIdleStart(nb(),k)}]),
       ['Kill one (overdrive)','act:p2'],['Kill it','act:kill']],
     svirus:()=>virus&&virus.sv&&!virus.dying&&[['Beat thief',()=>{virus.steal=null;svDo('thief',nb())}],['Mimic',()=>svDo('mimic',nb())],['Hacker',()=>svDo('hacker',nb())],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
@@ -2647,11 +2647,11 @@ const stLive=()=>stereo?stereo.orbs.filter(o=>!o.dead):[];
 const stR=()=>stereo&&stereo.merged>.5?15:9;
 function stFire(o,n,spread,sp,big){const a0=Math.atan2(py-o.y,px-o.x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,st:o.s+1,big:big?1:0,x:o.x,y:o.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
   panSfx(o.s?.85:-.85,t=>{tone(t,o.s?74:62,'square',.045,.06,3500)})}
-function stPick(){const S=stereo,L=stLive();if(L.length<2)return['launch','bounce','throw'][S.ri++%3];const seq=['bounce','launch','merge','throw'];return seq[S.ri++%seq.length]}
+function stPick(){const S=stereo,L=stLive();if(L.length<2)return['launch','bounce','throw'][S.ri++%3];const seq=['bounce','launch','merge','throw','throw2'];return seq[S.ri++%seq.length]}
 function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
   const solo=stLive().length===1,blk=solo?6:8;
-  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);if(S.mode==='throw'){S.th=null;for(const o of stLive()){o.tx=o.x;o.ty=Math.min(130,o.y)}}S.mc=null;S.fusedAt=0;for(const o of S.orbs)o.squashW=null;if(S.mode!=='idle'&&stLive().length===2){stIdleStart(b)}else{S.idle=null;S.mode=stPick();S.mb=b+(S.mode==='merge'?14:blk);S.m0=b;if(S.mode==='throw')stThrowStart(b);
-    pop(S.mode==='merge'?'SPIN':S.mode==='throw'?'THROW!':S.mode.toUpperCase(),120,140,'#ffd23f')}}
+  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);if(S.mode==='throw'||S.mode==='throw2'){S.th=null;S.th2=null;for(const o of stLive()){o.tx=o.x;o.ty=Math.min(130,o.y)}}S.mc=null;S.fusedAt=0;for(const o of S.orbs)o.squashW=null;if(S.mode!=='idle'&&stLive().length===2){stIdleStart(b)}else{S.idle=null;S.mode=stPick();S.mb=b+(S.mode==='merge'?14:blk);S.m0=b;if(S.mode==='throw')stThrowStart(b);if(S.mode==='throw2')stThrow2Start(b);
+    pop(S.mode==='merge'?'SPIN':S.mode==='throw'?'THROW!':S.mode==='throw2'?'DOUBLE THROW!':S.mode.toUpperCase(),120,140,'#ffd23f')}}
   const r=b-S.m0,sp=(S.ph===2?88:76)+dlv()*3;
   for(const o of stLive()){const mine=solo||(b%2===o.s);if(!mine)continue;o.beatT=performance.now();
     if(S.mode==='bounce'){o.tx=24+Math.random()*192;o.ty=40+Math.random()*90;if(!S.calm)stFire(o,solo?3:2,.22,sp)}
@@ -2670,7 +2670,7 @@ const ST_X0=14,ST_X1=226;
 function stFold(x){const w=ST_X1-ST_X0;let u=(x-ST_X0)%(2*w);if(u<0)u+=2*w;return u<=w?ST_X0+u:ST_X1-(u-w)}
 function stFolds(x){return Math.floor((x-ST_X0)/(ST_X1-ST_X0))}
 // a hop from (x0,y0) that lands on the floor after tb beats, near the player (sometimes by way of a side wall)
-function stHop(x0,y0,b0,tb){const fy=Math.round(py),tgt=Math.max(20,Math.min(220,px+(Math.random()-.5)*50));let ux=tgt;
+function stHop(x0,y0,b0,tb,want){const fy=Math.round(py),tgt=Math.max(20,Math.min(220,want!=null?want:px+(Math.random()-.5)*50));let ux=tgt;
   if(Math.random()<.35){const viaL=2*ST_X0-tgt,viaR=2*ST_X1-tgt;ux=Math.abs(viaL-x0)<Math.abs(viaR-x0)?viaL:viaR}
   let vx=(ux-x0)/tb;if(Math.abs(vx)>210){vx=Math.sign(vx)*210;ux=x0+vx*tb}
   const vy=(fy-y0-ST_G*tb*tb/2)/tb;return{x0,y0,b0,tb,vx,vy,land:stFold(ux),walls:stFolds(x0)}}
@@ -2690,6 +2690,27 @@ function stThrowUpd(dt){const S=stereo,T=S.th,O=S.orbs,ball=O[T.ball],thr=T.thr!
     const tb=Math.random()<.35?1:2;T.seg=H=stHop(H.land,fy,H.b0+H.tb,tb);t=beat-H.b0}
   const q=stHopPos(H,Math.max(0,t)),f=stFolds(q.ux);if(f!==H.walls){H.walls=f;const lft=stFold(q.ux)<120;stBounceFx(ball,{x:lft?ST_X0:ST_X1,y:q.y,w:lft?'L':'R'})}
   ball.x=stFold(q.ux);ball.y=q.y;ball.trail.push({x:ball.x,y:ball.y,t:now})}
+/* DOUBLE THROW: they whirl round each other for a beat, then both launch and bounce under gravity at once, 5 hops each.
+   Their hops are timed independently, and when both would land on the same beat, the second one aims well clear of the
+   first, so there's always somewhere to stand. */
+function stThrow2Start(b){const S=stereo;if(stLive().length<2){S.mode='throw';stThrowStart(b);return}S.th2={balls:[0,1].map(s=>({s,seg:null,hops:0,home:0}))};S.mb=b+40;
+  sfx(t=>{tone(t,50,'sawtooth',.06,.3,1000);tone(t+.12,57,'sawtooth',.06,.3,1200);tone(t+.24,62,'sawtooth',.06,.3,1400)})}
+function stLandBeat(H){return H?H.b0+H.tb:-1}
+function stThrow2Upd(dt){const S=stereo,T=S.th2,O=S.orbs,r=beat-S.m0,now=performance.now(),fy=Math.round(py);
+  if(r<1){// wind-up: whirl round their middle
+    const mx=(O[0].x+O[1].x)/2,my=Math.min(90,(O[0].y+O[1].y)/2),a=r*Math.PI*5;for(const o of O){const aa=a+o.s*Math.PI;o.x+=(mx+Math.cos(aa)*22-o.x)*Math.min(1,dt*14);o.y+=(my+Math.sin(aa)*16-o.y)*Math.min(1,dt*14);o.trail.push({x:o.x,y:o.y,t:now})}return}
+  for(const B of T.balls){const o=O[B.s],other=T.balls[1-B.s];if(o.dead)continue;
+    if(B.home){const hx=120+(B.s?30:-30);o.x+=(hx-o.x)*Math.min(1,dt*3);o.y+=(64-o.y)*Math.min(1,dt*3);o.tx=o.x;o.ty=o.y;continue}
+    if(!B.seg){B.seg=stHop(o.x,o.y,S.m0+1,B.s?2:1);o.beatT=now;burst(o.x,o.y,'#ffffff',6);if(B.s===0){rumble(.5,.4,150);sfx(t=>{noise(t,2000,.15,.2);tone(t,72,'square',.05,.08,5000)})}}
+    let H=B.seg,t=beat-H.b0;
+    if(t>=H.tb){stBounceFx(o,{x:H.land,y:fy,w:'F'});B.hops++;
+      if(B.hops>=5){B.home=1;if(other.home||O[other.s].dead)S.mb=Math.ceil(beat)+2;continue}
+      const tb=Math.random()<.35?1:2,lb=H.b0+H.tb+tb,oh=other.home?null:other.seg;let want=null;
+      // landing on the same beat as the other ball? aim well away from where that one comes down
+      if(oh&&stLandBeat(oh)===lb){const away=oh.land<120?1:-1;want=Math.max(20,Math.min(220,oh.land+away*80))}
+      B.seg=H=stHop(H.land,fy,H.b0+H.tb,tb,want);t=beat-H.b0}
+    const q=stHopPos(H,Math.max(0,t)),f=stFolds(q.ux);if(f!==H.walls){H.walls=f;const lft=stFold(q.ux)<120;stBounceFx(o,{x:lft?ST_X0:ST_X1,y:q.y,w:lft?'L':'R'})}
+    o.x=stFold(q.ux);o.y=q.y;o.trail.push({x:o.x,y:o.y,t:now})}}
 function stBounceFx(o,p){o.beatT=performance.now();o.squashW=p.w;burst(p.x,p.y,ST_COL[o.s][0],10);burst(p.x,p.y,'#ffffff',4);rumble(.3,.2,70);
   panSfx(Math.max(-1,Math.min(1,(p.x-120)/110)),t=>{kick(t,.45);tone(t,o.s?67:60,'square',.05,.06,3000)})}
 /* IDLE: a short breather between routines, no attacks, just personality. They glide to their spots for a beat, then:
@@ -2729,7 +2750,7 @@ function stHit(o,dmg,x,y,perfect){const S=stereo;if(!S||S.dying)return;const now
   for(const t of targets){t.hp-=dmg/targets.length;t.hitT=now;if(t.hp<=0&&!t.dead)stOrbDie(t)}
   burst(x,y,o.s?'#ff4fa0':'#3fe0d0',6);burst(x,y,'#ffffff',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0c0');panSfx(o.s?.8:-.8,t=>{tone(t,o.s?60:52,'square',.07,.05,2000);noise(t,5000,.05,.06)});rumble(.25,.15,60);
   if(!stLive().length)killStereo()}
-function stOrbDie(o){const S=stereo;o.dead=1;o.hp=0;o.dash=null;if(S.merged>.5){S.merged=0;S.mc=null;S.fusedAt=0}for(let i=0;i<4;i++)burst(o.x+(Math.random()-.5)*16,o.y+(Math.random()-.5)*16,ST_COL[o.s][i%2?2:0],14);rumble(.7,.6,300);
+function stOrbDie(o){const S=stereo;if(S.th2){S.th2=null;S.mb=Math.min(S.mb,Math.ceil(beat)+1)}o.dead=1;o.hp=0;o.dash=null;if(S.merged>.5){S.merged=0;S.mc=null;S.fusedAt=0}for(let i=0;i<4;i++)burst(o.x+(Math.random()-.5)*16,o.y+(Math.random()-.5)*16,ST_COL[o.s][i%2?2:0],14);rumble(.7,.6,300);
   const L=stLive();if(L.length){S.ph=2;S.mode='launch';S.mb=Math.ceil(beat)+6;S.m0=Math.ceil(beat);pop((o.s?'RIGHT':'LEFT')+' CHANNEL DOWN',120,150,'#f4f1ff');pop('OVERDRIVE!',120,164,ST_COL[L[0].s][0])}
   panSfx(o.s?.9:-.9,t=>{for(let i=0;i<5;i++)tone(t+i*.05,70-i*5,'square',.05,.06,2500)})}
 function killStereo(){const S=stereo;if(S.dying)return;S.dying=.01;eb=[];const pts=award(7000*mult());pop('STEREO SILENCED',120,150,'#f4f1ff');pop('+'+pts,120,164,'#ffd23f');
@@ -2750,12 +2771,13 @@ function updStereo(dt){const S=stereo;
         if(!S.calm){const sp=(S.ph===2?88:76)+dlv()*3,n=18,gap=Math.atan2(py-c.y,px-c.x);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.4)continue;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.8})}}}}
     if(S.fusedAt){for(const o of O){o.tx=tx;o.ty=72}O[0].x+=(tx-O[0].x)*Math.min(1,dt*2);O[0].y+=(72-O[0].y)*Math.min(1,dt*2);O[1].x=O[0].x;O[1].y=O[0].y}}
   if(S.mode==='throw'&&S.th)stThrowUpd(dt);
+  if(S.mode==='throw2'&&S.th2&&!solo)stThrow2Upd(dt);
   if(S.mode==='idle'&&S.idle&&!solo)stIdleUpd(dt);
   for(const o of O){if(o.dead)continue;
     if(o.dash){const d=beat-o.dash.b0;if(d<1){o.x+=(o.dash.fx+Math.sin(performance.now()/25)*2-o.x)*.5}
       else if(d<1.4){const t=(d-1)/.4,e=1-(1-t)*(1-t);o.x=o.dash.fx+(o.dash.lx-o.dash.fx)*e;o.y=o.dash.fy+(o.dash.ly-o.dash.fy)*e;if(t<.95&&Math.random()<.6)o.trail.push({x:o.x,y:o.y,t:performance.now()})}
       else if(d<2.4){const t=(d-1.4);o.x+=(o.dash.fx-o.x)*Math.min(1,dt*5);o.y+=(o.dash.fy-o.y)*Math.min(1,dt*5)}else o.dash=null}
-    else if(!(S.mode==='merge'&&!solo)&&!(S.mode==='throw'&&S.th)&&!(S.mode==='idle'&&S.idle&&!solo)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
+    else if(!(S.mode==='merge'&&!solo)&&!(S.mode==='throw'&&S.th)&&!(S.mode==='throw2'&&S.th2&&!solo)&&!(S.mode==='idle'&&S.idle&&!solo)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
     if(k<1)o.y=70-(1-k)*(1-k)*120;
     o.trail=o.trail.filter(p=>performance.now()-p.t<220)}
   if(k<1)return;
@@ -2779,9 +2801,10 @@ function drawStereo(){const S=stereo,now=performance.now();
   if(!stCv){stCv=document.createElement('canvas');stCv.width=40;stCv.height=40;stC=stCv.getContext('2d')}
   if(S.dying)return;
   // throw: dotted arc of the current hop, and a flashing marker where it lands
-  if(S.mode==='throw'&&S.th&&S.th.seg&&!S.th.home){const H=S.th.seg,col=ST_COL[S.th.ball][0],t0=Math.max(0,beat-H.b0);cx.globalAlpha=.45;cx.fillStyle=col;
+  const hopsNow=S.mode==='throw'&&S.th&&S.th.seg&&!S.th.home?[[S.th.seg,S.th.ball]]:S.mode==='throw2'&&S.th2?S.th2.balls.filter(B=>B.seg&&!B.home&&!S.orbs[B.s].dead).map(B=>[B.seg,B.s]):[];
+  for(const[H,bs]of hopsNow){const col=ST_COL[bs][0],t0=Math.max(0,beat-H.b0);cx.globalAlpha=.45;cx.fillStyle=col;
     for(let i=1;i<20;i++){const t=t0+(H.tb-t0)*i/20;if((i+Math.floor(beat*8))%2)continue;const q=stHopPos(H,t);cx.fillRect(Math.round(stFold(q.ux))-1,Math.round(q.y)-1,2,2)}cx.globalAlpha=1;
-    const left=H.tb-t0,lx=Math.round(H.land),ly=Math.round(py),w=Math.round(6+10*(1-Math.min(1,left/H.tb)));cx.fillStyle=left<.5&&Math.floor(now/80)%2?'#ffffff':'#ff5a4e';cx.fillRect(lx-w,ly+9,w*2,2);if(left<1)txt('!',lx,ly-14,7,'#ff5a4e')}
+    const left=H.tb-t0,lx=Math.round(H.land),ly=Math.round(py),w=Math.round(6+10*(1-Math.min(1,left/H.tb)));cx.fillStyle=left<.5&&Math.floor(now/80)%2?'#ffffff':S.mode==='throw2'?col:'#ff5a4e';cx.fillRect(lx-w,ly+9,w*2,2);if(left<1)txt('!',lx,ly-14,7,S.mode==='throw2'?col:'#ff5a4e')}
   // launch wind-up: a flashing line to where it's going
   for(const o of stLive()){if(o.dash&&beat-o.dash.b0<1&&Math.floor(beat*8)%2===0){cx.fillStyle=ST_COL[o.s][0];cx.globalAlpha=.6;const n=14;for(let i=1;i<n;i++){const t=i/n;cx.fillRect(Math.round(o.x+(o.dash.lx-o.x)*t)-1,Math.round(o.y+(o.dash.ly-o.y)*t)-1,2,2)}cx.globalAlpha=1}}
   // trails
