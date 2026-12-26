@@ -1090,7 +1090,7 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
     dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
       ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
     guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
-    stereo:()=>stereo&&!stereo.dying&&[...[['bounce','Bounce'],['launch','Launch'],['merge','Spin & merge']].map(([m,lab])=>[lab,()=>{const S=stereo,b=nb();if(m==='merge'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=m;S.m0=b;S.mb=b+(m==='merge'?14:8);pop(m==='merge'?'SPIN':m.toUpperCase(),120,140,'#ffd23f')}]),
+    stereo:()=>stereo&&!stereo.dying&&[...[['bounce','Bounce'],['launch','Launch'],['merge','Spin & merge'],['throw','Throw']].map(([m,lab])=>[lab,()=>{const S=stereo,b=nb();if(m==='merge'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=m;S.m0=b;S.mb=b+(m==='merge'?14:8);if(m==='throw')stThrowStart(b);pop(m==='merge'?'SPIN':m==='throw'?'THROW!':m.toUpperCase(),120,140,'#ffd23f')}]),
       ['Kill one (overdrive)','act:p2'],['Kill it','act:kill']],
     svirus:()=>virus&&virus.sv&&!virus.dying&&[['Beat thief',()=>{virus.steal=null;svDo('thief',nb())}],['Mimic',()=>svDo('mimic',nb())],['Hacker',()=>svDo('hacker',nb())],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
     virus:()=>virus&&!virus.dying&&[['Spread infection',()=>{const V=virus;V.level=Math.min(3,V.level+1);pop('INFECTION SPREADING',120,180,'#ff3a4a')}],
@@ -2646,17 +2646,44 @@ const stLive=()=>stereo?stereo.orbs.filter(o=>!o.dead):[];
 const stR=()=>stereo&&stereo.merged>.5?15:9;
 function stFire(o,n,spread,sp,big){const a0=Math.atan2(py-o.y,px-o.x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,st:o.s+1,big:big?1:0,x:o.x,y:o.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
   panSfx(o.s?.85:-.85,t=>{tone(t,o.s?74:62,'square',.045,.06,3500)})}
-function stPick(){const S=stereo,L=stLive();if(L.length<2)return S.ri++%2?'launch':'bounce';const seq=['bounce','launch','merge'];return seq[S.ri++%seq.length]}
+function stPick(){const S=stereo,L=stLive();if(L.length<2)return['launch','bounce','throw'][S.ri++%3];const seq=['bounce','launch','merge','throw'];return seq[S.ri++%seq.length]}
 function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
   const solo=stLive().length===1,blk=solo?6:8;
-  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=stPick();S.mb=b+(S.mode==='merge'?14:blk);S.m0=b;
-    pop(S.mode==='merge'?'SPIN':S.mode.toUpperCase(),120,140,'#ffd23f')}
+  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);if(S.mode==='throw'){S.th=null;for(const o of stLive()){o.tx=o.x;o.ty=Math.min(130,o.y)}}S.mc=null;S.fusedAt=0;S.mode=stPick();S.mb=b+(S.mode==='merge'?14:blk);S.m0=b;if(S.mode==='throw')stThrowStart(b);
+    pop(S.mode==='merge'?'SPIN':S.mode==='throw'?'THROW!':S.mode.toUpperCase(),120,140,'#ffd23f')}
   const r=b-S.m0,sp=(S.ph===2?88:76)+dlv()*3;
   for(const o of stLive()){const mine=solo||(b%2===o.s);if(!mine)continue;o.beatT=performance.now();
     if(S.mode==='bounce'){o.tx=24+Math.random()*192;o.ty=40+Math.random()*90;if(!S.calm)stFire(o,solo?3:2,.22,sp)}
     if(S.mode==='launch'&&!o.dash&&r<blk-2){o.dash={b0:b,lx:Math.max(14,Math.min(226,px)),ly:py,fx:o.x,fy:o.y};panSfx(o.s?.85:-.85,t=>{tone(t,50,'sawtooth',.06,.25,1200);tone(t+.1,55,'sawtooth',.05,.2,1200)})}}
   if(S.mode==='merge'){if(r>=0&&r<6&&!S.fusedAt)panSfx(r%2?.7:-.7,t=>tone(t,55+r*3,'sawtooth',.04,.25,900+r*300));
     if(S.merged>.9&&b%2===0&&!S.calm){const M={x:S.orbs[0].x,y:S.orbs[0].y,s:0},a0=Math.atan2(py-M.y,px-M.x);for(let i=-2;i<=2;i++)eb.push({boss:1,st:3,big:1,x:M.x,y:M.y+24,vx:Math.cos(a0+i*.3)*sp*.6,vy:Math.sin(a0+i*.3)*sp*.6});sfx(t=>{kick(t,.5);tone(t,43,'square',.06,.15,1200)})}}}
+/* THROW: one orb swings its partner round for a beat and hurls it. The ball then hits a wall exactly on every beat
+   (left, right, top, and sometimes the floor where your ship is, which is marked a beat ahead), 7 times, then floats home.
+   The thrower is left alone and wide open. In overdrive the survivor throws itself. */
+const ST_BOUNCES=7;
+function stThrowStart(b){const S=stereo,L=stLive();if(!L.length)return;const solo=L.length===1,thr=solo?null:L[Math.random()<.5?0:1],ball=solo?L[0]:L.find(o=>o!==thr);
+  S.th={thr:thr?thr.s:null,ball:ball.s,hx:70+Math.random()*100,hy:54,pts:null,last:-1};S.mb=b+1+ST_BOUNCES+2;
+  panSfx(ball.s?.7:-.7,t=>{tone(t,50,'sawtooth',.06,.3,1000);tone(t+.15,57,'sawtooth',.06,.3,1200)})}
+function stThrowPath(x0,y0){const fy=Math.round(py),pts=[{x:x0,y:y0,w:'S'}];let prev='S',lastF=-9;
+  for(let i=1;i<=ST_BOUNCES;i++){let opts=['L','R','T','F'].filter(w=>w!==prev);if(i===1)opts=['L','R'];if(i-lastF<3||i===ST_BOUNCES)opts=opts.filter(w=>w!=='F');if(i===4&&lastF<0&&prev!=='F')opts=['F'];
+    const p=pts[i-1];let best=null;for(let tries=0;tries<12;tries++){const w=opts[Math.floor(Math.random()*opts.length)];
+      const q=w==='L'?{x:14,y:40+Math.random()*(fy-80)}:w==='R'?{x:226,y:40+Math.random()*(fy-80)}:w==='T'?{x:30+Math.random()*180,y:16}:{x:24+Math.random()*192,y:fy};q.w=w;
+      const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>60&&d<250){best=q;break}if(!best||Math.abs(d-150)<Math.abs(Math.hypot(best.x-p.x,best.y-p.y)-150))best=q}
+    pts.push(best);prev=best.w;if(best.w==='F')lastF=i}return pts}
+function stThrowUpd(dt){const S=stereo,T=S.th,O=S.orbs,ball=O[T.ball],thr=T.thr!=null?O[T.thr]:null,r=beat-S.m0,now=performance.now();
+  if(ball.dead){S.th=null;return}
+  if(thr&&!thr.dead){thr.x+=(T.hx-thr.x)*Math.min(1,dt*5);thr.y+=(T.hy-thr.y)*Math.min(1,dt*5)}
+  if(r<1){// wind-up: swing the partner round (or shake, when alone)
+    if(thr&&!thr.dead){const a=r*Math.PI*4+(T.ball?Math.PI:0);ball.x+=(thr.x+Math.cos(a)*18-ball.x)*Math.min(1,dt*16);ball.y+=(thr.y+Math.sin(a)*14-ball.y)*Math.min(1,dt*16);ball.trail.push({x:ball.x,y:ball.y,t:now})}
+    else{ball.x+=Math.sin(now/25)*1.5}return}
+  if(!T.pts){T.pts=stThrowPath(ball.x,ball.y);T.last=0;ball.beatT=now;rumble(.5,.4,150);sfx(t=>{noise(t,2000,.15,.2);tone(t,72,'square',.05,.08,5000)})}
+  const seg=r-1,i=Math.floor(seg);
+  if(i<T.pts.length-1){const A=T.pts[i],B=T.pts[i+1],t=seg-i;ball.x=A.x+(B.x-A.x)*t;ball.y=A.y+(B.y-A.y)*t;ball.trail.push({x:ball.x,y:ball.y,t:now});
+    if(i!==T.last){T.last=i;stBounceFx(ball,A)}}
+  else{if(T.last!==T.pts.length-1){T.last=T.pts.length-1;stBounceFx(ball,T.pts[T.pts.length-1])}
+    const hx=thr&&!thr.dead?thr.x+(T.ball?26:-26):120,hy=thr&&!thr.dead?thr.y:64;ball.x+=(hx-ball.x)*Math.min(1,dt*3);ball.y+=(hy-ball.y)*Math.min(1,dt*3);ball.tx=ball.x;ball.ty=ball.y}}
+function stBounceFx(o,p){o.beatT=performance.now();o.squashW=p.w;burst(p.x,p.y,ST_COL[o.s][0],10);burst(p.x,p.y,'#ffffff',4);rumble(.3,.2,70);
+  panSfx(Math.max(-1,Math.min(1,(p.x-120)/110)),t=>{kick(t,.45);tone(t,o.s?67:60,'square',.05,.06,3000)})}
 function stSplit(b){const S=stereo;S.merged=0;S.mc=null;S.fusedAt=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}burst(c.x,c.y,'#3fe0d0',14);burst(c.x,c.y,'#ff4fa0',14);rumble(.5,.4,200);
   sfx(t=>{noise(t,2000,.15,.3)})}
@@ -2685,11 +2712,12 @@ function updStereo(dt){const S=stereo;
         // all that spin energy flies out as a ring, with one gap
         if(!S.calm){const sp=(S.ph===2?88:76)+dlv()*3,n=18,gap=Math.atan2(py-c.y,px-c.x);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.4)continue;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.8})}}}}
     if(S.fusedAt){for(const o of O){o.tx=tx;o.ty=72}O[0].x+=(tx-O[0].x)*Math.min(1,dt*2);O[0].y+=(72-O[0].y)*Math.min(1,dt*2);O[1].x=O[0].x;O[1].y=O[0].y}}
+  if(S.mode==='throw'&&S.th)stThrowUpd(dt);
   for(const o of O){if(o.dead)continue;
     if(o.dash){const d=beat-o.dash.b0;if(d<1){o.x+=(o.dash.fx+Math.sin(performance.now()/25)*2-o.x)*.5}
       else if(d<1.4){const t=(d-1)/.4,e=1-(1-t)*(1-t);o.x=o.dash.fx+(o.dash.lx-o.dash.fx)*e;o.y=o.dash.fy+(o.dash.ly-o.dash.fy)*e;if(t<.95&&Math.random()<.6)o.trail.push({x:o.x,y:o.y,t:performance.now()})}
       else if(d<2.4){const t=(d-1.4);o.x+=(o.dash.fx-o.x)*Math.min(1,dt*5);o.y+=(o.dash.fy-o.y)*Math.min(1,dt*5)}else o.dash=null}
-    else if(!(S.mode==='merge'&&!solo)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
+    else if(!(S.mode==='merge'&&!solo)&&!(S.mode==='throw'&&S.th)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
     if(k<1)o.y=70-(1-k)*(1-k)*120;
     o.trail=o.trail.filter(p=>performance.now()-p.t<220)}
   if(k<1)return;
@@ -2700,7 +2728,7 @@ function stereoLaser(x){const S=stereo;if(!S||S.dying||beat<S.b0+4||performance.
 // an orb: speaker cone in a glowing ball, squashing on its own beat
 function stOrb(o,R,cols,now){const g=stC,sz=40;g.clearRect(0,0,sz,sz);const c=sz/2,hurt=now-o.hitT<150,ph=Math.max(0,1-(now-o.beatT)/180),sq=1+ph*.25;
   const P=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w||1,h||1)};
-  const ry=R/sq,rx=R*sq;for(let y=-Math.ceil(ry)-1;y<=Math.ceil(ry)+1;y++){const w=Math.round((rx+1)*Math.sqrt(Math.max(0,1-(y*y)/((ry+1)*(ry+1)))));if(w>0)P('#05030a',c-w,c+y,w*2,1)}
+  const sideHit=(o.squashW==='L'||o.squashW==='R')&&ph>0,ry=sideHit?R*sq:R/sq,rx=sideHit?R/sq:R*sq;for(let y=-Math.ceil(ry)-1;y<=Math.ceil(ry)+1;y++){const w=Math.round((rx+1)*Math.sqrt(Math.max(0,1-(y*y)/((ry+1)*(ry+1)))));if(w>0)P('#05030a',c-w,c+y,w*2,1)}
   for(let y=-Math.ceil(ry);y<=Math.ceil(ry);y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)P(hurt?'#ffffff':cols[0],c-w,c+y,w*2,1)}
   // speaker cone: rings that thump outward on its beat
   const cr=R*.62*(1+ph*.15);for(let y=-Math.ceil(cr);y<=Math.ceil(cr);y++){const w=Math.round(cr*Math.sqrt(Math.max(0,1-(y*y)/(cr*cr))));if(w>0)P(cols[1],c-w,c+y,w*2,1)}
@@ -2712,6 +2740,10 @@ function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),pa
 function drawStereo(){const S=stereo,now=performance.now();
   if(!stCv){stCv=document.createElement('canvas');stCv.width=40;stCv.height=40;stC=stCv.getContext('2d')}
   if(S.dying)return;
+  // throw: dotted line along the next bounce, fainter for the one after; floor bounces get a warning on the floor a beat ahead
+  if(S.mode==='throw'&&S.th&&S.th.pts){const T=S.th,seg=beat-S.m0-1,i=Math.max(0,Math.floor(seg)),col=ST_COL[T.ball][0];
+    for(let k=0;k<2;k++){const A=T.pts[i+k],B=T.pts[i+k+1];if(!A||!B)break;cx.globalAlpha=k?.25:.55;cx.fillStyle=col;const n=Math.ceil(Math.hypot(B.x-A.x,B.y-A.y)/7);for(let j=1;j<n;j++){if((j+Math.floor(beat*8))%2)continue;const t=j/n;cx.fillRect(Math.round(A.x+(B.x-A.x)*t)-1,Math.round(A.y+(B.y-A.y)*t)-1,2,2)}}
+    cx.globalAlpha=1;for(let k=1;k<=2;k++){const B=T.pts[i+k];if(B&&B.w==='F'&&Math.floor(now/120)%2){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(B.x)-8,Math.round(B.y)+8,16,2);txt('!',B.x,B.y+2,8,'#ff5a4e')}}}
   // launch wind-up: a flashing line to where it's going
   for(const o of stLive()){if(o.dash&&beat-o.dash.b0<1&&Math.floor(beat*8)%2===0){cx.fillStyle=ST_COL[o.s][0];cx.globalAlpha=.6;const n=14;for(let i=1;i<n;i++){const t=i/n;cx.fillRect(Math.round(o.x+(o.dash.lx-o.x)*t)-1,Math.round(o.y+(o.dash.ly-o.y)*t)-1,2,2)}cx.globalAlpha=1}}
   // trails
