@@ -305,8 +305,10 @@ function initAudio(){ac=new(window.AudioContext||window.webkitAudioContext)();ma
   // a room reverb (used by Solo Flight's claps, stabs and hook)
   verb=ac.createConvolver();{const n=ac.sampleRate*2.2|0,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}verb.buffer=b}
   const vg=ac.createGain();vg.gain.value=.55;verb.connect(vg);vg.connect(master);loadLaugh();loadDmg()}
+let sfxPan=0; // set briefly by panSfx so a boss's sounds come from one speaker
 const mf=m=>440*2**((m-69)/12);
-function env(n,t,a,pk,dec){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);n.connect(g);g.connect(master);return g}
+function env(n,t,a,pk,dec){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);n.connect(g);
+  if(sfxPan&&ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=sfxPan;g.connect(pn);pn.connect(master)}else g.connect(master);return g}
 function send(g,amt){if(!verb)return;const s=ac.createGain();s.gain.value=amt;g.connect(s);s.connect(verb)}
 function kick(t,pk=.9){const o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);env(o,t,.002,pk,.22);o.start(t);o.stop(t+.3)}
 function noise(t,hp,pk,dec,rv){const s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.connect(f);const g=env(f,t,.001,pk,dec);if(rv)send(g,rv);s.start(t);s.stop(t+dec+.05)}
@@ -707,7 +709,7 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)return;if(P.dataset.built){bossRead();return}P.dataset.built='1';
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`
-  <section><h3>Boss</h3><div class="pick">${B('bs-1','‹')}<select id="bl-boss" style="flex:1;min-width:140px"><option value="none">None</option><option value="skull0">Skull Ship</option><option value="skull1">Skull King</option><option value="skull2">Demon Skull</option><option value="skull3">Ghost Skull</option><option value="queen">Hive Queen</option><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option><option value="virus">The Virus</option><option value="svirus">Super Virus</option></select>${B('bs1','›')}</div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Boss</h3><div class="pick">${B('bs-1','‹')}<select id="bl-boss" style="flex:1;min-width:140px"><option value="none">None</option><option value="skull0">Skull Ship</option><option value="skull1">Skull King</option><option value="skull2">Demon Skull</option><option value="skull3">Ghost Skull</option><option value="queen">Hive Queen</option><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option><option value="virus">The Virus</option><option value="svirus">Super Virus</option><option value="stereo">Stereo</option></select>${B('bs1','›')}</div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section id="bl-looksec"><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Actions</h3><div class="row" id="bl-acts"></div><p class="note">Fire any of the boss's moves right now.</p></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
@@ -730,6 +732,8 @@ function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)retu
     if(a==='kill'&&dancer&&!dancer.dying){dancer.hp=0;killDancer()}
     if(a==='p2'&&guitarist&&!guitarist.dying&&guitarist.ph===1){guitarist.hp=Math.floor(guitarist.max/2)+1;gtHit(1,guitarist.x,guitarist.y-60,false)}
     if(a==='kill'&&guitarist&&!guitarist.dying){guitarist.hp=0;killGuitarist()}
+    if(a==='p2'&&stereo&&!stereo.dying&&stLive().length===2){const o=stereo.orbs[Math.random()<.5?0:1];stereo.merged=0;stOrbDie(o)}
+    if(a==='kill'&&stereo&&!stereo.dying){for(const o of stLive()){o.hp=0;o.dead=1}killStereo()}
     if(a==='p2'&&virus&&!virus.dying&&virus.ph===1){virus.hp=Math.floor(virus.max/2)+1;vrHit(1,virus.x,virus.y,false)}
     if(a==='kill'&&virus&&!virus.dying){virus.hp=0;killVirus()}
     if(a==='kill'&&fb&&!fb.dying){if(fb.ph===1){fb.cont=null;fbPhase2(Math.ceil(beat))}fb.hp=0;killFB()}
@@ -754,6 +758,7 @@ function bossRead(){const P=document.getElementById('lab-boss');if(!P||!P.datase
   if(boss){const S=boss;R.textContent=S.dying?'Skull down':`${S.kind.name||S.kind[0]} · Health ${Math.max(0,S.hp)}/${S.max}${S.prisoner?' · has your ship':''}`;return}
   if(queen){const Q=queen;R.textContent=Q.dying?'Queen down':`Hive Queen · Health ${Math.max(0,Q.hp)}/${Q.ph===2?Q.max2:Q.max} · ${Q.ph===2?'Phase 2 (sac burst)':'Phase 1'}`;return}
   if(virus&&virus.sv){const V=virus,now=V.steal?'Stealing beats ('+V.steal.hits+'/3 hits)':V.mimic?'Fakes on the line':V.hack?(beat<V.hack.b0?'Swap incoming':'Controls swapped'):'Next: '+SV_MOVES[V.mi%SV_MOVES.length];R.textContent=V.dying?'Super Virus removed':`Health ${Math.max(0,V.hp)}/${V.max} · ${now}${V.ph===2?' · Phase 2':''}`;return}
+  if(stereo){const S=stereo,L=S.orbs;R.textContent=S.dying?'Stereo silenced':`Left ${Math.max(0,Math.ceil(L[0].hp))}/${L[0].max} · Right ${Math.max(0,Math.ceil(L[1].hp))}/${L[1].max} · ${S.mode}${S.merged>.9?' (merged, x2)':''}${S.ph===2?' · Overdrive':''}`;return}
   if(virus){const V=virus;R.textContent=V.dying?'Virus removed':`Health ${Math.max(0,V.hp)}/${V.max} · Infection level ${V.level}${V.crash&&beat<V.crash.b0+4?' · CRASH':''}${V.ph===2?' · Phase 2':''} · Jams ${V.jams||0}`;return}
   if(guitarist){const Q=guitarist;R.textContent=Q.dying?'No encore!':`Health ${Math.max(0,Q.hp)}/${Q.max} · Amps ${Q.amps.map(a=>a.hp>0?a.hp:'out').join(' / ')} · ${Q.solo?'SOLO':Q.broken?'Broken guitar':Q.ph===2?'Phase 2':'Phase 1'}`;return}
   if(dancer){const D=dancer;R.textContent=D.dying?"Show's over!":`Health ${Math.max(0,D.hp)}/${D.max} · ${D.off?'Dance off: '+(D.off.turn?'your turn ('+D.off.got+'/4)':'watch'):(D.ph===2?'Phase 2 · ':'')+'Routine '+(D.routine+1)+': '+DN_ROUTINES[D.routine].join(', ')}`;return}
@@ -1085,6 +1090,8 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
     dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
       ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
     guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
+    stereo:()=>stereo&&!stereo.dying&&[...['bounce','spin','launch','merge'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const S=stereo,b=nb();if(m!=='bounce'&&m!=='launch'&&stLive().length<2)return;if(S.merged>0)stSplit(b);S.mode=m;S.m0=b;S.mb=b+8;if(m==='spin'){S.spinA=Math.atan2(S.orbs[0].y-S.orbs[1].y,S.orbs[0].x-S.orbs[1].x);S.spinR=34}pop(m.toUpperCase(),120,140,'#ffd23f')}]),
+      ['Kill one (overdrive)','act:p2'],['Kill it','act:kill']],
     svirus:()=>virus&&virus.sv&&!virus.dying&&[['Beat thief',()=>{virus.steal=null;svDo('thief',nb())}],['Mimic',()=>svDo('mimic',nb())],['Hacker',()=>svDo('hacker',nb())],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
     virus:()=>virus&&!virus.dying&&[['Spread infection',()=>{const V=virus;V.level=Math.min(3,V.level+1);pop('INFECTION SPREADING',120,180,'#ff3a4a')}],
       ['System crash',()=>{const V=virus,b=nb();V.crash={b0:b+1,clean:b+1+Math.floor(Math.random()*4)};for(let n=b+1;n<b+5;n++)if(n<=V.decided)V.marks[n]=vPattern(n);pop('SYSTEM CRASH!',120,180,'#ff3a4a')}],
@@ -1094,7 +1101,7 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
 let bossActsKey='';
 function renderBossActs(){const W=document.getElementById('bl-acts');if(!W)return;const A=bossActs(),key=labBoss+'|'+A.map(a=>a[0]).join(',');if(key===bossActsKey)return;bossActsKey=key;
   W.innerHTML=A.length?A.map((a,i)=>typeof a[1]==='string'?`<button class="act" data-act="${a[1].slice(4)}">${a[0]}</button>`:`<button class="act" data-bact="${i}">${a[0]}</button>`).join(''):`<p class="note" style="margin:0">${labBoss==='none'?'Pick a boss to see its moves.':'Start a run to use its moves.'}</p>`}
-function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
+function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='stereo'){spawnStereo(b);if(teCalm)stereo.calm=true}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
 function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
@@ -2516,6 +2523,7 @@ function bossList(){return _BL||(_BL=[
   {get:()=>sg,set:o=>sg=o,name:'THE LEVIATHAN',beat:surgeBeat,upd:updSurge,draw:drawSurge,laser:surgeLaser},
   {get:()=>dancer,set:o=>dancer=o,name:'THE DANCER',beat:dancerBeat,upd:updDancer,draw:drawDancer,laser:dancerLaser},
   {get:()=>guitarist,set:o=>guitarist=o,name:'THE GUITARIST',beat:guitaristBeat,upd:updGuitarist,draw:drawGuitarist,laser:guitaristLaser},
+  {get:()=>stereo,set:o=>stereo=o,name:'STEREO',beat:stereoBeat,upd:updStereo,draw:drawStereo,laser:stereoLaser},
   {get:()=>virus,set:o=>virus=o,name:o=>o.sv?'SUPER VIRUS':'THE VIRUS',beat:virusBeat,upd:updVirus,draw:drawVirus,laser:virusLaser}])}
 function bossesUp(){for(const B of bossList())if(B.get())return true;return false}
 function bossesAlive(){for(const B of bossList()){const o=B.get();if(o&&!o.dying)return true}return false}
@@ -2619,6 +2627,97 @@ function drawVirus(){const V=virus;V.packets=V.packets||[];const now=performance
     // hacker: warning, then green scanlines while swapped
     if(V.hack){if(beat<V.hack.b0){if(Math.floor(now/180)%2)txt('<  SWAP  >',120,290,6,'#4dff6a')}else{cx.save();cx.globalAlpha=.07;cx.fillStyle='#4dff6a';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1);cx.globalAlpha=1;cx.restore();txt('> SWAPPED <',120,290,5,'#4dff6a')}}}
   if(V.cleanT&&now-V.cleanT<400){cx.save();cx.globalAlpha=1-(now-V.cleanT)/400;cx.fillStyle='#4dff6a';cx.fillRect(52,311,136,5);cx.restore()}}
+
+/* ---------- STEREO ----------
+   Two hyperactive orbs, the Left and Right channels. Left (cyan) moves on the kick (beats 1 and 3), Right (pink) on the snare
+   (2 and 4), so they take turns, and each one's sounds come out of its own speaker. Every 8 beats they pick a routine:
+   BOUNCE: they hop around and each fires on its own beats.  SPIN: they whip around each other faster and faster, then fling a ring.
+   LAUNCH: each winds up for a beat (flash and a line), then throws itself at where you were, in turn.
+   MERGE: they fuse into one big slow orb that fires heavy shots, and takes double damage, then burst apart.
+   Kill one and the other goes into OVERDRIVE: faster, and launches every routine. */
+let stereo=null,stCv=null,stC=null;
+const ST_COL=[['#3fe0d0','#0a3a40','#c8fff8'],['#ff4fa0','#4a0a2a','#ffd0e8']];
+function panSfx(p,f){sfxPan=p;try{sfx(f)}finally{sfxPan=0}}
+function spawnStereo(b){const o=(s)=>({s,x:s?150:90,y:-40,tx:s?150:90,ty:70,hp:24,max:24,hitT:0,dead:0,beatT:-9,dash:null,trail:[]});
+  stereo={b0:b,orbs:[o(0),o(1)],mode:'bounce',mb:b+4,ri:0,merged:0,spinA:0,spinR:34,ph:1,dying:0,calm:false,hitT:0};eb=[];
+  pop('STEREO',120,150,'#3fe0d0');pop('LEFT ON THE KICK  RIGHT ON THE SNARE',120,164,'#f4f1ff');
+  panSfx(-.9,t=>{tone(t,64,'square',.05,.1,4000)});setTimeout(()=>panSfx(.9,t=>{tone(t,71,'square',.05,.1,4000)}),120);rumble(.4,.3,300)}
+const stLive=()=>stereo?stereo.orbs.filter(o=>!o.dead):[];
+const stR=()=>stereo&&stereo.merged>.5?15:9;
+function stFire(o,n,spread,sp,big){const a0=Math.atan2(py-o.y,px-o.x);for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*spread;eb.push({boss:1,st:o.s+1,big:big?1:0,x:o.x,y:o.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
+  panSfx(o.s?.85:-.85,t=>{tone(t,o.s?74:62,'square',.045,.06,3500)})}
+function stPick(){const S=stereo,L=stLive();if(L.length<2)return S.ri++%2?'launch':'bounce';const seq=['bounce','launch','spin','merge'];return seq[S.ri++%seq.length]}
+function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
+  const solo=stLive().length===1,blk=solo?6:8;
+  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mode=stPick();S.mb=b+blk;S.m0=b;
+    pop(S.mode.toUpperCase()+(S.mode==='merge'?'!':''),120,140,S.mode==='merge'?'#f4f1ff':'#ffd23f');if(S.mode==='spin'){S.spinA=Math.atan2(S.orbs[0].y-S.orbs[1].y,S.orbs[0].x-S.orbs[1].x);S.spinR=34}}
+  const r=b-S.m0,sp=(S.ph===2?88:76)+dlv()*3;
+  for(const o of stLive()){const mine=solo||(b%2===o.s);if(!mine)continue;o.beatT=performance.now();
+    if(S.mode==='bounce'){o.tx=24+Math.random()*192;o.ty=40+Math.random()*90;if(!S.calm)stFire(o,solo?3:2,.22,sp)}
+    if(S.mode==='launch'&&!o.dash&&r<blk-2){o.dash={b0:b,lx:Math.max(14,Math.min(226,px)),ly:py,fx:o.x,fy:o.y};panSfx(o.s?.85:-.85,t=>{tone(t,50,'sawtooth',.06,.25,1200);tone(t+.1,55,'sawtooth',.05,.2,1200)})}}
+  if(S.mode==='spin'&&r===blk-2&&!S.calm){const[c0,c1]=[S.orbs[0],S.orbs[1]],cxp=(c0.x+c1.x)/2,cyp=(c0.y+c1.y)/2,n=18,gap=Math.atan2(py-cyp,px-cxp);
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.4)continue;eb.push({boss:1,st:1+i%2,x:cxp,y:cyp,vx:Math.cos(a)*sp*.8,vy:Math.sin(a)*sp*.8})}
+    rumble(.4,.3,150);sfx(t=>{noise(t,2500,.12,.25);tone(t,84,'square',.05,.12,6000)})}
+  if(S.mode==='merge'){if(r===0)panSfx(0,t=>{tone(t,55,'sawtooth',.06,.4,800);tone(t,62,'sawtooth',.06,.4,800)});
+    if(S.merged>.9&&b%2===0&&!S.calm){const M={x:S.orbs[0].x,y:S.orbs[0].y,s:0},a0=Math.atan2(py-M.y,px-M.x);for(let i=-2;i<=2;i++)eb.push({boss:1,st:3,big:1,x:M.x,y:M.y+24,vx:Math.cos(a0+i*.3)*sp*.6,vy:Math.sin(a0+i*.3)*sp*.6});sfx(t=>{kick(t,.5);tone(t,43,'square',.06,.15,1200)})}}}
+function stSplit(b){const S=stereo;S.merged=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}burst(c.x,c.y,'#3fe0d0',14);burst(c.x,c.y,'#ff4fa0',14);rumble(.5,.4,200);
+  sfx(t=>{noise(t,2000,.15,.3)})}
+function stHit(o,dmg,x,y,perfect){const S=stereo;if(!S||S.dying)return;const now=performance.now();
+  const targets=S.merged>.5?stLive():[o];if(S.merged>.5){dmg*=2;pop('x2',x+8,y-4,'#ffd23f')}
+  for(const t of targets){t.hp-=dmg/targets.length;t.hitT=now;if(t.hp<=0&&!t.dead)stOrbDie(t)}
+  burst(x,y,o.s?'#ff4fa0':'#3fe0d0',6);burst(x,y,'#ffffff',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0c0');panSfx(o.s?.8:-.8,t=>{tone(t,o.s?60:52,'square',.07,.05,2000);noise(t,5000,.05,.06)});rumble(.25,.15,60);
+  if(!stLive().length)killStereo()}
+function stOrbDie(o){const S=stereo;o.dead=1;o.hp=0;o.dash=null;if(S.merged>.5)S.merged=0;for(let i=0;i<4;i++)burst(o.x+(Math.random()-.5)*16,o.y+(Math.random()-.5)*16,ST_COL[o.s][i%2?2:0],14);rumble(.7,.6,300);
+  const L=stLive();if(L.length){S.ph=2;S.mode='launch';S.mb=Math.ceil(beat)+6;S.m0=Math.ceil(beat);pop((o.s?'RIGHT':'LEFT')+' CHANNEL DOWN',120,150,'#f4f1ff');pop('OVERDRIVE!',120,164,ST_COL[L[0].s][0])}
+  panSfx(o.s?.9:-.9,t=>{for(let i=0;i<5;i++)tone(t+i*.05,70-i*5,'square',.05,.06,2500)})}
+function killStereo(){const S=stereo;if(S.dying)return;S.dying=.01;eb=[];const pts=award(7000*mult());pop('STEREO SILENCED',120,150,'#f4f1ff');pop('+'+pts,120,164,'#ffd23f');
+  sfx(x=>{[72,76,79,84].forEach((n,i)=>tone(x+.2+i*.08,n,'triangle',.05,.2,5000))})}
+function updStereo(dt){const S=stereo;
+  if(S.dying){S.dying+=dt;if(S.dying>1.2)stereo=null;return}
+  const k=Math.min(1,Math.max(0,(beat-S.b0)/4)),solo=stLive().length===1,O=S.orbs;
+  // merging pulls them together; spinning whips them round their middle, faster as the routine goes on
+  if(S.mode==='merge'&&!solo){const r=beat-S.m0;S.merged=Math.min(1,Math.max(0,(r-1)/1.5));const mx=(O[0].x+O[1].x)/2,my=(O[0].y+O[1].y)/2,tx=120+Math.sin(beat*Math.PI/4)*50;
+    for(const o of O){o.tx=S.merged>.9?tx:mx;o.ty=S.merged>.9?72:my;if(r>=.5&&S.merged<.9){o.x+=(mx-o.x)*Math.min(1,dt*5);o.y+=(my-o.y)*Math.min(1,dt*5)}}if(S.merged>.9){O[1].x=O[0].x;O[1].y=O[0].y}}
+  else if(S.mode==='spin'&&!solo){const r=beat-S.m0;S.spinA+=dt*(4+r*3.2);S.spinR=40-Math.min(10,r*2);const cxp=120+Math.sin(beat*Math.PI/3)*40,cyp=84;
+    for(const o of O){const a=S.spinA+o.s*Math.PI;o.tx=cxp+Math.cos(a)*S.spinR;o.ty=cyp+Math.sin(a)*S.spinR*.85;o.x+=(o.tx-o.x)*Math.min(1,dt*18);o.y+=(o.ty-o.y)*Math.min(1,dt*18)}}
+  for(const o of O){if(o.dead)continue;
+    if(o.dash){const d=beat-o.dash.b0;if(d<1){o.x+=(o.dash.fx+Math.sin(performance.now()/25)*2-o.x)*.5}
+      else if(d<1.4){const t=(d-1)/.4,e=1-(1-t)*(1-t);o.x=o.dash.fx+(o.dash.lx-o.dash.fx)*e;o.y=o.dash.fy+(o.dash.ly-o.dash.fy)*e;if(t<.95&&Math.random()<.6)o.trail.push({x:o.x,y:o.y,t:performance.now()})}
+      else if(d<2.4){const t=(d-1.4);o.x+=(o.dash.fx-o.x)*Math.min(1,dt*5);o.y+=(o.dash.fy-o.y)*Math.min(1,dt*5)}else o.dash=null}
+    else if(S.mode!=='spin'&&!(S.mode==='merge'&&!solo&&beat-S.m0>=.5)){const hop=Math.max(0,1-(performance.now()-o.beatT)/250);o.x+=(o.tx-o.x)*Math.min(1,dt*(solo?7:5));o.y+=(o.ty-o.y)*Math.min(1,dt*(solo?7:5))-hop*1.2}
+    if(k<1)o.y=70-(1-k)*(1-k)*120;
+    if(S.mode==='spin'&&Math.random()<.5)o.trail.push({x:o.x,y:o.y,t:performance.now()});
+    o.trail=o.trail.filter(p=>performance.now()-p.t<220)}
+  if(k<1)return;
+  // touching an orb hurts
+  if(dead<=0&&!shield()&&!cap&&!S.calm)for(const o of stLive()){const rr=stR()+3;const hi=shipXs().findIndex(x=>Math.abs(x-o.x)<rr&&Math.abs(py-o.y)<rr);if(hi>=0){burst(px,py,ST_COL[o.s][0],14);die(hi,'boss');return}}
+  for(const s of shots){if(s.dead)continue;for(const o of stLive()){if(Math.hypot(s.x-o.x,s.y-o.y)<stR()+3){s.dead=1;stHit(o,s.p?2:1,s.x,s.y,!!s.p);break}}if(!stereo||stereo.dying)return}}
+function stereoLaser(x){const S=stereo;if(!S||S.dying||beat<S.b0+4||performance.now()-S.hitT<180)return;const o=stLive().find(o=>Math.abs(x-o.x)<stR()+2);if(o){S.hitT=performance.now();stHit(o,1,x,o.y,false)}}
+// an orb: speaker cone in a glowing ball, squashing on its own beat
+function stOrb(o,R,cols,now){const g=stC,sz=40;g.clearRect(0,0,sz,sz);const c=sz/2,hurt=now-o.hitT<150,ph=Math.max(0,1-(now-o.beatT)/180),sq=1+ph*.25;
+  const P=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w||1,h||1)};
+  const ry=R/sq,rx=R*sq;for(let y=-Math.ceil(ry)-1;y<=Math.ceil(ry)+1;y++){const w=Math.round((rx+1)*Math.sqrt(Math.max(0,1-(y*y)/((ry+1)*(ry+1)))));if(w>0)P('#05030a',c-w,c+y,w*2,1)}
+  for(let y=-Math.ceil(ry);y<=Math.ceil(ry);y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)P(hurt?'#ffffff':cols[0],c-w,c+y,w*2,1)}
+  // speaker cone: rings that thump outward on its beat
+  const cr=R*.62*(1+ph*.15);for(let y=-Math.ceil(cr);y<=Math.ceil(cr);y++){const w=Math.round(cr*Math.sqrt(Math.max(0,1-(y*y)/(cr*cr))));if(w>0)P(cols[1],c-w,c+y,w*2,1)}
+  const cr2=cr*.5;for(let y=-Math.ceil(cr2);y<=Math.ceil(cr2);y++){const w=Math.round(cr2*Math.sqrt(Math.max(0,1-(y*y)/(cr2*cr2))));if(w>0)P(ph>.3?cols[2]:cols[0],c-w,c+y,w*2,1)}
+  P('#05030a',c-1,c-1,2,2);P(cols[2],c-Math.round(rx*.55),c-Math.round(ry*.6),2,2);
+  return sz}
+function drawStereo(){const S=stereo,now=performance.now();
+  if(!stCv){stCv=document.createElement('canvas');stCv.width=40;stCv.height=40;stC=stCv.getContext('2d')}
+  if(S.dying)return;
+  // launch wind-up: a flashing line to where it's going
+  for(const o of stLive()){if(o.dash&&beat-o.dash.b0<1&&Math.floor(beat*8)%2===0){cx.fillStyle=ST_COL[o.s][0];cx.globalAlpha=.6;const n=14;for(let i=1;i<n;i++){const t=i/n;cx.fillRect(Math.round(o.x+(o.dash.lx-o.x)*t)-1,Math.round(o.y+(o.dash.ly-o.y)*t)-1,2,2)}cx.globalAlpha=1}}
+  // trails
+  for(const o of stLive())for(const p of o.trail){const a=1-(now-p.t)/220;cx.globalAlpha=a*.45;cx.fillStyle=ST_COL[o.s][0];const r=stR()*2*a;cx.fillRect(Math.round(p.x-r/2),Math.round(p.y-r/2),Math.round(r),Math.round(r))}cx.globalAlpha=1;
+  cx.save();cx.imageSmoothingEnabled=false;
+  if(S.merged>.9&&stLive().length===2){const o=S.orbs[0],cols=Math.floor(now/90)%2?['#b07aff','#2a0a40','#ffffff']:['#9a6aff','#2a0a40','#f0e0ff'];const fake={hitT:Math.max(S.orbs[0].hitT,S.orbs[1].hitT),beatT:Math.max(S.orbs[0].beatT,S.orbs[1].beatT)};
+    stOrb(fake,15,cols,now);cx.drawImage(stCv,Math.round(o.x)-40,Math.round(o.y)-40,80,80)}
+  else for(const o of stLive()){const shake=o.dash&&beat-o.dash.b0<1?(Math.floor(now/30)%2?1:-1):0;stOrb(o,9,ST_COL[o.s],now);cx.drawImage(stCv,Math.round(o.x)-40+shake,Math.round(o.y)-40,80,80);
+    // health pips and channel letter
+    const f=Math.max(0,o.hp/o.max);cx.fillStyle='#05030a';cx.fillRect(Math.round(o.x)-9,Math.round(o.y)+14,18,3);cx.fillStyle=ST_COL[o.s][0];cx.fillRect(Math.round(o.x)-8,Math.round(o.y)+15,Math.round(16*f),1);txt(o.s?'R':'L',o.x,o.y-17,5,ST_COL[o.s][2])}
+  cx.restore()}
 
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
@@ -3566,6 +3665,7 @@ function draw(){
     if(b.spark){const c=Math.floor(performance.now()/90+b.x)%2?'#ff7ad0':'#ffd23f';cx.fillStyle='#0b0614';cx.fillRect(X-1,Y-4,3,9);cx.fillRect(X-4,Y-1,9,3);cx.fillStyle=c;cx.fillRect(X,Y-3,1,7);cx.fillRect(X-3,Y,7,1);cx.fillStyle='#ffffff';cx.fillRect(X,Y,1,1);continue}
     if(b.drip){cx.fillStyle='#030b1e';cx.fillRect(X-3,Y-3,7,7);cx.fillRect(X-2,Y-5,5,2);cx.fillRect(X-1,Y-7,3,2);cx.fillStyle='#2b8cf0';cx.fillRect(X-2,Y-2,5,5);cx.fillRect(X-1,Y-4,3,2);cx.fillRect(X,Y-6,1,2);cx.fillStyle='#e8fbff';cx.fillRect(X-1,Y-1,1,2);continue}
     if(b.fire8){const sp=Math.floor(performance.now()/70+b.x*.3)%4,hw=[3,2,1,2][sp];cx.fillStyle='#7a4a00';cx.fillRect(X-hw-1,Y-3,hw*2+3,7);cx.fillRect(X-hw,Y-4,hw*2+1,9);cx.fillStyle='#ffc21a';cx.fillRect(X-hw,Y-3,hw*2+1,7);if(hw>1){cx.fillStyle='#fff3a0';cx.fillRect(X-hw,Y-3,1,3);cx.fillStyle='#c98a00';cx.fillRect(X,Y-1,1,3)}else{cx.fillStyle='#fff3a0';cx.fillRect(X,Y-3,1,2)}continue}
+    if(b.st){const c=b.st===3?['#2a0a40','#b07aff','#f0e0ff']:b.st===2?['#4a0a2a','#ff4fa0','#ffd0e8']:['#0a3a40','#3fe0d0','#c8fff8'],r=b.big?4:3;cx.fillStyle=c[0];cx.fillRect(X-r,Y-r,r*2,r*2);cx.fillStyle=c[1];cx.fillRect(X-r+1,Y-r+1,r*2-2,r*2-2);cx.fillStyle=c[2];cx.fillRect(X-r+1,Y-r+1,1,1);continue}
     if(b.pk){cx.fillStyle='#0a0208';cx.fillRect(X-3,Y-3,6,6);cx.fillStyle=Math.floor(performance.now()/70+b.x)%3?(b.sv?'#4dff6a':'#ff3a4a'):(b.sv?'#c0ffb0':'#ffb0c0');cx.fillRect(X-2,Y-2,4,4);continue}
     if(b.gem!=null){const c=GT_LCOL[b.gem];cx.fillStyle='#08060e';cx.fillRect(X-7,Y-3,15,7);cx.fillStyle=c;cx.fillRect(X-6,Y-2,13,5);cx.fillStyle='#ffffff';cx.fillRect(X-5,Y-2,6,1);continue}
     if(b.note){cx.fillStyle='#ffd23f';cx.fillRect(X-2,Y,3,3);cx.fillRect(X,Y-5,1,5);cx.fillRect(X+1,Y-5,2,1);continue}
