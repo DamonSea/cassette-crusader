@@ -2721,13 +2721,18 @@ function stIdleUpd(dt){const S=stereo,I=S.idle,O=S.orbs,r=beat-S.m0,now=performa
     else{once('clap',()=>{A.beatT=B.beatT=now;A.squashW=B.squashW='L';burst(m,y-8,'#ffd23f',10);burst(m,y-8,'#ffffff',6);pop('!',m,y-26,'#ffd23f');sfx(x=>{clap(x,.4);tone(x,84,'triangle',.04,.15,7000)})});
       const e=stEase((t-1.2)/.9);A.x=m-16+(ax-(m-16))*e;B.x=m+16+(bx-(m+16))*e;A.y=B.y=y-8+8*e}}
   for(const o of O){o.tx=o.x;o.ty=o.y}}
-/* PING PONG: they take opposite walls and rally a ball of energy, one pass per beat. Each pass sags lower, until the
-   ball's arc dips right down to your ship in the middle of the screen. Shoot the ball and it flies straight back into
-   whoever just hit it, for big damage, and the rally's over. */
+/* PING PONG: they take opposite walls and rally a ball of energy, one pass per beat. Every pass is aimed: its arc dips
+   down through wherever you were when it was hit (the first two warm-up passes dip only partway), so you have to move on
+   every beat. Each hit also fires a shot at you. Shoot the ball and it flies straight back into whoever just hit it,
+   for big damage, and the rally's over. */
 const ST_PASSES=8;
 function stPongStart(b){const S=stereo;if(stLive().length<2){S.mode='bounce';return}S.pong={ball:null,ret:null,last:-1};S.mb=b+2+ST_PASSES+1;for(const o of S.orbs){o.dash=null}}
 function stPongArc(k){const S=stereo,O=S.orbs,h=k%2?O[1]:O[0],rv=k%2?O[0]:O[1],floor=Math.round(py),sag=Math.min(floor-72,36+k*((floor-72-36)/6));return{h,rv,sag}}
-function stPongPos(k,t){const{h,rv,sag}=stPongArc(k);return{x:h.x+(rv.x-h.x)*t,y:h.y+(rv.y-h.y)*t+sag*4*t*(1-t)}}
+function stPongAim(k){const S=stereo,{h,rv}=stPongArc(k),floor=Math.round(py),cxp=Math.max(30,Math.min(210,px)),tc=Math.max(.12,Math.min(.88,(cxp-h.x)/(rv.x-h.x))),cy=k<2?72+(floor-72)*(.45+.25*k):floor;
+  S.pong.aim={k,tc,cy,ax:h.x,ay:h.y,bx:rv.x,by:rv.y}}
+function stPongPos(k,t){const A=stereo.pong&&stereo.pong.aim;if(!A||A.k!==k){const{h,rv,sag}=stPongArc(k);return{x:h.x+(rv.x-h.x)*t,y:h.y+(rv.y-h.y)*t+sag*4*t*(1-t)}}
+  // a parabola in t through the hitter, the aimed low point and the receiver
+  const{tc,cy,ax,ay,bx,by}=A,l0=(t-tc)*(t-1)/(tc),l1=t*(t-1)/(tc*(tc-1)),l2=t*(t-tc)/(1-tc);return{x:ax+(bx-ax)*t,y:Math.min(Math.round(py)+4,ay*l0+cy*l1+by*l2)}}
 function stPongUpd(dt){const S=stereo,P=S.pong,O=S.orbs,r=beat-S.m0,now=performance.now();
   const ly=72,go=(o,x,y)=>{o.x+=(x-o.x)*Math.min(1,dt*5);o.y+=(y-o.y)*Math.min(1,dt*5);o.tx=o.x;o.ty=o.y};
   go(O[0],22,ly);go(O[1],218,ly);
@@ -2739,7 +2744,7 @@ function stPongUpd(dt){const S=stereo,P=S.pong,O=S.orbs,r=beat-S.m0,now=performa
   if(r<2)return;
   const seg=r-2,k=Math.floor(seg);
   if(k>=ST_PASSES){if(!P.caught){P.caught=1;const o=O[(ST_PASSES-1)%2?0:1];o.beatT=now;burst(o.x,o.y,'#ffffff',8);sfx(x=>tone(x,79,'triangle',.05,.2,6000))}P.ball=null;return}
-  if(k!==P.last){P.last=k;const{h}=stPongArc(k);h.beatT=now;h.squashW='L';burst(h.x+(h.s?-10:10),h.y,'#ffffff',6);
+  if(k!==P.last){P.last=k;stPongAim(k);const{h}=stPongArc(k);h.beatT=now;h.squashW='L';burst(h.x+(h.s?-10:10),h.y,'#ffffff',6);if(!S.calm&&k>=1)stFire(h,1,0,(S.ph===2?96:84)+dlv()*3);
     panSfx(h.s?.85:-.85,x=>{tone(x,h.s?76:69,'square',.06,.05,5000);noise(x,6000,.05,.04)})}
   P.ball=stPongPos(k,seg-k);P.k=k;P.trail=(P.trail||[]).concat([{x:P.ball.x,y:P.ball.y,t:now}]);
   // the ball hurts
@@ -2749,7 +2754,7 @@ function stPongUpd(dt){const S=stereo,P=S.pong,O=S.orbs,r=beat-S.m0,now=performa
 function stPongDraw(){const S=stereo,P=S.pong,now=performance.now();if(!P)return;
   P.trail=(P.trail||[]).filter(q=>now-q.t<200);for(const q of P.trail){const a=1-(now-q.t)/200;cx.globalAlpha=a*.5;cx.fillStyle='#ffd23f';cx.fillRect(Math.round(q.x)-2,Math.round(q.y)-2,4,4)}cx.globalAlpha=1;
   // dotted preview of this pass and the next
-  if(!P.ret&&!P.done){const r=beat-S.m0,k=r<2?0:Math.floor(r-2);for(let j=0;j<2;j++){const kk=k+j;if(kk>=ST_PASSES)break;cx.globalAlpha=j?.2:.45;cx.fillStyle='#f4f1ff';for(let i=1;i<24;i++){if((i+Math.floor(beat*8))%2)continue;const q=stPongPos(kk,i/24);cx.fillRect(Math.round(q.x)-1,Math.round(q.y)-1,2,2)}}cx.globalAlpha=1}
+  if(!P.ret&&!P.done){const r=beat-S.m0,k=r<2?0:Math.floor(r-2);for(let j=0;j<1;j++){const kk=k+j;if(kk>=ST_PASSES)break;cx.globalAlpha=j?.2:.45;cx.fillStyle='#f4f1ff';for(let i=1;i<24;i++){if((i+Math.floor(beat*8))%2)continue;const q=stPongPos(kk,i/24);cx.fillRect(Math.round(q.x)-1,Math.round(q.y)-1,2,2)}}cx.globalAlpha=1}
   if(P.ball){const b=P.ball,X=Math.round(b.x),Y=Math.round(b.y);cx.fillStyle='#05030a';cx.fillRect(X-4,Y-4,8,8);cx.fillStyle=P.ret?'#ffd23f':'#ffffff';cx.fillRect(X-3,Y-3,6,6);cx.fillStyle=P.ret?'#ffffff':(Math.floor(now/70)%2?'#3fe0d0':'#ff4fa0');cx.fillRect(X-1,Y-1,2,2)}}
 function stSplit(b){const S=stereo;S.merged=0;S.mc=null;S.fusedAt=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}burst(c.x,c.y,'#3fe0d0',14);burst(c.x,c.y,'#ff4fa0',14);rumble(.5,.4,200);
