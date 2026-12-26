@@ -707,7 +707,7 @@ function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.
 function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)return;if(P.dataset.built){bossRead();return}P.dataset.built='1';
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`
-  <section><h3>Boss</h3><div class="pick">${B('bs-1','‹')}<select id="bl-boss" style="flex:1;min-width:140px"><option value="none">None</option><option value="skull0">Skull Ship</option><option value="skull1">Skull King</option><option value="skull2">Demon Skull</option><option value="skull3">Ghost Skull</option><option value="queen">Hive Queen</option><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option><option value="virus">The Virus</option><option value="svirus">Super Virus</option><option value="mood">The Mood</option></select>${B('bs1','›')}</div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
+  <section><h3>Boss</h3><div class="pick">${B('bs-1','‹')}<select id="bl-boss" style="flex:1;min-width:140px"><option value="none">None</option><option value="skull0">Skull Ship</option><option value="skull1">Skull King</option><option value="skull2">Demon Skull</option><option value="skull3">Ghost Skull</option><option value="queen">Hive Queen</option><option value="te">Tape Eater</option><option value="trio">Tape Trio</option><option value="dev">The Dev</option><option value="ms">Mothership</option><option value="maestro">Head and hands</option><option value="fb">Final Boss</option><option value="sg">The Leviathan</option><option value="dancer">The Dancer</option><option value="guitarist">The Guitarist</option><option value="virus">The Virus</option><option value="svirus">Super Virus</option></select>${B('bs1','›')}</div><div class="row">${B('fight','Fight now','act')}${B('auto','Boss every stage')}</div><p class="note" id="bl-read">Start a run to fight.</p></section>
   <section id="bl-looksec"><h3>Look</h3><div class="pick">${B('lk-1','‹')}<select id="bl-look" style="flex:1;min-width:120px">${TE_LOOKS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>${B('lk1','›')}</div><p class="note">For the solo Tape Eater.</p></section>
   <section><h3>Actions</h3><div class="row" id="bl-acts"></div><p class="note">Fire any of the boss's moves right now.</p></section>
   <section><h3>Settings</h3><div class="row">${B('calm','No attacks')}${B('god','Unkillable')}</div><p class="note">Yellow = on. Red outline = does it once. Pick any track from the cassette select; the boss shows up on stage 1.</p></section>`;
@@ -730,8 +730,6 @@ function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)retu
     if(a==='kill'&&dancer&&!dancer.dying){dancer.hp=0;killDancer()}
     if(a==='p2'&&guitarist&&!guitarist.dying&&guitarist.ph===1){guitarist.hp=Math.floor(guitarist.max/2)+1;gtHit(1,guitarist.x,guitarist.y-60,false)}
     if(a==='kill'&&guitarist&&!guitarist.dying){guitarist.hp=0;killGuitarist()}
-    if(a==='p2'&&mood&&!mood.dying&&mood.ph===1){mood.hp=Math.floor(mood.max/2)+1;mdHit(1,mood.x,mood.y,false)}
-    if(a==='kill'&&mood&&!mood.dying){mood.hp=0;killMood()}
     if(a==='p2'&&virus&&!virus.dying&&virus.ph===1){virus.hp=Math.floor(virus.max/2)+1;vrHit(1,virus.x,virus.y,false)}
     if(a==='kill'&&virus&&!virus.dying){virus.hp=0;killVirus()}
     if(a==='kill'&&fb&&!fb.dying){if(fb.ph===1){fb.cont=null;fbPhase2(Math.ceil(beat))}fb.hp=0;killFB()}
@@ -756,7 +754,6 @@ function bossRead(){const P=document.getElementById('lab-boss');if(!P||!P.datase
   if(boss){const S=boss;R.textContent=S.dying?'Skull down':`${S.kind.name||S.kind[0]} · Health ${Math.max(0,S.hp)}/${S.max}${S.prisoner?' · has your ship':''}`;return}
   if(queen){const Q=queen;R.textContent=Q.dying?'Queen down':`Hive Queen · Health ${Math.max(0,Q.hp)}/${Q.ph===2?Q.max2:Q.max} · ${Q.ph===2?'Phase 2 (sac burst)':'Phase 1'}`;return}
   if(virus&&virus.sv){const V=virus,now=V.steal?'Stealing beats ('+V.steal.hits+'/3 hits)':V.mimic?'Fakes on the line':V.hack?(beat<V.hack.b0?'Swap incoming':'Controls swapped'):'Next: '+SV_MOVES[V.mi%SV_MOVES.length];R.textContent=V.dying?'Super Virus removed':`Health ${Math.max(0,V.hp)}/${V.max} · ${now}${V.ph===2?' · Phase 2':''}`;return}
-  if(mood){const M=mood,C=M.cur,nm=C?(C.L===C.R?MD_NAME[C.L]:MD_NAME[C.L]+' / '+MD_NAME[C.R]):'Calm';R.textContent=M.dying?'Mood killed':`Health ${Math.max(0,M.hp)}/${M.max} · ${nm}${C?(beat<C.act?' (warning)':' (acting)'):''}${M.ph===2?' · Mood swings':''}`;return}
   if(virus){const V=virus;R.textContent=V.dying?'Virus removed':`Health ${Math.max(0,V.hp)}/${V.max} · Infection level ${V.level}${V.crash&&beat<V.crash.b0+4?' · CRASH':''}${V.ph===2?' · Phase 2':''} · Jams ${V.jams||0}`;return}
   if(guitarist){const Q=guitarist;R.textContent=Q.dying?'No encore!':`Health ${Math.max(0,Q.hp)}/${Q.max} · Amps ${Q.amps.map(a=>a.hp>0?a.hp:'out').join(' / ')} · ${Q.solo?'SOLO':Q.broken?'Broken guitar':Q.ph===2?'Phase 2':'Phase 1'}`;return}
   if(dancer){const D=dancer;R.textContent=D.dying?"Show's over!":`Health ${Math.max(0,D.hp)}/${D.max} · ${D.off?'Dance off: '+(D.off.turn?'your turn ('+D.off.got+'/4)':'watch'):(D.ph===2?'Phase 2 · ':'')+'Routine '+(D.routine+1)+': '+DN_ROUTINES[D.routine].join(', ')}`;return}
@@ -1088,8 +1085,6 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
     dancer:()=>dancer&&!dancer.dying&&[...['point','spin','slide','splits','moonwalk','shuffle'].map(m=>[m[0].toUpperCase()+m.slice(1),()=>{const D=dancer;D.taunt=null;D.off=null;D.fm={m,b:nb()}}]),
       ['Laugh at you',()=>dnTaunt('laugh')],['Blow a kiss',()=>dnTaunt('kiss')],['Dance off',()=>dnStartOff(nb())],['Kill it','act:kill']],
     guitarist:()=>guitarist&&!guitarist.dying&&[['Downstroke',()=>gtDo('down')],['Upstroke',()=>gtDo('up')],['Power chord',()=>gtDo('power')],['Bend',()=>gtDo('bend')],['Guitar solo',()=>{if(!guitarist.solo){guitarist.ph=2;gtSoloStart(nb())}}],['Kill it','act:kill']],
-    mood:()=>mood&&!mood.dying&&[...['happy','angry','sad','shocked','smug','sleepy'].map(k=>[k[0].toUpperCase()+k.slice(1),()=>{const M=mood;M.cur=null;M.beam=null;mdStart([k,k],nb())}]),
-      ['Split face',()=>{const M=mood,pool=['happy','angry','sad','shocked'],a=pool[Math.floor(Math.random()*4)];let c;do{c=pool[Math.floor(Math.random()*4)]}while(c===a);M.cur=null;M.beam=null;mdStart([a,c],nb())}],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
     svirus:()=>virus&&virus.sv&&!virus.dying&&[['Beat thief',()=>{virus.steal=null;svDo('thief',nb())}],['Mimic',()=>svDo('mimic',nb())],['Hacker',()=>svDo('hacker',nb())],['Fire packets',()=>vrFire(virus.x,virus.y+16,5,.32,80)],['Skip to phase 2','act:p2'],['Kill it','act:kill']],
     virus:()=>virus&&!virus.dying&&[['Spread infection',()=>{const V=virus;V.level=Math.min(3,V.level+1);pop('INFECTION SPREADING',120,180,'#ff3a4a')}],
       ['System crash',()=>{const V=virus,b=nb();V.crash={b0:b+1,clean:b+1+Math.floor(Math.random()*4)};for(let n=b+1;n<b+5;n++)if(n<=V.decided)V.marks[n]=vPattern(n);pop('SYSTEM CRASH!',120,180,'#ff3a4a')}],
@@ -1099,7 +1094,7 @@ function bossActs(){const k=labBoss,nb=()=>Math.ceil(beat),aim=(x,y,n,spr,sp,fla
 let bossActsKey='';
 function renderBossActs(){const W=document.getElementById('bl-acts');if(!W)return;const A=bossActs(),key=labBoss+'|'+A.map(a=>a[0]).join(',');if(key===bossActsKey)return;bossActsKey=key;
   W.innerHTML=A.length?A.map((a,i)=>typeof a[1]==='string'?`<button class="act" data-act="${a[1].slice(4)}">${a[0]}</button>`:`<button class="act" data-bact="${i}">${a[0]}</button>`).join(''):`<p class="note" style="margin:0">${labBoss==='none'?'Pick a boss to see its moves.':'Start a run to use its moves.'}</p>`}
-function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='mood'){spawnMood(b);if(teCalm)mood.calm=true}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
+function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
 function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
@@ -2521,7 +2516,6 @@ function bossList(){return _BL||(_BL=[
   {get:()=>sg,set:o=>sg=o,name:'THE LEVIATHAN',beat:surgeBeat,upd:updSurge,draw:drawSurge,laser:surgeLaser},
   {get:()=>dancer,set:o=>dancer=o,name:'THE DANCER',beat:dancerBeat,upd:updDancer,draw:drawDancer,laser:dancerLaser},
   {get:()=>guitarist,set:o=>guitarist=o,name:'THE GUITARIST',beat:guitaristBeat,upd:updGuitarist,draw:drawGuitarist,laser:guitaristLaser},
-  {get:()=>mood,set:o=>mood=o,name:'THE MOOD',beat:moodBeat,upd:updMood,draw:drawMood,laser:moodLaser},
   {get:()=>virus,set:o=>virus=o,name:o=>o.sv?'SUPER VIRUS':'THE VIRUS',beat:virusBeat,upd:updVirus,draw:drawVirus,laser:virusLaser}])}
 function bossesUp(){for(const B of bossList())if(B.get())return true;return false}
 function bossesAlive(){for(const B of bossList()){const o=B.get();if(o&&!o.dying)return true}return false}
@@ -2625,131 +2619,6 @@ function drawVirus(){const V=virus;V.packets=V.packets||[];const now=performance
     // hacker: warning, then green scanlines while swapped
     if(V.hack){if(beat<V.hack.b0){if(Math.floor(now/180)%2)txt('<  SWAP  >',120,290,6,'#4dff6a')}else{cx.save();cx.globalAlpha=.07;cx.fillStyle='#4dff6a';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1);cx.globalAlpha=1;cx.restore();txt('> SWAPPED <',120,290,5,'#4dff6a')}}}
   if(V.cleanT&&now-V.cleanT<400){cx.save();cx.globalAlpha=1-(now-V.cleanT)/400;cx.fillStyle='#4dff6a';cx.fillRect(52,311,136,5);cx.restore()}}
-
-/* ---------- THE MOOD ----------
-   A big floating face. Its gimmick: the face tells you what's coming. It pulls a face for a bar first, then acts on it.
-   HAPPY: slow fans of hearts.  ANGRY: fast shots straight at you.  SAD: tears rain down from both eyes, and it drifts after you.
-   SHOCKED: rings of shots with one gap.  SMUG: winks, then fires a beam down the lane it was eyeing.  SLEEPY: yawns and does nothing,
-   and the open mouth takes double damage. At half health it starts MOOD SWINGS: shorter warnings, and split faces where each half
-   shows a different mood and both attacks happen. */
-let mood=null,mdCv=null,mdC=null;
-const MD_W=56,MD_H=50;
-const MD_SKIN={happy:'#ffd23f',angry:'#ff5a4e',sad:'#5aa8ff',shocked:'#f4f1ff',smug:'#b07aff',sleepy:'#9a9ab8',neutral:'#ffb070'};
-const MD_COL={happy:'#ff7ad0',angry:'#ff3a2a',sad:'#5ac8ff',shocked:'#ffffff',smug:'#c09aff',sleepy:'#c8c8e0'};
-const MD_NAME={happy:'HAPPY',angry:'ANGRY',sad:'SAD',shocked:'SHOCKED',smug:'SMUG',sleepy:'SLEEPY'};
-// face targets: per side brow tilt (+ = inner end up, sad; - = inner end down, angry), brow lift, eye open, mouth curve (+ smile), mouth open
-const MD_FACE={neutral:{tilt:0,lift:0,eye:1,curve:.1,open:0},happy:{tilt:.2,lift:2,eye:.75,curve:1,open:.35},angry:{tilt:-1.1,lift:-1,eye:.8,curve:-.6,open:.3},
-  sad:{tilt:1.1,lift:1,eye:.85,curve:-1,open:0},shocked:{tilt:.3,lift:4,eye:1.35,curve:0,open:1},smug:{tilt:-.3,lift:0,eye:.55,curve:.7,open:0},sleepy:{tilt:.1,lift:-1,eye:.18,curve:0,open:.15}};
-function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
-function spawnMood(b){const f=()=>Object.assign({},MD_FACE.neutral);mood={x:120,y:-60,tx:120,hp:50,max:50,b0:b,ph:1,hitT:0,dying:0,calm:false,L:f(),R:f(),skin:hexRGB(MD_SKIN.neutral),
-  cur:null,next:null,blockB:b+4,hist:[],beam:null,tears:[],lastM:'',splitP:0};eb=[];
-  pop('THE MOOD',120,150,'#ffd23f');pop('READ THE FACE',120,164,'#f4f1ff');sfx(x=>{[60,64,67,72].forEach((n,i)=>tone(x+i*.07,n,'triangle',.06,.15,4000));tone(x+.35,55,'sawtooth',.05,.3,900)});rumble(.4,.3,300)}
-function mdPick(){const M=mood,pool=['happy','angry','sad','shocked','smug'];M.hist.push(1);if(M.hist.length%4===0)return['sleepy','sleepy'];
-  let a;do{a=pool[Math.floor(Math.random()*pool.length)]}while(a===M.lastM);M.lastM=a;
-  if(M.ph===2&&Math.random()<.5){const p2=pool.filter(x=>x!==a&&x!=='smug'&&a!=='smug');if(p2.length){const c=p2[Math.floor(Math.random()*p2.length)];return Math.random()<.5?[a,c]:[c,a]}}
-  return[a,a]}
-// start a mood: warn for `warn` beats, then act for 4
-function mdStart(pair,b){const M=mood,warn=M.ph===2?2:4;M.cur={L:pair[0],R:pair[1],b0:b,act:b+warn,end:b+warn+4};M.blockB=b+warn+4;
-  const nm=pair[0]===pair[1]?MD_NAME[pair[0]]:MD_NAME[pair[0]]+' / '+MD_NAME[pair[1]];pop(nm,120,140,MD_COL[pair[0]]);
-  if(pair.includes('smug'))M.beam={x:Math.max(20,Math.min(220,px)),warn:b,from:b+warn,to:b+warn+3};
-  if(pair.includes('sleepy'))sfx(t=>{tone(t,48,'sine',.08,.6,800);tone(t+.3,43,'sine',.07,.7,700)});
-  else sfx(t=>{tone(t,pair[0]==='angry'?40:pair[0]==='sad'?52:64,'triangle',.06,.18,3000)})}
-function mdEye(s){return[mood.x+(s?11:-11)*2,mood.y-6]}
-function mdShot(x,y,a,sp,k){eb.push({boss:1,md:k,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
-function mdAttack(k,side,b,r){const M=mood,sp=(M.ph===2?84:72)+dlv()*3,[ex,ey]=mdEye(side==='R'?1:0),mx=M.x,my=M.y+24,both=side==='both';
-  if(k==='happy'){const a0=Math.PI/2+(side==='L'?.35:side==='R'?-.35:0);const n=both?7:4;for(let i=0;i<n;i++)mdShot(mx,my,a0+(i-(n-1)/2)*.26,sp*.75,'heart');sfx(t=>tone(t,79,'triangle',.04,.08,6000))}
-  if(k==='angry'){const a0=Math.atan2(py-my,px-ex);for(let i=-1;i<=1;i++)mdShot(both?mx:ex,both?my:ey,a0+i*.11,sp*1.4,'rage');rumble(.2,.1,60);sfx(t=>{tone(t,38,'square',.06,.06,1500);noise(t,2000,.04,.06)})}
-  if(k==='sad'){for(const s of both?[0,1]:[side==='R'?1:0]){const[x,y]=mdEye(s);for(let i=0;i<2;i++)M.tears.push({x:x+(i?3:-3),y:y+6,vx:(Math.random()-.5)*8,vy:30,t:i*.12})}sfx(t=>tone(t,67-(b%3)*3,'sine',.05,.2,2500))}
-  if(k==='shocked'&&r%2===0){const n=both?16:9,gap=Math.atan2(py-my,px-mx)+(Math.random()-.5)*.6,lo=side==='R'?-Math.PI/2:side==='L'?Math.PI/2:-Math.PI,span=both?Math.PI*2:Math.PI;
-    for(let i=0;i<n;i++){const a=both?i/n*Math.PI*2:lo+i/(n-1)*span;let d=Math.abs(((a-gap)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<.38)continue;mdShot(mx,M.y,a,sp*.8,'shock')}rumble(.35,.2,120);sfx(t=>{noise(t,3000,.1,.2);tone(t,84,'square',.04,.1,6000)})}}
-function moodBeat(b){const M=mood;if(!M||M.dying||b<M.b0+4)return;
-  if(!M.cur||b>=M.cur.end){M.cur=null;if(b>=M.blockB){mdStart(M.next||mdPick(),b);M.next=null}}
-  const C=M.cur;if(!C)return;
-  if(C.L==='sad'||C.R==='sad')M.tx=Math.max(50,Math.min(190,px));else if(b%4===0)M.tx=50+Math.random()*140;
-  if(M.calm||b<C.act)return;const r=b-C.act;
-  if(C.L===C.R)mdAttack(C.L,'both',b,r);else{mdAttack(C.L,'L',b,r);mdAttack(C.R,'R',b,r)}}
-function mdHit(dmg,x,y,perfect){const M=mood;if(!M||M.dying)return;M.hp-=dmg;M.hitT=performance.now();burst(x,y,'#ffd23f',6);burst(x,y,'#ffffff',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0c0');
-  sfx(t=>{tone(t,55,'square',.07,.05,2000);noise(t,5000,.05,.06)});rumble(.25,.15,60);
-  if(M.ph===1&&M.hp<=M.max/2){M.ph=2;pop('MOOD SWINGS!',120,150,'#ff7ad0');sfx(t=>{[72,67,76,62].forEach((n,i)=>tone(t+i*.06,n,'square',.05,.06,3000))})}
-  if(M.hp<=0)killMood()}
-function killMood(){const M=mood;if(M.dying)return;M.dying=.01;eb=[];M.beam=null;M.tears=[];const pts=award(7000*mult());pop('MOOD KILLED',120,150,'#ffd23f');pop('+'+pts,120,164,'#ffd23f');
-  sfx(x=>{for(let i=0;i<8;i++)tone(x+i*.06,64-i*3,'triangle',.05,.06,3000);[72,76,79,84].forEach((n,i)=>tone(x+.6+i*.08,n,'triangle',.05,.2,5000))})}
-function mdMouthOpen(){const M=mood;return M&&!M.dying&&M.cur&&(M.cur.L==='sleepy')&&beat>=M.cur.act}
-function updMood(dt){const M=mood;
-  if(M.dying){M.dying+=dt;if(Math.random()<dt*16)burst(M.x+(Math.random()-.5)*50,M.y+(Math.random()-.5)*44,['#ffd23f','#ff7ad0','#5aa8ff','#ff5a4e'][Math.floor(Math.random()*4)],8);
-    if(M.dying>1.8){for(let i=0;i<8;i++)burst(M.x+(Math.random()-.5)*56,M.y+(Math.random()-.5)*50,['#ffd23f','#ff7ad0','#5aa8ff','#f4f1ff'][i%4],20);rumble(1,1,500);mood=null}return}
-  const k=Math.min(1,Math.max(0,(beat-M.b0)/4));
-  M.x+=(M.tx-M.x)*Math.min(1,dt*(M.cur&&(M.cur.L==='sad'||M.cur.R==='sad')?1.2:2));M.y=78-(1-k)*(1-k)*140+Math.sin(beat*Math.PI/2)*3;
-  // ease the face toward its targets (the warning shows the face a bar early)
-  const C=M.cur,now=performance.now(),flinch=now-M.hitT<160;
-  for(const s of['L','R']){const want=M.dying?MD_FACE.shocked:C?MD_FACE[C[s]]:MD_FACE.neutral,F=M[s],e=Math.min(1,dt*9);for(const key in want)F[key]+=(want[key]-F[key])*e;
-    if(C&&C[s]==='smug'&&s==='L')F.eye+=(0.05-F.eye)*e}
-  const sk=hexRGB(C?(C.L===C.R?MD_SKIN[C.L]:MD_SKIN.neutral):MD_SKIN.neutral);for(let i=0;i<3;i++)M.skin[i]+=(sk[i]-M.skin[i])*Math.min(1,dt*5);
-  M.flinch=flinch;
-  // tears fall and are dangerous
-  for(const t of M.tears){t.t-=dt;if(t.t>0)continue;t.vy+=140*dt;t.x+=t.vx*dt;t.y+=t.vy*dt}
-  M.tears=M.tears.filter(t=>t.y<330);
-  if(dead<=0&&!shield()&&!cap&&!M.calm){for(const t of M.tears){if(t.t>0)continue;const hi=shipXs().findIndex(x=>Math.abs(x-t.x)<4&&Math.abs(py-t.y)<5);if(hi>=0){burst(t.x,t.y,'#5ac8ff',10);t.y=999;die(hi,'boss');return}}
-    const B=M.beam;if(B&&beat>=B.from&&beat<B.to){const hi=shipXs().findIndex(x=>Math.abs(x-B.x)<7);if(hi>=0){burst(px,py,'#c09aff',14);die(hi,'boss');return}}}
-  if(M.beam&&beat>=M.beam.to)M.beam=null;
-  if(k<1)return;
-  for(const s of shots){if(s.dead)continue;const dx=s.x-M.x,dy=s.y-M.y;if((dx*dx)/(27*27)+(dy*dy)/(25*25)<1){s.dead=1;let d=s.p?2:1;
-    if(mdMouthOpen()&&Math.abs(dx)<12&&dy>8){d*=2;pop('x2',s.x+8,s.y-4,'#ffd23f')}mdHit(d,s.x,s.y,!!s.p);if(!mood||mood.dying)return}}}
-function moodLaser(x){const M=mood;if(!M||M.dying||beat<M.b0+4||performance.now()-M.hitT<180)return;if(Math.abs(x-M.x)<24)mdHit(mdMouthOpen()&&Math.abs(x-M.x)<12?2:1,x,M.y,false)}
-// the face, drawn fresh each frame at half size then doubled so it stays chunky
-function mdDraw(){const M=mood,now=performance.now(),bp=((beat%1)+1)%1;
-  if(!mdCv){mdCv=document.createElement('canvas');mdCv.width=MD_W;mdCv.height=MD_H;mdC=mdCv.getContext('2d')}
-  const g=mdC,P=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w||1,h||1)};g.clearRect(0,0,MD_W,MD_H);
-  const C=M.cur,dying=M.dying>0,sk=M.skin.map(v=>Math.round(v)),skin=`rgb(${sk})`,dark=`rgb(${sk.map(v=>Math.round(v*.55))})`,shade=`rgb(${sk.map(v=>Math.round(v*.8))})`,lite=`rgb(${sk.map(v=>Math.min(255,Math.round(v*1.15+30)))})`;
-  const squash=1+Math.max(0,.06-bp*.2),cxm=MD_W/2,cym=MD_H/2;
-  // head: a soft blob with outline, shading and a shine
-  for(let y=0;y<MD_H;y++){const v=(y-cym)/(cym-1)/squash;if(Math.abs(v)>1)continue;const hw=Math.round((cxm-1)*Math.sqrt(1-v*v)*(1+(1-squash)*-1));
-    P('#0a0612',cxm-hw,y,hw*2,1);if(hw>1){P(skin,cxm-hw+1,y,hw*2-2,1);if(v>.45)P(shade,cxm-hw+1,y,hw*2-2,1)}}
-  P(lite,12,7,6,2);P(lite,10,9,3,3);
-  // brows, eyes and lids, per side
-  const ax=Math.max(-1,Math.min(1,(px-M.x)/90)),ay=Math.max(-1,Math.min(1,(py-M.y)/180));
-  for(const s of[0,1]){const F=s?M.R:M.L,sg=s?1:-1,ex=cxm+sg*11,ey=21;
-    // eye white
-    let open=M.flinch?.12:F.eye;const rx=5,ry=Math.max(.3,4.6*open);
-    if(dying){P('#0a0612',ex-3,ey-3,2,2);P('#0a0612',ex+1,ey-3,2,2);P('#0a0612',ex-1,ey-1,2,2);P('#0a0612',ex-3,ey+1,2,2);P('#0a0612',ex+1,ey+1,2,2)}
-    else if(ry<1.2){for(let x=-rx;x<=rx;x++){const y=ey+Math.round(Math.abs(x)*.25*(F.curve>.5?-1:1)*0+((x*x)/(rx*rx))*-1.2*(C&&C[s?'R':'L']==='happy'?1:0));P('#0a0612',ex+x,y,1,1)}}
-    else{const R1=ry+1;for(let y=-Math.ceil(R1);y<=Math.ceil(R1);y++){const w=Math.round((rx+1)*Math.sqrt(Math.max(0,1-(y*y)/(R1*R1))));if(w>0)P('#0a0612',ex-w,ey+y,w*2,1)}
-      for(let y=-Math.ceil(ry);y<=Math.ceil(ry);y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));if(w>0)P('#ffffff',ex-w,ey+y,w*2,1)}
-      const pr=open>1.2?1:2,pxo=Math.round(ax*2.4),pyo=Math.round(ay*Math.min(2,ry-1.5));P('#0a0612',ex+pxo-pr,ey+pyo-pr,pr*2,pr*2);P('#ffffff',ex+pxo-pr,ey+pyo-pr,1,1)}
-    // brow: a thick bar tilted by mood, inner end at the middle of the face
-    const by=ey-7-F.lift,tl=F.tilt;for(let i=0;i<=7;i++){const t=i/7,x=ex-sg*4+sg*i,y=by-tl*(1-t)*3+tl*t*0.5;P('#0a0612',x,Math.round(y),1,2)}
-    // happy cheeks
-    if(C&&C[s?'R':'L']==='happy'&&!dying){g.globalAlpha=.55;P('#ff7ad0',ex-3+sg*2,ey+6,5,2);g.globalAlpha=1}}
-  // mouth: curve and opening blend across the two halves, so a split face gets a crooked mouth
-  const my=36,mw=10;let top=[],bot=[];
-  for(let x=-mw;x<=mw;x++){const t=(x+mw)/(2*mw),cv=M.L.curve*(1-t)+M.R.curve*t,op=dying?.8:M.L.open*(1-t)+M.R.open*t,q=1-(x/mw)*(x/mw);
-    const yt=my+cv*q*3.5-cv*1.5,yb=yt+op*q*8+(op>.05?1:0);top.push(yt);bot.push(yb)}
-  for(let i=0;i<top.length;i++){const x=cxm-mw+i,yt=Math.round(top[i]),yb=Math.round(bot[i]);
-    if(yb>yt+1){P('#2a0612',x,yt,1,yb-yt+1);if(yb-yt>4&&Math.abs(i-mw)<5)P('#ff6a8a',x,yb-2,1,2)}
-    P('#0a0612',x,yt,1,1);if(yb>yt)P('#0a0612',x,yb,1,1)}
-  // gritted teeth when angry
-  if(C&&(C.L==='angry'||C.R==='angry')&&!dying)for(let i=2;i<top.length-2;i++){const yt=Math.round(top[i]),yb=Math.round(bot[i]);if(yb-yt>=2){P('#ffffff',cxm-mw+i,yt+1,1,Math.min(2,yb-yt-1));if(i%3===0)P('#0a0612',cxm-mw+i,yt+1,1,2)}}
-  // blit doubled, shaking when hit or angry
-  const shake=M.flinch||(C&&(C.L==='angry'||C.R==='angry')&&beat>=C.act)?(Math.floor(now/30)%2?1:-1):0;
-  cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(mdCv,Math.round(M.x)-MD_W+shake,Math.round(M.y)-MD_H,MD_W*2,MD_H*2);cx.restore()}
-function drawMood(){const M=mood,now=performance.now(),C=M.cur;
-  // smug wink beam: dashed warning, then the beam
-  const B=M.beam;if(B&&!M.dying){if(beat<B.from){if(Math.floor(beat*4)%2===0){cx.fillStyle='rgba(192,154,255,.55)';for(let y=M.y+10;y<320;y+=6)cx.fillRect(B.x-1,y,2,3)}}
-    else{const w=5+Math.sin(now/40)*1.5;cx.fillStyle='rgba(192,154,255,.35)';cx.fillRect(B.x-w-3,M.y,w*2+6,330-M.y);cx.fillStyle='#e8d8ff';cx.fillRect(B.x-w/2,M.y,w,330-M.y)}}
-  mdDraw();
-  if(M.dying)return;const[ex0,ey0]=mdEye(0),[ex1]=mdEye(1);
-  // overlays: steam, tears, sweat, Zzz, a "!" when shocked
-  if(C){const any=k=>C.L===k||C.R===k;
-    if(any('angry')){for(let i=0;i<2;i++){const t=(now/600+i*.5)%1,sx=M.x+(i?30:-30)+Math.sin(t*9)*2;cx.globalAlpha=1-t;cx.fillStyle='#f4f1ff';cx.fillRect(Math.round(sx)-2,Math.round(M.y-40-t*16),4,3);cx.globalAlpha=1}}
-    if(any('sad')&&beat<C.act){for(const s of[0,1]){if((s?C.R:C.L)!=='sad')continue;const[x,y]=mdEye(s),t=(now/500)%1;cx.fillStyle='#5ac8ff';cx.fillRect(Math.round(x)-1,Math.round(y+8+t*10),2,3)}}
-    if(any('sleepy')){for(let i=0;i<3;i++){const t=(now/1400+i/3)%1;cx.globalAlpha=1-t;txt('Z',M.x+34+t*16+i*2,M.y-30-t*26,5+i,'#c8c8e0');cx.globalAlpha=1}}
-    if(any('shocked')&&beat<C.act&&Math.floor(now/150)%2)txt('!',M.x+40,M.y-36,12,'#ffd23f');
-    if(any('smug')&&beat<C.act)txt('*',ex0-2,ey0-16,8,'#c09aff')}
-  if(M.hp<M.max*.3){const t=(now/700)%1;cx.globalAlpha=1-t;cx.fillStyle='#bfe8ff';cx.fillRect(Math.round(M.x+44),Math.round(M.y-24+t*14),3,4);cx.globalAlpha=1}
-  // tears
-  for(const t of M.tears){if(t.t>0)continue;cx.fillStyle='#0a1a3a';cx.fillRect(Math.round(t.x)-2,Math.round(t.y)-2,4,5);cx.fillStyle='#5ac8ff';cx.fillRect(Math.round(t.x)-1,Math.round(t.y)-1,2,3);cx.fillStyle='#e0f4ff';cx.fillRect(Math.round(t.x)-1,Math.round(t.y)-1,1,1)}
-  // what it's feeling, under the face during the warning
-  if(C&&beat<C.act){const nm=C.L===C.R?MD_NAME[C.L]:MD_NAME[C.L]+' / '+MD_NAME[C.R];if(Math.floor(now/200)%3)txt(nm,M.x,M.y+58,5,MD_COL[C.L])}}
 
 let queen=null;
 function spawnQueen(b,t){const hp=26+8*t;queen={x:120,y:-50,hp,max:hp,b0:b,t,eggs:[],flash:0,hitT:0,ting:0,dying:0,ph:1,tx:120};
@@ -3697,8 +3566,6 @@ function draw(){
     if(b.spark){const c=Math.floor(performance.now()/90+b.x)%2?'#ff7ad0':'#ffd23f';cx.fillStyle='#0b0614';cx.fillRect(X-1,Y-4,3,9);cx.fillRect(X-4,Y-1,9,3);cx.fillStyle=c;cx.fillRect(X,Y-3,1,7);cx.fillRect(X-3,Y,7,1);cx.fillStyle='#ffffff';cx.fillRect(X,Y,1,1);continue}
     if(b.drip){cx.fillStyle='#030b1e';cx.fillRect(X-3,Y-3,7,7);cx.fillRect(X-2,Y-5,5,2);cx.fillRect(X-1,Y-7,3,2);cx.fillStyle='#2b8cf0';cx.fillRect(X-2,Y-2,5,5);cx.fillRect(X-1,Y-4,3,2);cx.fillRect(X,Y-6,1,2);cx.fillStyle='#e8fbff';cx.fillRect(X-1,Y-1,1,2);continue}
     if(b.fire8){const sp=Math.floor(performance.now()/70+b.x*.3)%4,hw=[3,2,1,2][sp];cx.fillStyle='#7a4a00';cx.fillRect(X-hw-1,Y-3,hw*2+3,7);cx.fillRect(X-hw,Y-4,hw*2+1,9);cx.fillStyle='#ffc21a';cx.fillRect(X-hw,Y-3,hw*2+1,7);if(hw>1){cx.fillStyle='#fff3a0';cx.fillRect(X-hw,Y-3,1,3);cx.fillStyle='#c98a00';cx.fillRect(X,Y-1,1,3)}else{cx.fillStyle='#fff3a0';cx.fillRect(X,Y-3,1,2)}continue}
-    if(b.md){const X2=X,Y2=Y;if(b.md==='heart'){cx.fillStyle='#3a0420';cx.fillRect(X2-3,Y2-2,7,5);cx.fillRect(X2-2,Y2+3,5,1);cx.fillStyle='#ff7ad0';cx.fillRect(X2-2,Y2-1,2,2);cx.fillRect(X2+1,Y2-1,2,2);cx.fillRect(X2-2,Y2+1,5,1);cx.fillRect(X2-1,Y2+2,3,1);cx.fillStyle='#ffd0ec';cx.fillRect(X2-2,Y2-1,1,1)}
-      else{const c=b.md==='rage'?['#3a0404','#ff3a2a','#ffd23f']:['#0a0a1a','#f4f1ff','#ffd23f'];cx.fillStyle=c[0];cx.fillRect(X2-3,Y2-3,6,6);cx.fillStyle=Math.floor(performance.now()/60+b.x)%2?c[1]:c[2];cx.fillRect(X2-2,Y2-2,4,4)}continue}
     if(b.pk){cx.fillStyle='#0a0208';cx.fillRect(X-3,Y-3,6,6);cx.fillStyle=Math.floor(performance.now()/70+b.x)%3?(b.sv?'#4dff6a':'#ff3a4a'):(b.sv?'#c0ffb0':'#ffb0c0');cx.fillRect(X-2,Y-2,4,4);continue}
     if(b.gem!=null){const c=GT_LCOL[b.gem];cx.fillStyle='#08060e';cx.fillRect(X-7,Y-3,15,7);cx.fillStyle=c;cx.fillRect(X-6,Y-2,13,5);cx.fillStyle='#ffffff';cx.fillRect(X-5,Y-2,6,1);continue}
     if(b.note){cx.fillStyle='#ffd23f';cx.fillRect(X-2,Y,3,3);cx.fillRect(X,Y-5,1,5);cx.fillRect(X+1,Y-5,2,1);continue}
