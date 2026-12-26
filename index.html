@@ -2658,31 +2658,38 @@ function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
     if(S.mode==='launch'&&!o.dash&&r<blk-2){o.dash={b0:b,lx:Math.max(14,Math.min(226,px)),ly:py,fx:o.x,fy:o.y};panSfx(o.s?.85:-.85,t=>{tone(t,50,'sawtooth',.06,.25,1200);tone(t+.1,55,'sawtooth',.05,.2,1200)})}}
   if(S.mode==='merge'){if(r>=0&&r<6&&!S.fusedAt)panSfx(r%2?.7:-.7,t=>tone(t,55+r*3,'sawtooth',.04,.25,900+r*300));
     if(S.merged>.9&&b%2===0&&!S.calm){const M={x:S.orbs[0].x,y:S.orbs[0].y,s:0},a0=Math.atan2(py-M.y,px-M.x);for(let i=-2;i<=2;i++)eb.push({boss:1,st:3,big:1,x:M.x,y:M.y+24,vx:Math.cos(a0+i*.3)*sp*.6,vy:Math.sin(a0+i*.3)*sp*.6});sfx(t=>{kick(t,.5);tone(t,43,'square',.06,.15,1200)})}}}
-/* THROW: one orb swings its partner round for a beat and hurls it. The ball then hits a wall exactly on every beat
-   (left, right, top, and sometimes the floor where your ship is, which is marked a beat ahead), 7 times, then floats home.
+/* THROW: one orb swings its partner round for a beat and hurls it, and the ball then bounces around under gravity.
+   Every hop lands on the floor (your ship's row) exactly on a beat, aimed near where you are, sometimes off a side wall
+   first. A marker on the floor shows where it'll land next. Short hops take 1 beat, tall ones 2. After 6 hops it floats home.
    The thrower is left alone and wide open. In overdrive the survivor throws itself. */
-const ST_BOUNCES=7;
+const ST_HOPS=6,ST_G=500; // gravity in pixels per beat squared: a 2-beat hop rises about 250px, a 1-beat hop about 60px
 function stThrowStart(b){const S=stereo,L=stLive();if(!L.length)return;const solo=L.length===1,thr=solo?null:L[Math.random()<.5?0:1],ball=solo?L[0]:L.find(o=>o!==thr);
-  S.th={thr:thr?thr.s:null,ball:ball.s,hx:70+Math.random()*100,hy:54,pts:null,last:-1};S.mb=b+1+ST_BOUNCES+2;
+  S.th={thr:thr?thr.s:null,ball:ball.s,hx:70+Math.random()*100,hy:54,seg:null,hops:0};S.mb=b+40;
   panSfx(ball.s?.7:-.7,t=>{tone(t,50,'sawtooth',.06,.3,1000);tone(t+.15,57,'sawtooth',.06,.3,1200)})}
-function stThrowPath(x0,y0){const fy=Math.round(py),pts=[{x:x0,y:y0,w:'S'}];let prev='S',lastF=-9;
-  for(let i=1;i<=ST_BOUNCES;i++){let opts=['L','R','T','F'].filter(w=>w!==prev);if(i===1)opts=['L','R'];if(i-lastF<3||i===ST_BOUNCES)opts=opts.filter(w=>w!=='F');if(i===4&&lastF<0&&prev!=='F')opts=['F'];
-    const p=pts[i-1];let best=null;for(let tries=0;tries<12;tries++){const w=opts[Math.floor(Math.random()*opts.length)];
-      const q=w==='L'?{x:14,y:40+Math.random()*(fy-80)}:w==='R'?{x:226,y:40+Math.random()*(fy-80)}:w==='T'?{x:30+Math.random()*180,y:16}:{x:24+Math.random()*192,y:fy};q.w=w;
-      const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>60&&d<250){best=q;break}if(!best||Math.abs(d-150)<Math.abs(Math.hypot(best.x-p.x,best.y-p.y)-150))best=q}
-    pts.push(best);prev=best.w;if(best.w==='F')lastF=i}return pts}
+const ST_X0=14,ST_X1=226;
+function stFold(x){const w=ST_X1-ST_X0;let u=(x-ST_X0)%(2*w);if(u<0)u+=2*w;return u<=w?ST_X0+u:ST_X1-(u-w)}
+function stFolds(x){return Math.floor((x-ST_X0)/(ST_X1-ST_X0))}
+// a hop from (x0,y0) that lands on the floor after tb beats, near the player (sometimes by way of a side wall)
+function stHop(x0,y0,b0,tb){const fy=Math.round(py),tgt=Math.max(20,Math.min(220,px+(Math.random()-.5)*50));let ux=tgt;
+  if(Math.random()<.35){const viaL=2*ST_X0-tgt,viaR=2*ST_X1-tgt;ux=Math.abs(viaL-x0)<Math.abs(viaR-x0)?viaL:viaR}
+  let vx=(ux-x0)/tb;if(Math.abs(vx)>210){vx=Math.sign(vx)*210;ux=x0+vx*tb}
+  const vy=(fy-y0-ST_G*tb*tb/2)/tb;return{x0,y0,b0,tb,vx,vy,land:stFold(ux),walls:stFolds(x0)}}
+function stHopPos(H,t){return{ux:H.x0+H.vx*t,y:H.y0+H.vy*t+ST_G*t*t/2}}
 function stThrowUpd(dt){const S=stereo,T=S.th,O=S.orbs,ball=O[T.ball],thr=T.thr!=null?O[T.thr]:null,r=beat-S.m0,now=performance.now();
   if(ball.dead){S.th=null;return}
   if(thr&&!thr.dead){thr.x+=(T.hx-thr.x)*Math.min(1,dt*5);thr.y+=(T.hy-thr.y)*Math.min(1,dt*5)}
   if(r<1){// wind-up: swing the partner round (or shake, when alone)
     if(thr&&!thr.dead){const a=r*Math.PI*4+(T.ball?Math.PI:0);ball.x+=(thr.x+Math.cos(a)*18-ball.x)*Math.min(1,dt*16);ball.y+=(thr.y+Math.sin(a)*14-ball.y)*Math.min(1,dt*16);ball.trail.push({x:ball.x,y:ball.y,t:now})}
     else{ball.x+=Math.sin(now/25)*1.5}return}
-  if(!T.pts){T.pts=stThrowPath(ball.x,ball.y);T.last=0;ball.beatT=now;rumble(.5,.4,150);sfx(t=>{noise(t,2000,.15,.2);tone(t,72,'square',.05,.08,5000)})}
-  const seg=r-1,i=Math.floor(seg);
-  if(i<T.pts.length-1){const A=T.pts[i],B=T.pts[i+1],t=seg-i;ball.x=A.x+(B.x-A.x)*t;ball.y=A.y+(B.y-A.y)*t;ball.trail.push({x:ball.x,y:ball.y,t:now});
-    if(i!==T.last){T.last=i;stBounceFx(ball,A)}}
-  else{if(T.last!==T.pts.length-1){T.last=T.pts.length-1;stBounceFx(ball,T.pts[T.pts.length-1])}
-    const hx=thr&&!thr.dead?thr.x+(T.ball?26:-26):120,hy=thr&&!thr.dead?thr.y:64;ball.x+=(hx-ball.x)*Math.min(1,dt*3);ball.y+=(hy-ball.y)*Math.min(1,dt*3);ball.tx=ball.x;ball.ty=ball.y}}
+  if(T.home){const hx=thr&&!thr.dead?thr.x+(T.ball?26:-26):120,hy=thr&&!thr.dead?thr.y:64;ball.x+=(hx-ball.x)*Math.min(1,dt*3);ball.y+=(hy-ball.y)*Math.min(1,dt*3);ball.tx=ball.x;ball.ty=ball.y;return}
+  if(!T.seg){T.seg=stHop(ball.x,ball.y,S.m0+1,1);ball.beatT=now;rumble(.5,.4,150);sfx(t=>{noise(t,2000,.15,.2);tone(t,72,'square',.05,.08,5000)})}
+  let H=T.seg,t=beat-H.b0;
+  if(t>=H.tb){// landed: bounce, then the next hop (or head home after the last)
+    const fy=Math.round(py);stBounceFx(ball,{x:H.land,y:fy,w:'F'});T.hops++;
+    if(T.hops>=ST_HOPS){T.home=1;S.mb=Math.ceil(beat)+2;return}
+    const tb=Math.random()<.35?1:2;T.seg=H=stHop(H.land,fy,H.b0+H.tb,tb);t=beat-H.b0}
+  const q=stHopPos(H,Math.max(0,t)),f=stFolds(q.ux);if(f!==H.walls){H.walls=f;const lft=stFold(q.ux)<120;stBounceFx(ball,{x:lft?ST_X0:ST_X1,y:q.y,w:lft?'L':'R'})}
+  ball.x=stFold(q.ux);ball.y=q.y;ball.trail.push({x:ball.x,y:ball.y,t:now})}
 function stBounceFx(o,p){o.beatT=performance.now();o.squashW=p.w;burst(p.x,p.y,ST_COL[o.s][0],10);burst(p.x,p.y,'#ffffff',4);rumble(.3,.2,70);
   panSfx(Math.max(-1,Math.min(1,(p.x-120)/110)),t=>{kick(t,.45);tone(t,o.s?67:60,'square',.05,.06,3000)})}
 /* IDLE: a short breather between routines, no attacks, just personality. They glide to their spots for a beat, then:
@@ -2802,10 +2809,10 @@ function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),pa
 function drawStereo(){const S=stereo,now=performance.now();
   if(!stCv){stCv=document.createElement('canvas');stCv.width=40;stCv.height=40;stC=stCv.getContext('2d')}
   if(S.dying)return;
-  // throw: dotted line along the next bounce, fainter for the one after; floor bounces get a warning on the floor a beat ahead
-  if(S.mode==='throw'&&S.th&&S.th.pts){const T=S.th,seg=beat-S.m0-1,i=Math.max(0,Math.floor(seg)),col=ST_COL[T.ball][0];
-    for(let k=0;k<2;k++){const A=T.pts[i+k],B=T.pts[i+k+1];if(!A||!B)break;cx.globalAlpha=k?.25:.55;cx.fillStyle=col;const n=Math.ceil(Math.hypot(B.x-A.x,B.y-A.y)/7);for(let j=1;j<n;j++){if((j+Math.floor(beat*8))%2)continue;const t=j/n;cx.fillRect(Math.round(A.x+(B.x-A.x)*t)-1,Math.round(A.y+(B.y-A.y)*t)-1,2,2)}}
-    cx.globalAlpha=1;for(let k=1;k<=2;k++){const B=T.pts[i+k];if(B&&B.w==='F'&&Math.floor(now/120)%2){cx.fillStyle='#ff5a4e';cx.fillRect(Math.round(B.x)-8,Math.round(B.y)+8,16,2);txt('!',B.x,B.y+2,8,'#ff5a4e')}}}
+  // throw: dotted arc of the current hop, and a flashing marker where it lands
+  if(S.mode==='throw'&&S.th&&S.th.seg&&!S.th.home){const H=S.th.seg,col=ST_COL[S.th.ball][0],t0=Math.max(0,beat-H.b0);cx.globalAlpha=.45;cx.fillStyle=col;
+    for(let i=1;i<20;i++){const t=t0+(H.tb-t0)*i/20;if((i+Math.floor(beat*8))%2)continue;const q=stHopPos(H,t);cx.fillRect(Math.round(stFold(q.ux))-1,Math.round(q.y)-1,2,2)}cx.globalAlpha=1;
+    const left=H.tb-t0,lx=Math.round(H.land),ly=Math.round(py),w=Math.round(6+10*(1-Math.min(1,left/H.tb)));cx.fillStyle=left<.5&&Math.floor(now/80)%2?'#ffffff':'#ff5a4e';cx.fillRect(lx-w,ly+9,w*2,2);if(left<1)txt('!',lx,ly-14,7,'#ff5a4e')}
   if(S.mode==='pong')stPongDraw();
   // launch wind-up: a flashing line to where it's going
   for(const o of stLive()){if(o.dash&&beat-o.dash.b0<1&&Math.floor(beat*8)%2===0){cx.fillStyle=ST_COL[o.s][0];cx.globalAlpha=.6;const n=14;for(let i=1;i<n;i++){const t=i/n;cx.fillRect(Math.round(o.x+(o.dash.lx-o.x)*t)-1,Math.round(o.y+(o.dash.ly-o.y)*t)-1,2,2)}cx.globalAlpha=1}}
