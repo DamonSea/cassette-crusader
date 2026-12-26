@@ -2638,7 +2638,7 @@ function drawVirus(){const V=virus;V.packets=V.packets||[];const now=performance
 let stereo=null,stCv=null,stC=null;
 const ST_COL=[['#3fe0d0','#0a3a40','#c8fff8'],['#ff4fa0','#4a0a2a','#ffd0e8']];
 function panSfx(p,f){sfxPan=p;try{sfx(f)}finally{sfxPan=0}}
-function spawnStereo(b){const o=(s)=>({s,x:s?150:90,y:-40,tx:s?150:90,ty:70,hp:24,max:24,hitT:0,dead:0,beatT:-9,dash:null,trail:[]});
+function spawnStereo(b){const o=(s)=>({s,x:s?150:90,y:-40,tx:s?150:90,ty:70,hp:40,max:40,hitT:0,dead:0,beatT:-9,dash:null,trail:[]});
   stereo={b0:b,orbs:[o(0),o(1)],mode:'bounce',mb:b+4,ri:0,merged:0,spinA:0,spinR:34,ph:1,dying:0,calm:false,hitT:0};eb=[];
   pop('STEREO',120,150,'#3fe0d0');pop('LEFT ON THE KICK  RIGHT ON THE SNARE',120,164,'#f4f1ff');
   panSfx(-.9,t=>{tone(t,64,'square',.05,.1,4000)});setTimeout(()=>panSfx(.9,t=>{tone(t,71,'square',.05,.1,4000)}),120);rumble(.4,.3,300)}
@@ -2649,7 +2649,7 @@ function stFire(o,n,spread,sp,big){const a0=Math.atan2(py-o.y,px-o.x);for(let i=
 function stPick(){const S=stereo,L=stLive();if(L.length<2)return S.ri++%2?'launch':'bounce';const seq=['bounce','launch','spin','merge'];return seq[S.ri++%seq.length]}
 function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
   const solo=stLive().length===1,blk=solo?6:8;
-  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mode=stPick();S.mb=b+blk;S.m0=b;
+  if(b>=S.mb){if(S.mode==='merge'&&S.merged>0)stSplit(b);S.mc=null;S.fusedAt=0;S.mode=stPick();S.mb=b+blk;S.m0=b;
     pop(S.mode.toUpperCase()+(S.mode==='merge'?'!':''),120,140,S.mode==='merge'?'#f4f1ff':'#ffd23f');if(S.mode==='spin'){S.spinA=Math.atan2(S.orbs[0].y-S.orbs[1].y,S.orbs[0].x-S.orbs[1].x);S.spinR=34}}
   const r=b-S.m0,sp=(S.ph===2?88:76)+dlv()*3;
   for(const o of stLive()){const mine=solo||(b%2===o.s);if(!mine)continue;o.beatT=performance.now();
@@ -2660,7 +2660,7 @@ function stereoBeat(b){const S=stereo;if(!S||S.dying||b<S.b0+4)return;
     rumble(.4,.3,150);sfx(t=>{noise(t,2500,.12,.25);tone(t,84,'square',.05,.12,6000)})}
   if(S.mode==='merge'){if(r===0)panSfx(0,t=>{tone(t,55,'sawtooth',.06,.4,800);tone(t,62,'sawtooth',.06,.4,800)});
     if(S.merged>.9&&b%2===0&&!S.calm){const M={x:S.orbs[0].x,y:S.orbs[0].y,s:0},a0=Math.atan2(py-M.y,px-M.x);for(let i=-2;i<=2;i++)eb.push({boss:1,st:3,big:1,x:M.x,y:M.y+24,vx:Math.cos(a0+i*.3)*sp*.6,vy:Math.sin(a0+i*.3)*sp*.6});sfx(t=>{kick(t,.5);tone(t,43,'square',.06,.15,1200)})}}}
-function stSplit(b){const S=stereo;S.merged=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
+function stSplit(b){const S=stereo;S.merged=0;S.mc=null;S.fusedAt=0;S.mode='bounce';const c=S.orbs[0];for(const o of S.orbs){o.x=c.x;o.y=c.y;o.tx=c.x+(o.s?50:-50);o.ty=c.y-10}
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;eb.push({boss:1,st:1+i%2,x:c.x,y:c.y,vx:Math.cos(a)*60,vy:Math.sin(a)*60})}burst(c.x,c.y,'#3fe0d0',14);burst(c.x,c.y,'#ff4fa0',14);rumble(.5,.4,200);
   sfx(t=>{noise(t,2000,.15,.3)})}
 function stHit(o,dmg,x,y,perfect){const S=stereo;if(!S||S.dying)return;const now=performance.now();
@@ -2668,7 +2668,7 @@ function stHit(o,dmg,x,y,perfect){const S=stereo;if(!S||S.dying)return;const now
   for(const t of targets){t.hp-=dmg/targets.length;t.hitT=now;if(t.hp<=0&&!t.dead)stOrbDie(t)}
   burst(x,y,o.s?'#ff4fa0':'#3fe0d0',6);burst(x,y,'#ffffff',3);pop('-'+dmg,x,y+8,perfect?'#ffd23f':'#ffb0c0');panSfx(o.s?.8:-.8,t=>{tone(t,o.s?60:52,'square',.07,.05,2000);noise(t,5000,.05,.06)});rumble(.25,.15,60);
   if(!stLive().length)killStereo()}
-function stOrbDie(o){const S=stereo;o.dead=1;o.hp=0;o.dash=null;if(S.merged>.5)S.merged=0;for(let i=0;i<4;i++)burst(o.x+(Math.random()-.5)*16,o.y+(Math.random()-.5)*16,ST_COL[o.s][i%2?2:0],14);rumble(.7,.6,300);
+function stOrbDie(o){const S=stereo;o.dead=1;o.hp=0;o.dash=null;if(S.merged>.5){S.merged=0;S.mc=null;S.fusedAt=0}for(let i=0;i<4;i++)burst(o.x+(Math.random()-.5)*16,o.y+(Math.random()-.5)*16,ST_COL[o.s][i%2?2:0],14);rumble(.7,.6,300);
   const L=stLive();if(L.length){S.ph=2;S.mode='launch';S.mb=Math.ceil(beat)+6;S.m0=Math.ceil(beat);pop((o.s?'RIGHT':'LEFT')+' CHANNEL DOWN',120,150,'#f4f1ff');pop('OVERDRIVE!',120,164,ST_COL[L[0].s][0])}
   panSfx(o.s?.9:-.9,t=>{for(let i=0;i<5;i++)tone(t+i*.05,70-i*5,'square',.05,.06,2500)})}
 function killStereo(){const S=stereo;if(S.dying)return;S.dying=.01;eb=[];const pts=award(7000*mult());pop('STEREO SILENCED',120,150,'#f4f1ff');pop('+'+pts,120,164,'#ffd23f');
@@ -2677,8 +2677,13 @@ function updStereo(dt){const S=stereo;
   if(S.dying){S.dying+=dt;if(S.dying>1.2)stereo=null;return}
   const k=Math.min(1,Math.max(0,(beat-S.b0)/4)),solo=stLive().length===1,O=S.orbs;
   // merging pulls them together; spinning whips them round their middle, faster as the routine goes on
-  if(S.mode==='merge'&&!solo){const r=beat-S.m0;S.merged=Math.min(1,Math.max(0,(r-1)/1.5));const mx=(O[0].x+O[1].x)/2,my=(O[0].y+O[1].y)/2,tx=120+Math.sin(beat*Math.PI/4)*50;
-    for(const o of O){o.tx=S.merged>.9?tx:mx;o.ty=S.merged>.9?72:my;if(r>=.5&&S.merged<.9){o.x+=(mx-o.x)*Math.min(1,dt*5);o.y+=(my-o.y)*Math.min(1,dt*5)}}if(S.merged>.9){O[1].x=O[0].x;O[1].y=O[0].y}}
+  if(S.mode==='merge'&&!solo){const r=beat-S.m0;S.merged=Math.min(1,Math.max(0,(r-1)/1.5));const tx=120+Math.sin(beat*Math.PI/4)*50;
+    if(r>=.5&&!S.mc){S.mc={x:(O[0].x+O[1].x)/2,y:(O[0].y+O[1].y)/2,r:Math.max(24,Math.hypot(O[0].x-O[1].x,O[0].y-O[1].y)/2)};S.mA=Math.atan2(O[0].y-O[1].y,O[0].x-O[1].x)}
+    if(S.mc&&S.merged<.9){// spiral in: tighter and faster as they close
+      S.mA+=dt*(5+S.merged*22);const rad=S.mc.r*(1-S.merged/.9);for(const o of O){const a=S.mA+o.s*Math.PI;o.x+=(S.mc.x+Math.cos(a)*rad-o.x)*Math.min(1,dt*14);o.y+=(S.mc.y+Math.sin(a)*rad*.85-o.y)*Math.min(1,dt*14);if(Math.random()<.7)o.trail.push({x:o.x,y:o.y,t:performance.now()})}}
+    if(S.merged>.9){if(!S.fusedAt){S.fusedAt=performance.now();const c=S.mc||O[0];for(const o of O){o.x=c.x;o.y=c.y}
+        burst(c.x,c.y,'#ffffff',16);burst(c.x,c.y,'#3fe0d0',12);burst(c.x,c.y,'#ff4fa0',12);rumble(.6,.5,250);sfx(t=>{kick(t,.8);noise(t,1500,.2,.35);tone(t,43,'sawtooth',.08,.5,900);tone(t+.02,50,'sawtooth',.07,.5,900)})}
+      for(const o of O){o.tx=tx;o.ty=72}O[1].x=O[0].x;O[1].y=O[0].y}}
   else if(S.mode==='spin'&&!solo){const r=beat-S.m0;S.spinA+=dt*(4+r*3.2);S.spinR=40-Math.min(10,r*2);const cxp=120+Math.sin(beat*Math.PI/3)*40,cyp=84;
     for(const o of O){const a=S.spinA+o.s*Math.PI;o.tx=cxp+Math.cos(a)*S.spinR;o.ty=cyp+Math.sin(a)*S.spinR*.85;o.x+=(o.tx-o.x)*Math.min(1,dt*18);o.y+=(o.ty-o.y)*Math.min(1,dt*18)}}
   for(const o of O){if(o.dead)continue;
@@ -2704,6 +2709,8 @@ function stOrb(o,R,cols,now){const g=stC,sz=40;g.clearRect(0,0,sz,sz);const c=sz
   const cr2=cr*.5;for(let y=-Math.ceil(cr2);y<=Math.ceil(cr2);y++){const w=Math.round(cr2*Math.sqrt(Math.max(0,1-(y*y)/(cr2*cr2))));if(w>0)P(ph>.3?cols[2]:cols[0],c-w,c+y,w*2,1)}
   P('#05030a',c-1,c-1,2,2);P(cols[2],c-Math.round(rx*.55),c-Math.round(ry*.6),2,2);
   return sz}
+function stMix(a,b,t){const A=hexRGB(a),B=hexRGB(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function drawStereo(){const S=stereo,now=performance.now();
   if(!stCv){stCv=document.createElement('canvas');stCv.width=40;stCv.height=40;stC=stCv.getContext('2d')}
   if(S.dying)return;
@@ -2712,9 +2719,14 @@ function drawStereo(){const S=stereo,now=performance.now();
   // trails
   for(const o of stLive())for(const p of o.trail){const a=1-(now-p.t)/220;cx.globalAlpha=a*.45;cx.fillStyle=ST_COL[o.s][0];const r=stR()*2*a;cx.fillRect(Math.round(p.x-r/2),Math.round(p.y-r/2),Math.round(r),Math.round(r))}cx.globalAlpha=1;
   cx.save();cx.imageSmoothingEnabled=false;
-  if(S.merged>.9&&stLive().length===2){const o=S.orbs[0],cols=Math.floor(now/90)%2?['#b07aff','#2a0a40','#ffffff']:['#9a6aff','#2a0a40','#f0e0ff'];const fake={hitT:Math.max(S.orbs[0].hitT,S.orbs[1].hitT),beatT:Math.max(S.orbs[0].beatT,S.orbs[1].beatT)};
-    stOrb(fake,15,cols,now);cx.drawImage(stCv,Math.round(o.x)-40,Math.round(o.y)-40,80,80)}
-  else for(const o of stLive()){const shake=o.dash&&beat-o.dash.b0<1?(Math.floor(now/30)%2?1:-1):0;stOrb(o,9,ST_COL[o.s],now);cx.drawImage(stCv,Math.round(o.x)-40+shake,Math.round(o.y)-40,80,80);
+  if(S.merged>.9&&stLive().length===2){const o=S.orbs[0];let cols=Math.floor(now/90)%2?['#b07aff','#2a0a40','#ffffff']:['#9a6aff','#2a0a40','#f0e0ff'];const fake={hitT:Math.max(S.orbs[0].hitT,S.orbs[1].hitT),beatT:Math.max(S.orbs[0].beatT,S.orbs[1].beatT)};
+    // the fuse: a white flash, a shockwave ring, and the big orb popping in with an overshoot and a wobble
+    const ft=(now-(S.fusedAt||0))/450,pop=ft<1?1+Math.sin(ft*Math.PI)*.45*(1-ft*.4):1,R=ft<1?Math.min(17,9+ft*14):15,wob=ft<1.6?Math.sin(ft*22)*(1.6-ft)*.08:0;
+    if(ft<.18){cols=['#ffffff','#ffffff','#ffffff']}
+    stOrb({hitT:fake.hitT,beatT:ft<1?now-60*(1-ft):fake.beatT},Math.round(R*pop>17?17:R*pop),cols,now);const sw=80*(1+wob),sh=80*(1-wob);cx.drawImage(stCv,Math.round(o.x-sw/2),Math.round(o.y-sh/2),Math.round(sw),Math.round(sh));
+    if(ft<1){cx.restore();cx.save();const rr=18+ft*60;cx.globalAlpha=(1-ft)*.8;cx.strokeStyle='#f0e0ff';cx.lineWidth=3*(1-ft)+1;cx.beginPath();cx.arc(o.x,o.y,rr,0,Math.PI*2);cx.stroke();
+      if(ft<.25){cx.globalAlpha=(.25-ft)*2.4;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(o.x,o.y,26,0,Math.PI*2);cx.fill()}cx.globalAlpha=1}}
+  else for(const o of stLive()){const shake=o.dash&&beat-o.dash.b0<1?(Math.floor(now/30)%2?1:-1):0,mt=S.mode==='merge'?Math.min(1,S.merged/.9):0,cols=mt>0?ST_COL[o.s].map((c,i)=>stMix(c,['#b07aff','#2a0a40','#f0e0ff'][i],mt*.8)):ST_COL[o.s];stOrb(o,9+Math.round(mt*2),cols,now);cx.drawImage(stCv,Math.round(o.x)-40+shake,Math.round(o.y)-40,80,80);
     // health pips and channel letter
     const f=Math.max(0,o.hp/o.max);cx.fillStyle='#05030a';cx.fillRect(Math.round(o.x)-9,Math.round(o.y)+14,18,3);cx.fillStyle=ST_COL[o.s][0];cx.fillRect(Math.round(o.x)-8,Math.round(o.y)+15,Math.round(16*f),1);txt(o.s?'R':'L',o.x,o.y-17,5,ST_COL[o.s][2])}
   cx.restore()}
