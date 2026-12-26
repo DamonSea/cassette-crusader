@@ -2757,8 +2757,8 @@ function drawStereo(){const S=stereo,now=performance.now();
     if(ft<1){cx.restore();cx.save();const rr=18+ft*60;cx.globalAlpha=(1-ft)*.8;cx.strokeStyle='#f0e0ff';cx.lineWidth=3*(1-ft)+1;cx.beginPath();cx.arc(o.x,o.y,rr,0,Math.PI*2);cx.stroke();
       if(ft<.25){cx.globalAlpha=(.25-ft)*2.4;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(o.x,o.y,26,0,Math.PI*2);cx.fill()}cx.globalAlpha=1}}
   else for(const o of stLive()){const shake=o.dash&&beat-o.dash.b0<1?(Math.floor(now/30)%2?1:-1):0,mt=S.mode==='merge'?Math.min(1,S.merged/.9):0,cols=mt>0?ST_COL[o.s].map((c,i)=>stMix(c,['#b07aff','#2a0a40','#f0e0ff'][i],mt*.8)):ST_COL[o.s];stOrb(o,9+Math.round(mt*2),cols,now);cx.drawImage(stCv,Math.round(o.x)-40+shake,Math.round(o.y)-40,80,80);
-    // health pips and channel letter
-    const f=Math.max(0,o.hp/o.max);cx.fillStyle='#05030a';cx.fillRect(Math.round(o.x)-9,Math.round(o.y)+14,18,3);cx.fillStyle=ST_COL[o.s][0];cx.fillRect(Math.round(o.x)-8,Math.round(o.y)+15,Math.round(16*f),1);txt(o.s?'R':'L',o.x,o.y-17,5,ST_COL[o.s][2])}
+    // health bar
+    const f=Math.max(0,o.hp/o.max);cx.fillStyle='#05030a';cx.fillRect(Math.round(o.x)-9,Math.round(o.y)+14,18,3);cx.fillStyle=ST_COL[o.s][0];cx.fillRect(Math.round(o.x)-8,Math.round(o.y)+15,Math.round(16*f),1)}
   cx.restore()}
 
 let queen=null;
