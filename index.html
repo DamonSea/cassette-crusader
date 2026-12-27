@@ -663,7 +663,7 @@ function discoPos(e,x,y){if(discoMix<=0){e.dz=null;return[x,y]}let best=null,bd=
   DISCO_ROWS.forEach(([lat,n],ri)=>{for(let k=0;k<n;k++){const lon=(k+.5)/n*Math.PI*2,sx=DISCO_C[0]+DISCO_R*Math.cos(lat)*Math.sin(lon),sy=DISCO_C[1]-DISCO_R*Math.sin(lat),d=(sx-x)**2+(sy-y)**2;if(d<bd){bd=d;best=[lat,lon]}}});
   const spin=beat*Math.PI/8+Math.sin(beat*Math.PI*2)*.03,[lat,lon]=best,L2=lon+spin,nx=DISCO_C[0]+DISCO_R*Math.cos(lat)*Math.sin(L2),ny=DISCO_C[1]-DISCO_R*Math.sin(lat);e.dz=Math.cos(L2);
   return[x+(nx-x)*discoMix,y+(ny-y)*discoMix]}
-function drawDisco(){if(discoMix<.5||state!=='play')return;cx.strokeStyle='#ffffff55';cx.beginPath();cx.moveTo(DISCO_C[0]+.5,0);cx.lineTo(DISCO_C[0]+.5,DISCO_C[1]-DISCO_R-4);cx.stroke();
+function drawDisco(){if(discoMix<.5||state!=='play')return;let top=1e9;for(const e of en)if(e.hp>0&&e.st==='form'&&e.dz!=null&&e.y<top)top=e.y;if(top>9e8)top=DISCO_C[1]-DISCO_R;cx.strokeStyle='#ffffff55';cx.beginPath();cx.moveTo(DISCO_C[0]+.5,0);cx.lineTo(DISCO_C[0]+.5,Math.round(top)-4);cx.stroke();
   if(pulse>.15){const n=Math.floor(beat);en.forEach((e,i)=>{if(e.dz>.3&&(i*7+n*13)%9===0){const k=pulse,x=Math.round(e.x),y=Math.round(e.y)-1;cx.fillStyle='rgba(255,255,255,'+k.toFixed(2)+')';cx.fillRect(x-4,y,9,1);cx.fillRect(x,y-4,1,9)}})}}
 function orbPos(x,y){if(orbMix<=0)return[x,y];const dx=x-ORB_C[0],dy=(y-ORB_C[1])/ORB_SQ,r=Math.hypot(dx,dy);if(r<5)return[x,y-pulse*2*orbMix];
   let ri=1;for(let i=1;i<ORB_R.length;i++)if(Math.abs(r-ORB_R[i][0])<Math.abs(r-ORB_R[ri][0]))ri=i;
@@ -860,7 +860,7 @@ function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getEl
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
 // drop morph: every 8 bars the formation snaps into a new shape on the downbeat, with a flash
-function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||boss||queen||bossesUp()||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const per=4*((fx&&fx.dropBars)||8),k=Math.floor((beat-stageB)/per);if(k<1||k===lastDrop)return;lastDrop=k;
+function dropTick(){const fx=trackFX(),on=dropOn||!!(fx&&fx.drop);if(!on||state!=='play'||loose||boss||queen||bossesUp()||chal||spell||asm||!en.length){if(!on)lastDrop=-1;return}const per=4*((fx&&fx.dropBars)||8),k=Math.floor((beat-stageB)/per);if(k<1||k===lastDrop)return;lastDrop=k;
   const N=(labMode&&!labTry?SHAPE_NAMES():TRACK_PLAN[song.id].shapes.filter(n=>!(fx.noDrop||[]).includes(n))).filter(n=>n!==curShp());morphTo(N[Math.random()*N.length|0]);dropFlash=performance.now();shakeAmt=Math.max(shakeAmt,4)}
 // spell it out: a new stage's bugs fly in spelling WAVE and the stage number, hold it for a bar, then break into the real formation
 const FONT={A:[".X.","X.X","XXX","X.X","X.X"],B:["XX.","X.X","XX.","X.X","XX."],C:[".XX","X..","X..","X..",".XX"],D:["XX.","X.X","X.X","X.X","XX."],E:["XXX","X..","XX.","X..","XXX"],
@@ -981,13 +981,17 @@ function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitSh
 function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;morphTo(N[(i+d+N.length)%N.length])}
 function morphTo(name){if(labMode&&!labTry)forceShape=name;else stageShape=name;
   const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
-  const P=shapePts(name),slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
+  let P=shapePts(name);
+  // fewer bugs than the shape has slots: keep an even spread of slots (each pick is the slot farthest from those already picked)
+  if(old.length<P.length){const pick=[],far=P.map(()=>1e9);let cx0=0,cy0=0;P.forEach(p=>{cx0+=p[0];cy0+=p[1]});cx0/=P.length;cy0/=P.length;
+    let i0=0,bd=-1;P.forEach((p,i)=>{const d=Math.hypot(p[0]-cx0,p[1]-cy0);if(d>bd){bd=d;i0=i}});
+    for(let n=0;n<old.length;n++){pick.push(i0);const q=P[i0];P.forEach((p,i)=>{far[i]=Math.min(far[i],Math.hypot(p[0]-q[0],p[1]-q[1]))});far[i0]=-1;let best=-1,bi=-1;far.forEach((d,i)=>{if(d>best){best=d;bi=i}});i0=bi}
+    P=pick.map(i=>P[i])}
+  const slotUsed=P.map(()=>false),bugUsed=old.map(()=>false),pairs=[];
   for(const sameType of [true,false]){const cand=[];old.forEach((e,bi)=>{if(bugUsed[bi])return;P.forEach((p,si)=>{if(slotUsed[si]||(sameType&&p[2]!==e.type))return;cand.push([Math.hypot(e.hx-p[0],e.hy-p[1]),bi,si])})});
     cand.sort((a,b)=>a[0]-b[0]);for(const [,bi,si] of cand){if(bugUsed[bi]||slotUsed[si])continue;bugUsed[bi]=slotUsed[si]=true;pairs.push([bi,si])}}
   const arm=hasMod('armor')?1:0,b0=beat,go=(e,tx,ty)=>{e.fx0=e.hx;e.fy0=e.hy;e.tx=tx;e.ty=ty;e.mb=b0};
   pairs.forEach(([bi,si])=>{const e=old[bi],p=P[si];go(e,p[0],p[1]);if(e.type!==p[2]){e.type=p[2];e.hp=Math.max(e.hp,(p[2]==='boss'?2:1)+arm);e.recol=b0}if(e.st==='in')e.st='form'});
-  P.forEach((p,si)=>{if(slotUsed[si])return;let near=old[0],bd=1e9;old.forEach(e=>{const dd=Math.hypot(e.hx-p[0],e.hy-p[1]);if(dd<bd){bd=dd;near=e}});
-    const e={type:p[2],hx:near.hx,hy:near.hy,hp:(p[2]==='boss'?2:1)+arm,st:'form',x:near.x,y:near.y,ent:'swoop',d:0,dur:2,i:en.length};go(e,p[0],p[1]);en.push(e)});
   old.forEach((e,bi)=>{if(bugUsed[bi])return;let bd=1e9,t=P[0];P.forEach(p=>{const dd=Math.hypot(e.hx-p[0],e.hy-p[1]);if(dd<bd){bd=dd;t=p}});go(e,t[0],t[1]);e.merge=true})}
 function morphTick(e){if(e.mb==null)return;const u=Math.min(1,Math.max(0,(beat-e.mb)/2)),k=dEase(u);e.hx=e.fx0+(e.tx-e.fx0)*k;e.hy=e.fy0+(e.ty-e.fy0)*k;
   if(u>=1){e.mb=null;if(e.merge)e.hp=0}}
@@ -1103,7 +1107,8 @@ let bossActsKey='';
 function renderBossActs(){const W=document.getElementById('bl-acts');if(!W)return;const A=bossActs(),key=labBoss+'|'+A.map(a=>a[0]).join(',');if(key===bossActsKey)return;bossActsKey=key;
   W.innerHTML=A.length?A.map((a,i)=>typeof a[1]==='string'?`<button class="act" data-act="${a[1].slice(4)}">${a[0]}</button>`:`<button class="act" data-bact="${i}">${a[0]}</button>`).join(''):`<p class="note" style="margin:0">${labBoss==='none'?'Pick a boss to see its moves.':'Start a run to use its moves.'}</p>`}
 function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='stereo'){spawnStereo(b);if(teCalm)stereo.calm=true}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
-function spawnWave(b){if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
+let waveN=0,loose=false; // bugs a wave started with, and whether the survivors have broken formation
+function spawnWave(b){loose=false;if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);waveN=en.length;if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
@@ -1442,7 +1447,7 @@ function diveSnd(){const n=performance.now();if(n-diveT<300)return;diveT=n;sfx(t
   f.type='lowpass';f.frequency.value=3200;o.connect(f);env(f,t,.01,.045,D);o.start(t);l.start(t);o.stop(t+D+.05);l.stop(t+D+.05)})}
 // shoot a green boss while its two escorts are still flying with it
 function escortBonus(e,m){if(e.dv==='escort'&&e.st==='dive'&&en.some(f=>f.lead===e&&f.hp>0&&f.st==='dive')){const p=award(1000*m);pop('ESCORT BONUS +'+p,e.x,e.y-16,'#4ee39a');sfx(t=>{tone(t,84,'square',.05,.07,5000);tone(t+.07,91,'square',.05,.12,5000)})}}
-function launch(b,forced){if((freezeDive||spell)&&!forced)return;const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
+function launch(b,forced,loosen){if((freezeDive||spell)&&!forced&&!(loosen&&!spell))return;const pool=forced?[forced]:en.filter(e=>e.st==='form');if(!pool.length)return;const e=pool[Math.random()*pool.length|0];
   e.st='dive';e.b0=b;e.sx=e.x;e.sy=e.y;diveSnd();e.tx=Math.max(20,Math.min(220,px+Math.random()*60-30));e.dir=e.x<120?-1:1;
   // each kind dives its own way: red flies hop down on the beat, hunting you one step at a time (now and then one plunges straight at you), bees zigzag, green bosses bring two flies along as escorts
   e.dv=tut?null:e.type==='fly'?(Math.random()<.15?'kami':'hop'):e.type==='bee'?'zig':'escort';
@@ -2970,6 +2975,10 @@ function onBeat(b){
   if(queen)queenBeat(b);
   bossesBeat(b);
   
+  // the last quarter of a wave (or the last 4 bugs) break formation: no more shapes, and they peel off to dive at you, one every 2 beats
+  if(!loose&&waveN>=6&&!boss&&!queen&&!bossesUp()&&!chal&&!spell&&!asm&&!tut&&clearB<0&&b>=stageB+4){const a=en.filter(e=>e.hp>0).length;if(a>0&&a<=Math.max(4,Math.ceil(waveN*.25))){loose=true;
+    pop('BREAK FORMATION!',120,150,'#ff5a4e');sfx(t=>{[67,64,60].forEach((n,i)=>tone(t+i*.06,n,'square',.05,.06,3000));noise(t+.2,2500,.1,.2)})}}
+  if(loose&&b%2===0&&clearB<0)launch(b,null,true);
   if(b%8===0)for(let i=0;i<Math.min(1+Math.floor(dlv()/2),4);i++)launch(b);
 
   if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.45+dlv()*.05)eshoot(e)});
