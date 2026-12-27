@@ -1131,7 +1131,7 @@ function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap
 
 function setState(v){if(v==='title'&&pendCadet&&!st('sb_name')&&!labMode){pendCadet=false;setTimeout(()=>{if(state==='title'&&!lbEntry)cadetOpen('cadet')},700)}if(menuMus&&v!=='menu'&&v!=='power'&&v!=='over')stopMenuMusic(.4);state=v;if(v!=='play')tut=null;if(v==='over'){overSel=0;lbChecked=false;lbEntry=null}{const I=document.getElementById('namein');if(I&&!(lbEntry&&lbEntry.phase==='type'))I.hidden=true}if(v!=='over'&&v!=='title'){lbEntry=null;lbView=null}if(v!=='play')laser=null;if(v==='title'){chal=null;finalPend=0;bossBoom=null;frozen=null;en=[];eb=[];shots=[];parts=[];pops=[];boss=null;cap=null;creep=0;quake=0;zoomEv=null;camZ=1}document.querySelectorAll('#tracks button').forEach(b=>b.disabled=v==='play'||v==='insert'||v==='clear'||v==='outro'||v==='boot'||v==='unlock')}
 function start(){labTry=labTryNext;labTryNext=false;runT0=performance.now();runSecs=0;lbEntry=null;lbView=null;endT=0;kills={bee:0,fly:0,boss:0};st('sb_save','1');modMenu=null;finalPend=0;bossBoom=null;shakeAmt=0;stageBar=0;leadSpawnB=-1;frozen=null;chal=null;laser=null;quake=0;zoomEv=null;nextZoom=12;camZ=1;deathCause='shot';deathBoss='';dying=null;hyper=null;warp=1;dual=false;freed=null;if(!ac)initAudio();tapeReset();if(ac.state==='suspended')ac.resume();
-  score=0;lives=selMods.includes('onelife')?1:3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
+  score=0;lives=3;combo=0;best=0;level=1;px=120;inv=0;dead=0;jam=0;shots=[];eb=[];parts=[];pops=[];en=[];
   boss=null;queen=null;clearBosses();cap=null;py=296;stats={p:0,g:0,m:0};runBlind=!guides;runMods=(runBlind?['blind']:[]).concat(labMode?selMods.filter(m=>m!=='tutorial'):selMods);deaths=0;stageDeaths=0;noHit=0;if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){runMods=['tutorial'];runBlind=false;lives=3}startMusic(false);if(hasMod('double'))lastBeat=2*(lastBeat+1)-1;firedBeat=-99;won=false;clearB=-1;paused=false;setState('play');if(!labMode&&selMods.includes('tutorial')&&song.id==='neon'){leadUntil=0;en=[];stageB=0;tutStart();return}tut=null;if(song.lead){leadUntil=song.lead;en=[];stageB=0}else{leadUntil=0;spawnWave(0)}}
 /* two shelves of tapes: CAMPAIGN (tracks the game makes) and BONUS TRACKS (recorded songs). Left/right browse the current shelf;
    Tab / Q / E, L1 / R1, or tapping a tab switches shelf, and each shelf remembers its last tape */
@@ -2964,8 +2964,6 @@ function onBeat(b){
     if(TUT[tut.i].id==='dive'&&b>=stageB+4){if(b%4===0)launch(b);if(b%2===0)en.forEach(e=>{if(e.st==='dive'&&e.y<220&&Math.random()<.35)eshoot(e)})}return}
   if(clearB>=0&&b>=clearB){clearB=-1;spawnWave(b)}
   if(hasMod('quake'))quake=Math.min(18,quake+(b%4===0?10:5));
-  if(hasMod('closeup')&&!zoomEv&&!hyper&&b>=nextZoom&&clearB<0){zoomEv={b0:b,b1:b+(Math.random()<.5?4:6)};nextZoom=zoomEv.b1+6+Math.floor(Math.random()*10);
-    sfx(t=>{tone(t,64,'sawtooth',.06,.12,2500);noise(t,3000,.06,.25)})}
   if(b<(boss&&boss.introTo?boss.introTo:stageB+4)||clearB>=0)return;
   if(soloAt(b))return; // the swarm holds fire while the solo plays
   if(boss)bossBeat(b);
@@ -2981,8 +2979,8 @@ function onBeat(b){
 /* in-game modifier menu (title / game-over screens): up/down to move, fire to toggle, back to close */
 let modMenu=null;
 // mods menu order: Tutorial first, then easiest to hardest by multiplier (ties in rough order of difficulty), Endless last
-const MOD_EASE=['quake','surf','weak','tuning','mirror','flips','closeup','nogreat','infest','armor','double','signal','fragile','avalanche','silent','blind','onelife'];
-const MM_ROWS=()=>(labMode?[]:['tutorial']).concat(['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless'&&!(k==='double'&&HALF(song))).sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),['endless']),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
+const MOD_EASE=['quake','surf','weak','tuning','mirror','flips','nogreat','infest','armor','double','signal','fragile','silent','blind'];
+const MM_ROWS=()=>['blind'].concat(MOD_LIST).filter(k=>k!=='tutorial'&&k!=='endless'&&!(k==='double'&&HALF(song))).sort((a,b)=>MODS[a].mult-MODS[b].mult||MOD_EASE.indexOf(a)-MOD_EASE.indexOf(b)),inMenu=()=>state==='title'||(state==='over'&&performance.now()-overAt>900);
 const modOn=k=>k==='blind'?!guides:selMods.includes(k);
 function openModMenu(){if(!inMenu()||modMenu)return;modMenu={sel:0};sfx(t=>tone(t,72,'square',.05,.06,3000))}
 function closeModMenu(){if(!modMenu)return;modMenu=null;sfx(t=>tone(t,64,'square',.05,.06,2400))}
@@ -2996,7 +2994,15 @@ function syncDbl(){try{selMods}catch(e){return} // not loaded yet
   if(dblPref===null)dblPref=st('sb_dblpref')!==null?st('sb_dblpref')==='1':(!HALF(song)&&selMods.includes('double'));const want=HALF(song)?!!fastTab[song.id]:dblPref,has=selMods.includes('double');if(want!==has){selMods=want?selMods.concat('double'):selMods.filter(x=>x!=='double');st('sb_mods',JSON.stringify(selMods))}}
 function toggleFast(){if(!HALF(song))return;fastTab[song.id]=!fastTab[song.id];st('sb_fast',JSON.stringify(fastTab));syncDbl();tabT=performance.now();
   sfx(t=>{noise(t,5000,.03,.12);tone(t,fastTab[song.id]?86:74,'square',.05,.06,6000)});if(document.getElementById('tracks').children.length)renderTracks()}
-let tabT=0;const TAB={w:38,h:10},tabRect=()=>({x:30+180-TAB.w-14,y:98-6,w:TAB.w,h:TAB.h});
+let tabT=0,endTabT=0;const TAB={w:38,h:10},tabRect=()=>({x:30+180-TAB.w-14,y:98-6,w:TAB.w,h:TAB.h});
+/* ENDLESS: a switch on the cassette's top-left, like the tempo tab on the right. Campaign tracks only. Click it, press N, or L2 on a pad. */
+const ETAB={w:44,h:10},endTabRect=()=>({x:30+14,y:98-6,w:ETAB.w,h:ETAB.h}),endlessOn=()=>selMods.includes('endless');
+function toggleEndless(){if(song.file)return;selMods=endlessOn()?selMods.filter(k=>k!=='endless'):selMods.concat('endless');st('sb_mods',JSON.stringify(selMods));endTabT=performance.now();
+  sfx(t=>{noise(t,5000,.03,.12);tone(t,endlessOn()?86:74,'square',.05,.06,6000)});if(document.getElementById('tracks').children.length)renderTracks()}
+function drawEndlessTab(X,Y){if(song.file)return;const on=endlessOn(),x=X+14,y=Y-6,u=Math.min(1,(performance.now()-endTabT)/120),k=on?u:1-u;
+  cx.fillStyle='#0c0724';rrect(x-1,y-1,ETAB.w+2,ETAB.h+2,3);cx.fill();cx.fillStyle=mix(song.c1,'#160f38',.6+.4*(1-k)*0);rrect(x,y,ETAB.w,ETAB.h,2);cx.fill();
+  if(k>0){cx.globalAlpha=k;cx.fillStyle=song.c1;rrect(x+1,y+1,ETAB.w-2,ETAB.h-2,2);cx.fill();cx.fillStyle='#ffffff44';cx.fillRect(x+2,y+1,ETAB.w-4,1);cx.globalAlpha=1}
+  txt('ENDLESS',x+ETAB.w/2+.5,y+ETAB.h-2,5,on?'#1b0f3d':'#8a80c0')}
 function drawTempoTab(X,Y,Wd){if(!HALF(song))return;const f=!!fastTab[song.id],x=X+Wd-TAB.w-14,y=Y-6,u=Math.min(1,(performance.now()-tabT)/120),k=f?u:1-u;
   const lo=String(Math.round(song.bpm)),hi=String(Math.round(song.bpm*2));
   cx.fillStyle='#0c0724';rrect(x-1,y-1,TAB.w+2,TAB.h+2,3);cx.fill();cx.fillStyle=mix(song.c1,'#160f38',.6);rrect(x,y,TAB.w,TAB.h,2);cx.fill();
@@ -3267,8 +3273,8 @@ function update(dt){
   if(state==='unlock'){updUnlock(dt);return}
   quake*=Math.exp(-dt*4.5);tutUpd(dt);updEndless(dt);updCombo();updShield(dt);if(state==='title'&&pendQ.length&&!modMenu){const qid=pendQ.shift(),k=SONGS.findIndex(x=>x.id===qid);if(k>=0){pick(k,false);fadeNext=false;startUnlock()}}
   // the swarm always closes in (8 beats into a stage, then creeping down every beat); Avalanche makes it fast
-  if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;const av=hasMod('avalanche');
-    creep=holdAdv||spell?0:Math.max(0,Math.min((beat-stageB-(av?6:8))*(av?4.8:1.6),py-(av?44:52)-lo))}else if(clearB<0)creep=0;
+  if(state==='play'&&clearB<0){let lo=0;for(const e of en)if(e.hy>lo)lo=e.hy;
+    creep=holdAdv||spell?0:Math.max(0,Math.min((beat-stageB-8)*1.6,py-52-lo))}else if(clearB<0)creep=0;
   {let zk=0;if(zoomEv){zk=Math.max(0,Math.min(1,(beat-zoomEv.b0)/.2,(zoomEv.b1-beat)/.3));if(beat>zoomEv.b1||hyper||dying)zoomEv=null}
    const sk=state==='play'&&!dying&&!hyper?soloK(mbeat):0;camK=Math.max(zk,sk);camMode='close';camZ=1+1.6*camK}
   shakeAmt*=Math.exp(-dt*5);
@@ -3376,9 +3382,9 @@ function drawCassette(fr,spin){
   const BY=Y+Hd-30;cx.fillStyle=edge;cx.beginPath();cx.moveTo(X+34,BY);cx.lineTo(X+Wd-34,BY);cx.lineTo(X+Wd-26,Y+Hd-2);cx.lineTo(X+26,Y+Hd-2);cx.closePath();cx.fill();
   cx.fillStyle='#120c2a';[X+48,X+Wd-52].forEach(a=>cx.fillRect(a,Y+Hd-12,4,6));cx.fillRect(X+Wd/2-6,Y+Hd-10,12,4);
   txt((menuMods().length?'BEST '+multStr(multOf(menuMods()))+' ':'BEST ')+hiOf(menuKey(song)),X+Wd/2,BY+12,6,'#f4ecd8');
-  drawTempoTab(X,Y,Wd);
+  drawTempoTab(X,Y,Wd);drawEndlessTab(X,Y);
   // modifier stickers on the shell's lower corners (up to 5 each side)
-  menuMods().forEach((k,i)=>{const M=MODS[k],sx=i<5?X+4:X+Wd-26,sy=Y+Hd-41+(i%5)*7.5,ang=(i%2?-1:1)*.06;
+  menuMods().filter(k=>k!=='endless'&&k!=='tutorial').forEach((k,i)=>{const M=MODS[k],sx=i<5?X+4:X+Wd-26,sy=Y+Hd-41+(i%5)*7.5,ang=(i%2?-1:1)*.06;
     cx.save();cx.translate(sx+11,sy+4);cx.rotate(ang);cx.fillStyle=M.col;rrect(-11,-4,22,9,2);cx.fill();cx.fillStyle='#1b0f3d';cx.font='5px "Press Start 2P",monospace';cx.textAlign='center';cx.fillText(M.code,0,3);cx.restore()});
   cx.restore()}
 /* ---------- tape-deck start animation ---------- */
@@ -3496,7 +3502,6 @@ let runBlind=false,deaths=0,stageDeaths=0,noHit=0,runMods=[];
 /* modifiers: each has a score multiplier and a tag in the high-score key. Blind alone keeps the old key (id_blind). */
 const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a80c0'},
   nogreat:{mult:1.5,tag:'ng',name:'Perfection',code:'PERF',col:'#ffd23f',desc:'anything less than Perfect is a Miss'},
-  onelife:{mult:1.5,tag:'1l',name:'One Life',code:'1UP',col:'#ff5a4e',desc:'start with a single ship'},
   fragile:{mult:1.4,tag:'fc',name:'Fragile',code:'FRAG',col:'#ff9f3f',desc:'every miss costs a ship'},
   silent:{mult:1.4,tag:'ss',name:'Cloak',code:'SLNT',col:'#4fc1ff',desc:'enemies only show on each bar\'s sonar ping, or when they fire or get hit'},
   mirror:{mult:1.2,tag:'mr',name:'Flipped',code:'MIRR',col:'#9dff6b',desc:'flipped upside down: the swarm attacks from below'},
@@ -3506,21 +3511,19 @@ const MODS={blind:{mult:1.5,tag:'blind',name:'Flying Blind',code:'BLND',col:'#8a
   armor:{mult:1.3,tag:'ar',name:'Armored',code:'ARMR',col:'#c9c2e8',desc:'every bug takes one extra hit to destroy'},
   quake:{mult:1.1,tag:'eq',name:'Earthquake',code:'QUAK',col:'#ffb84f',desc:'the screen shakes hard on every beat, shot and explosion'},
   advance:{mult:1.25,tag:'ci',name:'Closing In',code:'CLOS',col:'#ff6b6b',desc:'the swarm creeps down toward you on every beat until you clear the stage'},
-  avalanche:{mult:1.4,tag:'av',name:'Avalanche',code:'AVAL',col:'#ff3f7f',desc:'the swarm comes crashing down on you, fast; clear them before they reach you'},
   weak:{mult:1.2,tag:'ws',name:'Weak Signal',code:'WEAK',col:'#a8a8ff',desc:'every 8 bars the station drifts out: snow, tearing and a rolling bar build up for a few bars, then the picture clears'},
   tuning:{mult:1.2,tag:'tn',name:'Tuning',code:'TUNE',col:'#ffb347',desc:'a haze of static, and every few bars the picture loses the station, smearing into colour fringes until it locks back in'},
   flips:{mult:1.2,tag:'cf',name:'Channel Flips',code:'CHAN',col:'#d8d8e8',desc:'on the first beat of some bars the picture cuts to static, colour bars or another channel for a beat'},
   signal:{mult:1.3,tag:'ys',name:'Your Signal',code:'SIGN',col:'#7dff7d',desc:'every miss adds static to the picture; Perfects tune it back in'},
-  closeup:{mult:1.25,tag:'cu',name:'Spotlight',code:'ZOOM',col:'#7fa8ff',desc:'the camera suddenly zooms right in on your ship for a few beats at a time'},
   tutorial:{mult:1,tag:'tu',name:'Tutorial',code:'TUT',col:'#3fe0d0',desc:'a guided run that teaches the basics one at a time (Neon Drive only)'},
   endless:{mult:1,tag:'en',name:'Endless',code:'END',col:'#7cf2ff',desc:'built-in tracks keep going past the final skull, for high-score runs'}};
 // one-line explanations shown under the mods menu for whichever row is highlighted
-const MOD_SHORT={tutorial:'Learn the basics. Neon Drive only.',blind:'Beat guides off.',nogreat:'Perfect or bust.',onelife:'Start with a single ship.',
+const MOD_SHORT={tutorial:'Learn the basics. Neon Drive only.',blind:'Beat guides off.',nogreat:'Perfect or bust.',
   fragile:'Every miss costs you a ship.',silent:'Bugs only visible on beat.',mirror:'Flipped upside down.',
   double:'The swarm moves twice as fast. Your shots stay on the beat.',surf:'The screen filter changes on every beat.',infest:'More bugs on screen.',
   armor:'Every bug takes an extra hit.',quake:'The screen shakes on every beat, shot and blast.',advance:'The swarm creeps down toward you every beat.',
-  avalanche:'Bugs fall faster.',closeup:'The camera zooms in on your ship every so often.',weak:'Every 8 bars the station fades into snow, then clears.',tuning:'The picture drifts off the station every few bars.',flips:'The picture cuts to another channel for a beat.',signal:'Misses add static. Perfects tune it back in.',endless:'The fun will never end.'};
-const MOD_LIST=['tutorial','nogreat','onelife','fragile','silent','mirror','double','surf','weak','tuning','flips','signal','armor','avalanche','quake','closeup','endless'];
+  weak:'Every 8 bars the station fades into snow, then clears.',tuning:'The picture drifts off the station every few bars.',flips:'The picture cuts to another channel for a beat.',signal:'Misses add static. Perfects tune it back in.',endless:'The fun will never end.'};
+const MOD_LIST=['tutorial','nogreat','fragile','silent','mirror','double','surf','weak','tuning','flips','signal','armor','quake','endless']; // tutorial and endless are kept here for saving and scores, but they're picked outside the modifier menu
 let selMods=[];try{selMods=(JSON.parse(st('sb_mods')||'[]')||[]).filter(k=>MOD_LIST.includes(k))}catch(e){selMods=[]}
 const hasMod=k=>runMods.includes(k);
 const menuMods=()=>(guides?[]:['blind']).concat(selMods);
@@ -3844,7 +3847,7 @@ function draw(){
     // back to the title screen (also Esc / Backspace / circle)
     {cx.strokeStyle='#5a4f9a';cx.lineWidth=1;rrect(5.5,7.5,47,13,3);cx.stroke();txt('< TITLE',29,17,6,'#b9b0e6')}
     // mods (also up / down): shows the multiplier, lit in the track colour once any are on
-    {const m=multOf(selMods),on=selMods.length>0,l='MODS '+multStr(m),h=(performance.now()/1000*90)%360,rg=cx.createLinearGradient(183,7,235,21);
+    {const realM=selMods.filter(k=>k!=='endless'&&k!=='tutorial'),m=multOf(realM),on=realM.length>0,l='MODS '+multStr(m),h=(performance.now()/1000*90)%360,rg=cx.createLinearGradient(183,7,235,21);
      for(let i=0;i<=4;i++)rg.addColorStop(i/4,'hsl('+((h+i*90)%360)+',90%,68%)'); // a slow rainbow running round the border, to draw the eye
      if(on){cx.fillStyle=song.c1;rrect(183,7,52,14,3);cx.fill()}
      cx.save();cx.shadowColor='hsl('+h+',90%,65%)';cx.shadowBlur=4*sc;cx.globalAlpha=on?.9:.75;cx.strokeStyle=rg;cx.lineWidth=1;rrect(183.5,7.5,51,13,3);cx.stroke();cx.restore()
@@ -4029,7 +4032,7 @@ function drawCart(cy,k){greyCart(cy,k,coverHero)}
 const hasSave=()=>st('sb_save')==='1'||!!st('sb_his')&&st('sb_his')!=='{}'||!!st('sb_unl')&&st('sb_unl')!=='[]';
 let mm={sel:0,confirm:null,t0:performance.now()};
 let menuHov=-1,menuGrow=[0,0,0,0],labUnl=st('sb_lab')==='1',labMsg=0,kon=[],labPrevDev=false,menuDown=null;
-function menuOpts(){const O=[{id:'new',label:'NEW GAME',on:true,x:66,y:232},{id:'cont',label:'CONTINUE',on:hasSave(),x:174,y:232}];if(labUnl)O.push({id:'lab',label:'LAB',on:true,x:120,y:256});return O}
+function menuOpts(){const O=[{id:'new',label:'NEW GAME',on:true,x:66,y:232},{id:'cont',label:'CONTINUE',on:hasSave(),x:174,y:232},{id:'tut',label:'TUTORIAL',on:hasSave(),x:labUnl?66:120,y:256}];if(labUnl)O.push({id:'lab',label:'LAB',on:true,x:174,y:256});return O}
 // the Konami code on the title screen (up up down down left right left right B A; on a touchscreen swipe the arrows and tap twice) unlocks Bug lab
 function konPush(t){kon.push(t);kon=kon.slice(-10);const q=kon.join('');if(q==='uuddlrlrba'||q==='uuddlrlrtt'){kon=[];unlockLab();return true}return false}
 function unlockLab(){const first=!labUnl;labUnl=true;st('sb_lab','1');labMsg=performance.now();mm.confirm=null;mm.sel=2;sfx(t=>[0,4,7,12,16,19,24].forEach((m,i)=>tone(t+i*.06,72+m,'square',.05,.09,3000)));if(first)rumble&&rumble(.4,.5,200)}
@@ -4049,6 +4052,7 @@ function menuSelect(){uiCtx();if(!ac)initAudio();if(ac.state==='suspended')ac.re
   if(o.id==='lab'){stopMenuMusic(.4);enterLab();return}
   if(o.id==='cont')stopMenuMusic(.4); // NEW GAME keeps the music going through the question; the intro restarts it
   if(o.id==='cont'){setState('title');fadeNext=true;pick(sel,true);fadeNext=false;renderTracks();return}
+  if(o.id==='tut'){stopMenuMusic(.4);setState('title');const k=SONGS.findIndex(x=>x.id==='neon');fadeNext=true;pick(k>=0?k:sel,true);fadeNext=false;if(!selMods.includes('tutorial')){selMods=selMods.concat('tutorial');st('sb_mods',JSON.stringify(selMods))}renderTracks();beginInsert();return}
   if(hasSave())mm.confirm={sel:1};else newGame()}
 // NEW GAME: tracks re-lock and grades clear (high scores and settings stay), then the intro and the deck handover
 function newGame(){unlocked=[];bestRank={};st('sb_unl','[]');st('sb_rank','{}');shelfLast=[null,null];st('sb_shelf',JSON.stringify(shelfLast));st('sb_save','1');giftNeon=true;ngFlow=true;pendQ=[];
@@ -4259,6 +4263,7 @@ function pollPad(){const g=getPad();if(!g){padDir=0;return}
     if(down(PB.left))lbInput('left');if(down(PB.right))lbInput('right');if(down(PB.up))lbInput('up');if(down(PB.down))lbInput('down');if(flick&&flick!==padStick)lbInput(flick<0?'left':'right');if(fy&&fy!==padStick)lbInput(fy<0?'up':'down');
     if(down(PB.cross))lbInput('fire');if(down(PB.circle)||down(8))lbInput('back');padStick=flick||fy;padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&down(8)){lbOpen();padPrev=g.buttons.map((_,i)=>b(i));return}
+  if(state==='title'&&!modMenu&&down(PB.l2)&&!song.file){toggleEndless();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='title'&&!modMenu&&HALF(song)&&(down(10)||down(11))){toggleFast();padPrev=g.buttons.map((_,i)=>b(i));return}
   if(state==='menu'){let kd=false;[[PB.up,'u'],[PB.down,'d'],[PB.left,'l'],[PB.right,'r'],[PB.circle,'b'],[PB.cross,'a']].forEach(([bt,t])=>{if(down(bt)&&konPush(t))kd=true});if(kd){padPrev=g.buttons.map((_,i)=>b(i));return}}
   if(state==='menu'){const ay=g.axes&&g.axes.length>1?g.axes[1]:0,ax=g.axes&&g.axes.length?g.axes[0]:0,fy=ay>.6||ax>.6?1:ay<-.6||ax<-.6?-1:0;if(down(PB.up)||down(PB.left))menuNav(-1);if(down(PB.down)||down(PB.right))menuNav(1);if(fy&&fy!==padStick)menuNav(fy);if(down(PB.circle))menuBack();if(down(PB.cross)||down(PB.options))menuSelect();padStick=fy;padPrev=g.buttons.map((_,i)=>b(i));return}
@@ -4309,6 +4314,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==
     if(A)lbInput(A);else if(lbView&&k==='n')lbInput('rename');else if(lbView&&(k==='a'||k==='d'))lbInput(k==='a'?'left':'right');else if(lbView&&(k==='j'||k==='l'))lbInput('back');return}
   if(state==='title'&&!modMenu&&k==='l'){e.preventDefault();lbOpen();return}
   if(state==='title'&&!modMenu&&k==='t'&&HALF(song)){e.preventDefault();toggleFast();return}
+  if(state==='title'&&!modMenu&&k==='n'&&!song.file){e.preventDefault();toggleEndless();return}
   if(state==='menu'&&!e.repeat){const kt={arrowup:'u',arrowdown:'d',arrowleft:'l',arrowright:'r',b:'b',a:'a'}[k]||'x';if(konPush(kt)){e.preventDefault();return}}
   if(state==='menu'){if(['arrowup','w','arrowleft','a'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(-1)}else if(['arrowdown','s','arrowright','d'].includes(k)){e.preventDefault();if(!e.repeat)menuNav(1)}
     else if(k==='escape'||k==='backspace'){e.preventDefault();menuBack()}else if([' ','j','enter'].includes(k)){e.preventDefault();if(!e.repeat)menuSelect()}return}
@@ -4352,7 +4358,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
     if(lbView&&y>=H-24&&x>=86&&x<=150){lbInput('rename');return}
     if(lbEntry&&lbEntry.phase==='type')return;
     lbInput('fire');return}
-  if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}const R=tabRect();if(HALF(song)&&x>=R.x-3&&x<=R.x+R.w+3&&y>=R.y-4&&y<=R.y+R.h+4){toggleFast();return}}
+  if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}{const E=endTabRect();if(!song.file&&x>=E.x-3&&x<=E.x+E.w+3&&y>=E.y-4&&y<=E.y+E.h+4){toggleEndless();return}}const R=tabRect();if(HALF(song)&&x>=R.x-3&&x<=R.x+R.w+3&&y>=R.y-4&&y<=R.y+R.h+4){toggleFast();return}}
   if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>=212&&y<=28){togglePause();return}}
   if(state==='menu'){const r=cv.getBoundingClientRect();menuDown={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,L=mmLayout(),i=Math.floor((y-(L.Y0+32))/L.dy);
