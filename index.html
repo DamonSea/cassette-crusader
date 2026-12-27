@@ -46,7 +46,7 @@ body[data-cab=neon]{--bg:#1a0820;--glow:#8a1a6a}
 .cabhint{min-height:1.2em;margin:-6px 0 10px;font-size:13px;color:var(--dim)}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
 .labtabs{display:flex;gap:4px;margin:0 0 10px}.labtabs button{flex:1;min-height:32px;font:inherit;font-weight:700;font-size:13px;border-radius:8px;border:1px solid #4a3a9a;background:#1a1240;color:#b9b0e6;cursor:pointer}.labtabs button[aria-selected=true]{background:#ffd23f;color:#1b0f3d;border-color:#ffd23f}
-.tsgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px;margin:4px 0 8px}.tsgrid label{display:flex;gap:5px;align-items:center;cursor:pointer;text-transform:capitalize}.tsh{margin:10px 0 2px;font-size:12px;letter-spacing:.04em}.tsh span{font-weight:400;opacity:.6}
+.tsgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px;margin:4px 0 8px}.tsgrid label{display:flex;gap:5px;align-items:center;cursor:pointer;text-transform:capitalize}.tsh{margin:10px 0 2px;font-size:12px;letter-spacing:.04em}.tsh span{font-weight:400;opacity:.6}.tsst{display:grid;gap:4px;margin:4px 0 8px}.tsrow{border:1px solid #2e2466;border-radius:6px;padding:5px 6px;background:#0d0826}.tsrow.cur{border-color:#3fe0d0;box-shadow:0 0 0 1px #3fe0d055}.tsrow .hd{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px}.tsrow .hd b{min-width:18px}.tsrow .hd .k{opacity:.65;flex:1}.tsrow .hd button{padding:1px 8px;font-size:11px}.tsrow select{width:100%;font-size:12px;margin-top:2px}.tsrow .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}.tsrow.boss{background:#1a0a1e}.tsrow.chal{background:#0a1620}
 .set .swatches button{width:40px;height:40px;min-height:0;padding:0;border-radius:10px;border:2px solid #ffffff33;background:var(--sw)}
 .set .swatches button[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun)}
 .shelves{display:flex;gap:6px;font-style:normal;margin-bottom:6px}
@@ -498,7 +498,7 @@ const TRACK_PLAN={
   primate:{shapes:['checker','arrow','invader','chevron','star','diamond','wave','ring','spiral','cassette','grid'],ent:['burst','rain','cross']},
   final:  {shapes:['diamond','spiral','star','ring','checker','invader','arrow','wave','chevron','cassette','grid'],ent:['cross','burst','spiral','loop','rain','swoop']},
   duchess:{shapes:['chevron','arrow','wave','checker','diamond','invader','star','ring','spiral','cassette','grid'],ent:['rain','cross','burst','swoop']}};
-function stagePlan(L){if(forceShape)return{shape:forceShape,ent:forceEnt||'swoop'};if(forceEnt){const T=TRACK_PLAN[song&&song.id]||TRACK_PLAN.neon,ni=(L-1)-Math.floor(L/3),S=T.shapes;return{shape:ni<S.length?S[ni]:S[1+((ni*7+3)%(S.length-1))],ent:forceEnt}}const ni=(L-1)-Math.floor(L/3),T=TRACK_PLAN[song&&song.id]||TRACK_PLAN.neon,S=T.shapes,E=T.ent;
+function stagePlan(L){if(forceShape)return{shape:forceShape,ent:forceEnt||'swoop'};{const SP=planStage(L);if(SP&&SP.shape&&SHAPES[SP.shape])return{shape:SP.shape,ent:forceEnt||SP.ent||'swoop'}}if(forceEnt){const T=TRACK_PLAN[song&&song.id]||TRACK_PLAN.neon,ni=(L-1)-Math.floor(L/3),S=T.shapes;return{shape:ni<S.length?S[ni]:S[1+((ni*7+3)%(S.length-1))],ent:forceEnt}}const ni=(L-1)-Math.floor(L/3),T=TRACK_PLAN[song&&song.id]||TRACK_PLAN.neon,S=T.shapes,E=T.ent;
   const shape=ni<S.length?S[ni]:S[1+((ni*7+3)%(S.length-1))],ent=T===TRACK_PLAN.neon&&ni===0?'swoop':E[ni%E.length];return{shape,ent}}
 // the tape's difficulty rating (the stars on its label) shifts how hard each stage plays: bullet speed, how often bugs shoot and dive
 const DIF_OFF=[0,-1,0,1,1.5,2],dlv=()=>Math.max(1,level+DIF_OFF[diff(song)]);
@@ -795,11 +795,13 @@ function buildDevPanel(){const P=document.getElementById('lab-bugs');if(!P)retur
   <section><h3>Settings</h3><div class="row">${B('hold','Hold swarm')}${B('dives','Auto dives')}${B('drop','Drop morph')}${B('god','Unkillable')}</div>
     <p class="note">Yellow = on. Red outline = does it once.</p></section>
   <section id="ts"><h3>Track setup</h3><div class="pick"><select id="ts-track" style="flex:1;width:100%;min-width:180px"></select></div>
+    <div id="ts-planbox"><h4 class="tsh">Stages <span>(press ▶ to play from that stage)</span></h4><div class="tsst" id="ts-stages"></div>
+      <div class="row"><button id="ts-prev">◀ Prev stage</button><button id="ts-next">Next stage ▶</button></div><p class="note" id="ts-now">Start a stage to jump around.</p></div>
     <p class="note" id="ts-order"></p>
-    <h4 class="tsh">Formations <span>(stages fill in the order you tick them)</span></h4><div class="tsgrid" id="ts-shapes"></div>
-    <h4 class="tsh">Special formations</h4><div class="tsgrid" id="ts-special"></div>
-    <h4 class="tsh">Finale <span>(stage 11, never used by drop morph)</span></h4><div class="pick"><select id="ts-fin" style="flex:1;width:100%;min-width:180px"></select></div>
-    <h4 class="tsh">Dances</h4><div class="tsgrid" id="ts-dances"></div>
+    <h4 class="tsh" id="ts-shh">Formations <span>(stages fill in the order you tick them)</span></h4><div class="tsgrid" id="ts-shapes"></div>
+    <h4 class="tsh" id="ts-sph">Special formations</h4><div class="tsgrid" id="ts-special"></div>
+    <div id="ts-finbox"><h4 class="tsh">Finale <span>(stage 11, never used by drop morph)</span></h4><div class="pick"><select id="ts-fin" style="flex:1;width:100%;min-width:180px"></select></div></div>
+    <h4 class="tsh" id="ts-dh">Dances</h4><div class="tsgrid" id="ts-dances"></div>
     <h4 class="tsh">Extras</h4><div class="tsgrid"><label><input type="checkbox" id="ts-drop"> Drop morph</label><label><input type="checkbox" id="ts-spell"> Lettering</label></div>
     <div id="ts-dropbox" class="pick" style="align-items:center;gap:8px;font-size:12px">Change formation every <select id="ts-dropbars" style="width:auto">${[2,4,8,12,16].map(n=>`<option value="${n}">${n} bars</option>`).join('')}</select></div>
     <div id="ts-phbox"><h4 class="tsh">Phrases <span>(none ticked = random)</span></h4><div class="tsgrid" id="ts-phrases"></div></div>
@@ -840,10 +842,32 @@ function tsBuild(){const T=document.getElementById('ts-track');if(!T)return;cons
     document.getElementById('ts-phrases').innerHTML=PHRASES.map((f,i)=>{const w=f();return box('p',i,w[0]==='WAVE'?'WAVE #':w.join(' '),(o.phrases||[]).includes(i))}).join('');
     document.getElementById('ts-phbox').hidden=!o.spell;
     const S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);const st2=[];let k=0;for(let L2=1;L2<=12&&k<S.length;L2++){if(L2%3===0){st2.push(L2+' skull');continue}st2.push(L2+' '+nm(S[k++]))}
-    document.getElementById('ts-order').textContent='Stage order: '+st2.join(', ')+(S.length>k?' …':'')};
+    document.getElementById('ts-order').textContent='Stage order: '+st2.join(', ')+(S.length>k?' …':'');
+    // built-in tracks get the 12-stage planner; the formation ticks become the drop morph pool
+    const built=!SONGS.find(x=>x.id===id).file;document.getElementById('ts-planbox').hidden=!built;document.getElementById('ts-order').hidden=built;document.getElementById('ts-finbox').hidden=built;
+    document.getElementById('ts-shh').innerHTML=built?'Drop morph pool <span>(formations drop morph can switch to)</span>':'Formations <span>(stages fill in the order you tick them)</span>';
+    document.getElementById('ts-sph').innerHTML=built?'Special formations <span>(drop morph pool)</span>':'Special formations';
+    document.getElementById('ts-dh').innerHTML=built?'Dances <span>(the pool for stages set to Auto)</span>':'Dances';
+    if(built){const ST=o.stages&&o.stages.length===12?o.stages:tsStagesDefault(id),opt=(L,v)=>L.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+      const SH=SHAPE_NAMES().map(n=>[n,nm(n)]),EN=ENTRANCES.map(e=>[e,e[0].toUpperCase()+e.slice(1)+' in']),DN=[['auto','Auto dance']].concat(DANCES.map(d=>[d.name,d.name.toLowerCase()]));
+      document.getElementById('ts-stages').innerHTML=ST.map((g,i)=>{const L=i+1,k=stageKind(L),hd=`<div class="hd"><b>${L}</b><span class="k">${k==='boss'?(L===12?'Final boss':'Boss'):k==='chal'?'Challenge stage':'Wave'}</span><button data-go="${L}" title="Play from stage ${L}">▶</button></div>`;
+        if(k==='boss')return`<div class="tsrow boss" data-st="${L}">${hd}<select data-sk="boss" data-i="${i}">${opt(STAGE_BOSSES,g.boss)}</select></div>`;
+        if(k==='chal')return`<div class="tsrow chal" data-st="${L}">${hd}<span class="note" style="font-size:11px">Fixed: five groups fly past; hit them all for the bonus.</span></div>`;
+        return`<div class="tsrow" data-st="${L}">${hd}<select data-sk="shape" data-i="${i}">${opt(SH,g.shape)}</select><div class="two"><select data-sk="ent" data-i="${i}">${opt(EN,g.ent)}</select><select data-sk="dance" data-i="${i}">${opt(DN,g.dance||'auto')}</select></div></div>`}).join('')}};
   const edit=f=>{const id=T.value,o=trackSetup[id]||tsDefault(id);f(o);trackSetup[id]=o;saveTrackSetup();draw();const op=T.selectedOptions[0];if(op)op.textContent=SONGS.find(x=>x.id===id).name+' (custom)'};
   T.addEventListener('change',()=>{draw();T.blur()});
+  const tryFrom=L=>{const id=T.value,k=SONGS.findIndex(x=>x.id===id);if(k<0)return;
+    if(state==='play'&&labTry&&song.id===id){tsJumpTo(L);return}
+    if(state==='play'){playing=false;stopFile(false);boss=null;queen=null;clearBosses();en=[];eb=[];shots=[];setState('title')}
+    forceShape=null;forceEnt=null;danceAuto=false;dropOn=false;spellOn=false;spellPick=null;holdAdv=false;freezeDive=false;labTryNext=true;tsJumpNext=L>1?L:0;pick(k,false);start()};
+  document.getElementById('ts-stages').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;tryFrom(+b.dataset.go);b.blur()});
+  document.getElementById('ts-prev').addEventListener('click',e=>{if(state==='play'&&labTry)tsJumpTo(level-1);e.target.blur()});
+  document.getElementById('ts-next').addEventListener('click',e=>{if(state==='play'&&labTry)tsJumpTo(level+1);e.target.blur()});
+  setInterval(()=>{const N=document.getElementById('ts-now');if(!N||N.offsetParent===null)return;const on=state==='play'&&labTry&&song&&song.id===T.value;
+    N.textContent=on?`Playing stage ${level} of 12`:'Start a stage to jump around.';document.getElementById('ts-prev').disabled=!on||level<=1;document.getElementById('ts-next').disabled=!on||level>=12;
+    document.querySelectorAll('#ts-stages .tsrow').forEach(r=>r.classList.toggle('cur',on&&+r.dataset.st===level))},300);
   document.getElementById('ts').addEventListener('change',e=>{const t=e.target;if(t===T)return;
+    if(t.dataset.sk){const i=+t.dataset.i,key=t.dataset.sk,v=t.value;edit(o=>{if(!(o.stages&&o.stages.length===12))o.stages=tsStagesDefault(T.value);o.stages=o.stages.map(x=>Object.assign({},x));o.stages[i][key]=v});if(state==='play'&&labTry&&song.id===T.value&&level===i+1)tsJumpTo(level);t.blur();return}
     if(t.dataset.k==='s')edit(o=>{o.shapes=o.shapes.filter(n=>n!==t.value);if(t.checked)o.shapes.push(t.value)});
     else if(t.dataset.k==='d')edit(o=>{o.dances=o.dances.filter(n=>n!==t.value);if(t.checked)o.dances.push(t.value)});
     else if(t.dataset.k==='p')edit(o=>{o.phrases=(o.phrases||[]).filter(n=>n!==+t.value);if(t.checked)o.phrases.push(+t.value)});
@@ -1016,13 +1040,28 @@ let trackSetup={};try{trackSetup=JSON.parse(st('sb_tracksetup')||'{}')||{}}catch
 let labTry=false,labTryNext=false;
 function tsDefault(id){const P=TS_DEF.plan[id],F=TS_DEF.fx[id]||{},fin=(F.noDrop||[])[0]||'';return{shapes:P.shapes.filter(n=>n!==fin),fin,dances:(F.dances||[]).slice(),drop:!!F.drop,dropBars:8,spell:false,phrases:[]}}
 function applyTrackSetup(){for(const id in TS_DEF.plan){const o=trackSetup[id],P=TRACK_PLAN[id];
-    if(!o){P.shapes=TS_DEF.plan[id].shapes.slice();if(TS_DEF.fx[id])TRACK_FX[id]=JSON.parse(JSON.stringify(TS_DEF.fx[id]));else delete TRACK_FX[id];continue}
+    if(!o){P.shapes=TS_DEF.plan[id].shapes.slice();P.stages=null;if(TS_DEF.fx[id])TRACK_FX[id]=JSON.parse(JSON.stringify(TS_DEF.fx[id]));else delete TRACK_FX[id];continue}
     let S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);
     for(const n of TS_DEF.plan[id].shapes){if(S.length>=2)break;if(!S.includes(n))S.push(n)}
-    P.shapes=S;TRACK_FX[id]={dances:(o.dances||[]).slice(),drop:!!o.drop,dropBars:o.dropBars||8,noDrop:o.fin?[o.fin]:[],spell:!!o.spell,phrases:(o.phrases||[]).slice()}}}
+    P.shapes=S;P.stages=Array.isArray(o.stages)&&o.stages.length===12?o.stages:null;TRACK_FX[id]={dances:(o.dances||[]).slice(),drop:!!o.drop,dropBars:o.dropBars||8,noDrop:o.fin?[o.fin]:[],spell:!!o.spell,phrases:(o.phrases||[]).slice()}}}
 function saveTrackSetup(){st('sb_tracksetup',JSON.stringify(trackSetup));applyTrackSetup()}
+/* STAGE PLAN (built-in tracks): all 12 stages laid out. Waves (1,2,5,8,11) pick a formation, entrance and dance;
+   boss stages (3,6,9,12) pick any boss; challenge stages (4,7,10) are fixed. Stored as trackSetup[id].stages. */
+const STAGE_BOSSES=[['skull0','Skull Ship'],['skull1','Skull King'],['skull2','Demon Skull'],['skull3','Ghost Skull'],['queen','Hive Queen'],['te','Tape Eater'],['trio','Tape Trio'],['dev','The Dev'],['ms','Mothership'],
+  ['maestro','Head and hands'],['fb','Final Boss'],['sg','The Leviathan'],['dancer','The Dancer'],['guitarist','The Guitarist'],['virus','The Virus'],['svirus','Super Virus'],['stereo','Stereo']];
+const stageKind=L=>L%3===0?'boss':isChal(L)?'chal':'wave';
+function tsStagesDefault(id){const o=trackSetup[id]||tsDefault(id);let S=(o.shapes||[]).filter(n=>n!==o.fin);if(o.fin)S.splice(Math.min(7,S.length),0,o.fin);if(!S.length)S=TS_DEF.plan[id].shapes.slice();
+  const E=TS_DEF.plan[id].ent;return Array.from({length:12},(_,i)=>{const L=i+1,k=stageKind(L);if(k==='boss')return{boss:'skull'+((L/3-1)%4)};if(k==='chal')return{};
+    const ni=(L-1)-Math.floor(L/3);return{shape:ni<S.length?S[ni]:S[1+((ni*7+3)%(S.length-1))],ent:id==='neon'&&ni===0?'swoop':E[ni%E.length],dance:'auto'}})}
+// the plan for stage L of the track being played, when one is set (real runs and Try it; never the tutorial)
+function planStage(L){if(!song||song.file||tut||(labMode&&!labTry))return null;const P=TRACK_PLAN[song.id];return P&&P.stages?P.stages[L-1]||null:null}
+const NAMED_BOSS={te:b=>spawnTE(b),trio:b=>spawnTrio(b),dev:b=>spawnDev(b),ms:b=>spawnMS(b),maestro:b=>spawnMaestro(b),fb:b=>spawnFB(b),sg:b=>spawnSurge(b),dancer:b=>spawnDancer(b),guitarist:b=>spawnGuitarist(b),virus:b=>spawnVirus(b),svirus:b=>spawnVirus(b,true),stereo:b=>spawnStereo(b)};
+// jump straight to a stage in a run (tempo set to what it would be by then)
+let tsJumpNext=0;
+function tsJumpTo(L){if(state!=='play')return;L=Math.max(1,Math.min(12,L));boss=null;bossBoom=null;asm=null;queen=null;clearBosses();chal=null;en=[];eb=[];cap=null;spell=null;hyper=null;warp=1;finalPend=0;clearB=-1;
+  level=L;if(!song.file){const t=Math.min(song.bpm+64,song.bpm+8*(L-1));if(t!==bpm)pendBpm=t}spawnWave(Math.ceil(beat));pop('STAGE '+L,120,120,'#3fe0d0')}
 applyTrackSetup();
-function danceNow(){const fx=trackFX();if(fx){const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
+function danceNow(){const fx=trackFX();if(fx){{const SP=planStage(level);if(SP&&SP.dance&&SP.dance!=='auto'){const i=DANCES.findIndex(d=>d.name===SP.dance);if(i>=0&&okDance(i))return i}}const L=DANCES.map((d,i)=>i).filter(i=>fx.dances.includes(DANCES[i].name)&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}if(!danceAuto)return okDance(dance)?dance:0;const L=DANCES.map((d,i)=>i).filter(i=>i!==NODANCE()&&okDance(i));return L[Math.floor(Math.max(0,beat-stageB)/16)%L.length]}
 function setDance(i){danceAuto=false;const n=DANCES.length;let j=(i+n)%n;const d=j>=dance?1:-1;for(let k=0;k<n&&!okDance(j);k++)j=(j+d+n)%n;dance=j;danceShow=performance.now()}
 function drawDanceBar(){const D=DANCES[danceNow()],y=H-66,fy=y-27;
   cx.fillStyle='#0a0618cc';cx.fillRect(30,fy-9,180,22);cx.strokeStyle='#3fe0d066';cx.strokeRect(30.5,fy-8.5,179,21);
@@ -1108,16 +1147,18 @@ function renderBossActs(){const W=document.getElementById('bl-acts');if(!W)retur
   W.innerHTML=A.length?A.map((a,i)=>typeof a[1]==='string'?`<button class="act" data-act="${a[1].slice(4)}">${a[0]}</button>`:`<button class="act" data-bact="${i}">${a[0]}</button>`).join(''):`<p class="note" style="margin:0">${labBoss==='none'?'Pick a boss to see its moves.':'Start a run to use its moves.'}</p>`}
 function labSpawnBoss(b){boss=null;queen=null;bossBoom=null;asm=null;cap=null;clearBosses();if(labBoss==='none'){en=[];eb=[];stageB=b;if(level%3===0)level=1;spawnWave0(b)}else if(labBoss.startsWith('skull')){const t=+labBoss.slice(5);level=(t+1)*3;forceShape=null;labSkull=true;try{spawnWave0(b)}finally{labSkull=false}}else if(labBoss==='queen'){en=[];stageB=b;level=3;spawnQueen(b,0)}else if(labBoss==='stereo'){spawnStereo(b);if(teCalm)stereo.calm=true}else if(labBoss==='svirus'){spawnVirus(b,true);if(teCalm)virus.calm=true}else if(labBoss==='virus'){spawnVirus(b);if(teCalm)virus.calm=true}else if(labBoss==='guitarist'){spawnGuitarist(b);if(teCalm)guitarist.calm=true}else if(labBoss==='dancer'){spawnDancer(b);if(teCalm)dancer.calm=true}else if(labBoss==='sg'){spawnSurge(b);if(teCalm)sg.calm=true}else if(labBoss==='fb'){spawnFB(b);if(teCalm)fb.calm=true}else if(labBoss==='maestro'){spawnMaestro(b);if(teCalm)maestro.calm=true}else if(labBoss==='ms'){spawnMS(b);if(teCalm)ms.calm=true}else if(labBoss==='dev'){spawnDev(b);if(teCalm)dev.calm=true}else if(labBoss==='trio'){spawnTrio(b);if(teCalm)trio.calm=true}else{spawnTE(b);if(teCalm)teater.calm=true}}
 let waveN=0,loose=false; // bugs a wave started with, and whether the survivors have broken formation
-function spawnWave(b){loose=false;if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);waveN=en.length;if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
+function spawnWave(b){loose=false;if(tsJumpNext){level=tsJumpNext;if(!song.file){const t=Math.min(song.bpm+64,song.bpm+8*(level-1));if(t!==bpm)pendBpm=t}tsJumpNext=0}if(BOSS_LAB&&labMode&&bossAuto&&labBoss!=='none'&&!bossesUp()&&!boss&&!queen){en=[];chal=null;stageB=b;labSpawnBoss(b);return}spawnWave0(b);waveN=en.length;if((spellOn||(trackFX()||{}).spell)&&!boss&&!chal&&!tut&&en.length)startSpell(b)}
 function toggleSpell(){spellOn=true;if(state==='play'&&!chal){boss=null;bossBoom=null;asm=null;eb=[];if(level%3===0)level++;if(isChal(level))level++;spawnWave(Math.ceil(beat))}}
 function spawnWave0(b){en=[];stageB=b;stageShape=null;lastDrop=-1;spell=null;cap=null;stageDeaths=deaths;chal=null;
   if(isChal(level)){spawnChallenge(b);return}
   const arm=hasMod('armor')?1:0,add=(type,row,cols)=>cols.forEach(c=>en.push({type,hx:120+(c-4.5)*19,hy:34+row*17,hp:(type==='boss'?2:1)+arm,st:'in',x:-99,y:-99,ent:'swoop',d:row*.4+(c%2)*.25,dur:2,i:en.length}));
+  let skullKind=null;{const BSP=level%3===0&&!forceShape&&!labSkull?planStage(level):null;if(BSP&&BSP.boss){if(BSP.boss==='queen'){spawnQueen(b,level/3-1);return}
+    if(NAMED_BOSS[BSP.boss]){NAMED_BOSS[BSP.boss](b);return}if(BSP.boss.startsWith('skull'))skullKind=(+BSP.boss.slice(5))%4}}
   if(level%3===0&&!forceShape&&song&&song.id==='swarm'&&!labSkull){spawnQueen(b,level/3-1);return} // the Hive Queen is Swarm Song's boss, every boss stage
-  if(level%3===0&&!forceShape){const t=level/3-1;if(!tut&&labMode){startAsm(b,SKULLS[t%4]);b=b+ASM_B;stageB=b}const hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
+  if(level%3===0&&!forceShape){const t=level/3-1;if(!tut&&labMode){startAsm(b,SKULLS[skullKind!=null?skullKind:t%4]);b=b+ASM_B;stageB=b}const hp=30+10*t,span=(n,lo=0,hi=9)=>{const c0=Math.round(4.5-(n-1)/2);return Array.from({length:n},(_,i)=>Math.max(lo,Math.min(hi,c0+i)))};
     // escorts grow with every skull: more flies, then a bee row, then green bosses guarding it
     add('fly',3,span(Math.min(10,6+2*t)));if(t>=1)add('bee',4,span(Math.min(10,4+2*t)));if(t>=2)add('boss',2,span(Math.min(8,2+2*t)));
-    boss={kind:SKULLS[t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
+    boss={kind:SKULLS[skullKind!=null?skullKind:t%4],x:120,y:-40,hp,max:hp,tx:120,warnAt:-99,beamFrom:-99,beamTo:-99,stunTo:-99,flash:0,
       s:Math.min(1.75,1+.25*t),bw:Math.min(2.2,1+.4*t),need:Math.min(8,4+t),tier:t,sweep:null};
     if(isFrost(boss)){boss.introTo=b+GHOST_INTRO;boss.ev={};if(asm)asm.ghost=true;else ghostIntroStart()}else{if(asm)asm.laugh=true;else{bossLaugh();emote('laugh',2.6)}}return}
   const plan=stagePlan(level);stageShape=plan.shape;let P=SHAPES[plan.shape](level);if(!NOFIT.has(plan.shape))P=fitShape(P);
@@ -3344,7 +3385,7 @@ function update(dt){
     if(dead<=0&&!shield()&&!cap&&Math.abs(b.y-py)<6){const hi=shipXs().findIndex(x=>Math.abs(b.x-x)<4.5);if(hi>=0){b.y=999;die(hi,b.boss?'boss':'shot');break}}}
   eb=eb.filter(b=>b.y<H+6);
   if(song.file&&ac.currentTime>songT0+song.len&&lives>0){beginClear();return}
-  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&!queen&&!bossesUp()&&clearB<0){const wasChal=!!chal;if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
+  if(state==='play'&&!tut&&!leadUntil&&!finalPend&&!en.length&&!boss&&!queen&&!bossesUp()&&clearB<0){const wasChal=!!chal;if(!wasChal&&!song.file&&!hasMod('endless')&&level>=FINAL_STAGE&&level%3===0){finishFinal();return}if(wasChal)chalTally();level++;if(!song.file)pendBpm=Math.min(bpm+8,song.bpm+64);clearB=(Math.floor(beat/4)+2)*4+(wasChal?4:0);
     if(!song.file&&pendBpm>bpm){clearB+=4;hyper={b0:wasChal?beat+5:beat,b1:clearB,from:bpm,to:pendBpm,shown:bpm,whoosh:0,brake:0};pendBpm=0}const sb=award(1000*(level-1));
     pop('+'+sb,120,190,'#ffd23f');
     if(!wasChal&&deaths===stageDeaths){noHit++;const nb=award(2500*(level-1));pop('NO-HIT +'+nb,120,206,'#3fe0d0');sfx(t=>{tone(t+.1,84,'square',.05,.08,5000);tone(t+.2,91,'square',.05,.12,5000)})}}
