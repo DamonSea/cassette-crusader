@@ -152,7 +152,7 @@ h2{font-size:20px;line-height:1.2;margin:0 0 10px}
 .dev .note{font-size:12px;color:var(--dim);margin:0 0 4px}
 body.lab .side>:not(#devp){display:none}body.lab .dev{margin:0}
 .dev section{padding:10px 0 4px;border-top:1px solid #3a2c80}.dev section:first-of-type{border-top:0;padding-top:0}
-.dev h3{color:var(--teal)}.dev .pick{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;margin:0 0 6px}
+.dev h3{color:var(--teal)}.dev section>h3{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px}.dev section>h3::before{content:'▾';font-size:10px;opacity:.7;width:10px}.dev section.fold>h3::before{content:'▸'}.dev section.fold>:not(h3){display:none!important}.dev section.fold{margin-bottom:6px}.dev section>h3:hover{filter:brightness(1.25)}.dev .pick{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;margin:0 0 6px}
 .dev .pick button{padding:0}.dev select{font:inherit;font-size:13px;font-weight:600;min-height:34px;border-radius:8px;border:1px solid #4a3a9a;background:#2a1c66;color:var(--ink);padding:0 8px;min-width:0;width:100%;text-transform:capitalize}
 @media(prefers-reduced-motion:reduce){.fx,.fx::after{animation:none!important}}
 </style></head>
@@ -706,7 +706,11 @@ let labBuilt=false;
 // special formations run their own motion, so dances don't move them
 const SPECIAL=new Set(['eq','giant','orbit','clock','ship','figure 8','mobius','eye','mothership','disco ball','hand','clap','clap 2','snap','snap 2','crown','sunset','monkey','tape','speaker','gamepad']);
 const shapeList=sp=>SHAPE_NAMES().filter(n=>SPECIAL.has(n)===sp);
-function stepShape(sp,d){if(state!=='play')return;const L=shapeList(sp);let i=L.indexOf(forceShape);i=i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length;morphTo(L[i])}
+// the Lab's one formation list, in groups: plain shapes, specials, then the giant bugs
+const isGiant=n=>n==='giant'||n.startsWith('big ');
+const SHAPE_GROUPS=()=>[['Shapes',SHAPE_NAMES().filter(n=>!SPECIAL.has(n)&&!isGiant(n))],['Specials',SHAPE_NAMES().filter(n=>SPECIAL.has(n)&&!isGiant(n))],['Giants',SHAPE_NAMES().filter(isGiant)]];
+const shapeLabel=n=>n==='eq'?'equalizer':n==='giant'?'giant bug':n==='ship'?'your ship':n;
+function stepAnyShape(d){if(state!=='play')return;const L=SHAPE_GROUPS().flatMap(g=>g[1]);let i=L.indexOf(forceShape);i=i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length;morphTo(L[i])}
 function buildBossPanel(){const P=document.getElementById('lab-boss');if(!P)return;if(P.dataset.built){bossRead();return}P.dataset.built='1';
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`
@@ -772,11 +776,17 @@ function bossRead(){const P=document.getElementById('lab-boss');if(!P||!P.datase
   R.textContent=!E?(labBoss==='none'?'No boss picked. Use the arrows to choose one.':state==='play'?'No boss out. Hit Fight now.':'Start a run to fight.'):E.dying?'Down!':`Health ${Math.max(0,E.hp)}/${E.max} · ${E.ph===2?'Fast forward':'Phase 1'} · Tangle ${Math.round(E.T*100)}%${E.jam?' · JAMMED':''} · Timing window +${Math.round((teW()-1)*100)}%`}
 /* the Lab: one secret mode with three tabs. Bugs = formation and dance sandbox, Bosses = every boss, Tracks = Track setup */
 let labTabNow='bugs';
+/* Lab sections fold: click a heading to open or close it; it stays that way next time. A few rarely used ones start closed. */
+const LAB_FOLD_DEFAULT={'bugs:Entrances':1,'bugs:Actions':1,'bugs:Settings':1};
+let labFold={};try{labFold=JSON.parse(st('sb_labfold')||'{}')||{}}catch(e){labFold={}}
+function labSecKey(sec){const t=sec.closest('#lab-bugs')?'bugs':sec.closest('#lab-boss')?'boss':'tracks',h=sec.querySelector(':scope>h3');return t+':'+(h?h.textContent.trim():'')}
+function labFoldApply(){document.querySelectorAll('#devp section').forEach(sec=>{if(!sec.querySelector(':scope>h3'))return;const k=labSecKey(sec),v=k in labFold?labFold[k]:!!LAB_FOLD_DEFAULT[k];sec.classList.toggle('fold',!!v)})}
 function buildLab(){const D=document.getElementById('devp');if(!D)return;D.hidden=false;document.body.classList.add('lab');
+  if(!D.dataset.foldWired){D.dataset.foldWired='1';D.addEventListener('click',e=>{const h=e.target.closest('section>h3');if(!h||!D.contains(h))return;const sec=h.parentElement,k=labSecKey(sec),f=!sec.classList.contains('fold');sec.classList.toggle('fold',f);labFold[k]=f;st('sb_labfold',JSON.stringify(labFold))})}
   if(!D.dataset.shell){D.dataset.shell='1';D.innerHTML=`<h2>Lab</h2><div class="labtabs" role="tablist">${[['bugs','Bugs'],['boss','Bosses'],['tracks','Tracks']].map(([k,l])=>`<button role="tab" data-tab="${k}">${l}</button>`).join('')}</div><div id="lab-bugs"></div><div id="lab-boss" hidden></div><div id="lab-tracks" hidden></div>`;
     D.querySelector('.labtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){labTab(b.dataset.tab);b.blur()}});buildDevPanel();buildBossPanel()}
   labTab(labTabNow,true)}
-function labTab(t,quiet){labTabNow=t;const D=document.getElementById('devp');if(!D)return;
+function labTab(t,quiet){labTabNow=t;const D=document.getElementById('devp');if(!D)return;setTimeout(labFoldApply,0);
   D.querySelectorAll('.labtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false'));
   document.getElementById('lab-bugs').hidden=t!=='bugs';document.getElementById('lab-boss').hidden=t!=='boss';document.getElementById('lab-tracks').hidden=t!=='tracks';
   const wasBoss=BOSS_LAB;BOSS_LAB=t==='boss';if(quiet||!labMode||state!=='play'||wasBoss===BOSS_LAB)return;
@@ -786,8 +796,7 @@ function labTab(t,quiet){labTabNow=t;const D=document.getElementById('devp');if(
 function buildDevPanel(){const P=document.getElementById('lab-bugs');if(!P)return;if(P.dataset.built){refreshDevPanel();return}P.dataset.built='1';
   const B=(act,label,cls)=>`<button data-act="${act}"${cls?` class="${cls}"`:''}>${label}</button>`;
   P.innerHTML=`
-  <section><h3>Formations</h3><div class="pick">${B('shp-1','‹')}<select id="dv-shape"></select>${B('shp1','›')}</div></section>
-  <section><h3>Special formations</h3><div class="pick">${B('spc-1','‹')}<select id="dv-special"></select>${B('spc1','›')}</div><p class="note">These move on their own, so dances don't affect them.</p></section>
+  <section><h3>Formations</h3><div class="pick">${B('shp-1','‹')}<select id="dv-shape"></select>${B('shp1','›')}</div><p class="note">Specials and giants move on their own, so dances don't affect them.</p></section>
   <section><h3>Dances</h3><div class="pick">${B('dnc-1','‹')}<select id="dv-dance"></select>${B('dnc1','›')}</div></section>
   <section><h3>Entrances</h3><div class="row" id="dv-ents"></div></section>
   <section><h3>Stage</h3><div class="row">${B('replay','Replay stage','act')}${B('skull','Next skull','act')}${B('ending','Play ending','act')}</div></section>
@@ -816,14 +825,12 @@ function buildDevPanel(){const P=document.getElementById('lab-bugs');if(!P)retur
   PS.addEventListener('change',()=>{if(PS.value==='c'){PS.blur();return}if(PS.value==='')spellPick=null,spellCustom=null;else setPhrase(+PS.value);PS.blur()});
   {const MI=document.getElementById('dv-mytext'),go=()=>{if(spellMine(MI.value)){MI.blur();document.getElementById('dv-mynote').textContent='Spelling: '+spellCustom.join(' / ')}else document.getElementById('dv-mynote').textContent='Type some letters or numbers first.'};
    MI.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go()}});P.addEventListener('click',e=>{const b=e.target.closest('[data-act="mytext"],[data-act="myclear"]');if(!b)return;if(b.dataset.act==='mytext')go();else{spellLetGo();document.getElementById('dv-mynote').textContent='Let go. Type something new to spell it.'}b.blur()})}
-  SS.innerHTML='<option value="-" hidden>—</option><option value="">Track order</option>'+shapeList(false).map(n=>`<option value="${n}">${n}</option>`).join('');
-  const XS=document.getElementById('dv-special');XS.innerHTML='<option value="-">—</option>'+shapeList(true).map(n=>`<option value="${n}">${n==='eq'?'equalizer':n==='giant'?'giant bug':n==='ship'?'your ship':n}</option>`).join('');
-  XS.addEventListener('change',()=>{if(state==='play'&&XS.value!=='-')morphTo(XS.value);XS.blur()});
+  SS.innerHTML='<option value="">Track order</option>'+SHAPE_GROUPS().filter(g=>g[1].length).map(([g,L])=>`<optgroup label="${g}">${L.map(n=>`<option value="${n}">${shapeLabel(n)}</option>`).join('')}</optgroup>`).join('');
   DS.innerHTML='<option value="auto">Auto (changes every 4 bars)</option>'+DANCES.map((d,i)=>`<option value="${i}">${d.name.toLowerCase()}</option>`).join('');
-  SS.addEventListener('change',()=>{if(state!=='play'||SS.value==='-')return;if(SS.value)morphTo(SS.value);else{forceShape=null;replayStage()}SS.blur()});
+  SS.addEventListener('change',()=>{if(state!=='play')return;if(SS.value)morphTo(SS.value);else{forceShape=null;replayStage()}SS.blur()});
   DS.addEventListener('change',()=>{if(DS.value==='auto')danceAuto=true;else setDance(+DS.value);DS.blur()});
   P.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||!b.dataset.act)return;const a=b.dataset.act,play=state==='play';
-    if(a==='shp-1')stepShape(false,-1);else if(a==='shp1')stepShape(false,1);else if(a==='spc-1')stepShape(true,-1);else if(a==='spc1')stepShape(true,1);
+    if(a==='shp-1')stepAnyShape(-1);else if(a==='shp1')stepAnyShape(1);
     else if(a==='dnc-1')setDance(danceNow()-1);else if(a==='dnc1')setDance(danceNow()+1);
     else if(a.startsWith('ent-')){forceEnt=a.slice(4)||null;replayStage()}else if(a==='replay')replayStage();
     else if(a==='skull'&&play){forceShape=null;level=(Math.floor(level/3)+1)*3;boss=null;bossBoom=null;eb=[];asm=null;spawnWave(Math.ceil(beat))}
@@ -882,7 +889,7 @@ function tsBuild(){const T=document.getElementById('ts-track');if(!T)return;cons
     forceShape=null;forceEnt=null;danceAuto=false;dropOn=false;spellOn=false;spellPick=null;holdAdv=false;freezeDive=false;labTryNext=true;pick(k,false);start()});
   draw()}
 function refreshDevPanel(){if(BOSS_LAB){bossRead();return}const P=document.getElementById('lab-bugs');if(!P||!P.dataset.built)return;const on=(a,v)=>{const b=P.querySelector(`[data-act="${a}"]`);if(b)b.setAttribute('aria-pressed',v?'true':'false')};
-  const SS=document.getElementById('dv-shape'),DS=document.getElementById('dv-dance');{const sp=SPECIAL.has(forceShape),XS=document.getElementById('dv-special');if(document.activeElement!==SS)SS.value=sp?'-':(forceShape||'');if(XS&&document.activeElement!==XS)XS.value=sp?forceShape:'-';}[...DS.options].forEach(o=>{if(o.value!=='auto')o.disabled=!okDance(+o.value)});if(document.activeElement!==DS)DS.value=danceAuto?'auto':String(danceNow());{const PS=document.getElementById('dv-phrase');if(PS&&document.activeElement!==PS)PS.value=spellCustom?'c':spellPick==null?'':String(spellPick)}on('sphold',spellHold);
+  const SS=document.getElementById('dv-shape'),DS=document.getElementById('dv-dance');if(document.activeElement!==SS)SS.value=forceShape||'';[...DS.options].forEach(o=>{if(o.value!=='auto')o.disabled=!okDance(+o.value)});if(document.activeElement!==DS)DS.value=danceAuto?'auto':String(danceNow());{const PS=document.getElementById('dv-phrase');if(PS&&document.activeElement!==PS)PS.value=spellCustom?'c':spellPick==null?'':String(spellPick)}on('sphold',spellHold);
   on('ent-',!forceEnt);ENTRANCES.forEach(e=>on('ent-'+e,forceEnt===e));on('spauto',spellOn);
   on('hold',holdAdv);on('dives',!freezeDive);on('drop',dropOn);on('god',godMode)}
 let godMode=false,dropOn=false,lastDrop=-1,dropFlash=0,spellOn=false,spell=null;
@@ -1010,7 +1017,7 @@ function shapePts(shape){let P=SHAPES[shape](level);if(!NOFIT.has(shape))P=fitSh
     ord.forEach((pi,r)=>P[pi][2]=r<nb?'boss':r<nb+nf?'fly':'bee')}return P}
 // shift the bugs already on screen into a new formation: same-colour bugs take the nearest new slots, the rest change colour,
 // extra slots are filled by bugs splitting off a neighbour, and extra bugs fly into a neighbour and merge away
-function setShape(d){const N=SHAPE_NAMES(),i=forceShape?N.indexOf(forceShape):-1;morphTo(N[(i+d+N.length)%N.length])}
+function setShape(d){stepAnyShape(d)} // the - and = keys walk the same grouped list as the picker
 function morphTo(name){if(wordUp()){/* a new formation replaces a word that's up: the extra letter bugs go, the rest take the new shape */for(const e of en){if(e.spellOnly)e.hp=0;e.fin=null}spell=null;spellCustom=null;spellHold=false;en=en.filter(e=>e.hp>0)}
   if(labMode&&!labTry)forceShape=name;else stageShape=name;
   const old=en.filter(e=>e.hp>0&&!e.merge);if(!old.length||boss){boss=null;bossBoom=null;eb=[];spawnWave(Math.ceil(beat));return}
