@@ -3990,7 +3990,13 @@ function stopMenuMusic(f){if(!menuMus)return;const{s,g}=menuMus,t=ac.currentTime
 
 /* ---------- the Cassette Crusader cartridge on the title screen ---------- */
 /* ---------- the title-screen cartridge: grey shell, Hero Shot pixel-art cover ---------- */
-function cartFrame(cy,k,body){const q=performance.now()/1000;cx.save();cx.translate(120,cy+Math.sin(q*1.3)*2);cx.rotate(Math.sin(q*.9)*.05);cx.scale(k,k);body(q);cx.restore()}
+let cartTurn=null; // set while drawing the menu cartridge: {c,s} = cos/sin of its spin
+function cartFrame(cy,k,body){const q=performance.now()/1000;cx.save();cx.translate(120,cy+Math.sin(q*1.3)*2);cx.rotate(Math.sin(q*.9)*.05);cx.scale(k,k);
+  if(cartTurn){const ac=Math.abs(cartTurn.c),as=Math.abs(cartTurn.s),th=9*as,x0=cartTurn.s*cartTurn.c>0?-41*ac-th:41*ac;
+    // the cartridge's edge, so it has thickness as it turns
+    if(th>.5){cx.fillStyle='#24223a';cx.fillRect(x0,-37,th,77);cx.fillStyle='#3a3850';for(let y=-30;y<34;y+=6)cx.fillRect(x0,y,th,1);cx.fillStyle='#1a1830';cx.fillRect(x0,36,th,5)}
+    cx.scale(Math.max(.02,ac),1)}
+  body(q);cx.restore()}
 function cartShine(q,x0,y0,w,h,r,a){const sh=((q*.35)%1.6)-.3;if(sh>0&&sh<1){cx.save();rrect(x0,y0,w,h,r);cx.clip();cx.globalAlpha=a||.16;cx.fillStyle='#fff';const x=x0-20+sh*(w+40);cx.beginPath();cx.moveTo(x,y0);cx.lineTo(x+12,y0);cx.lineTo(x-8,y0+h);cx.lineTo(x-20,y0+h);cx.closePath();cx.fill();cx.restore()}}
 function cartPins(y,col){cx.fillStyle='#1a1830';cx.fillRect(-30,y,60,5);cx.fillStyle=col||'#d8b24a';for(let x=-28;x<28;x+=4)cx.fillRect(x,y+1,2,4)}
 const pxCache=new Map();
@@ -4025,7 +4031,23 @@ function coverHero(q){const g=pcv();
   if(Math.floor(q*3)%3===0){PP(sx+3,sy+8,'#fff');PP(sx+19,sy+8,'#fff')} // cannon glints
   pblit();coverLogo('#ffd23f','#ff5a4e','#14062e')}
 
-function drawCart(cy,k){greyCart(cy,k,coverHero)}
+function drawCart(cy,k){const S=cartSpin;if(state!=='menu'||(!S.drag&&Math.abs(S.v)<.01&&Math.abs(S.a%(2*Math.PI))<.001)){S.a=0;greyCart(cy,k,coverHero);return}
+  const c=Math.cos(S.a),sn=Math.sin(S.a);cartTurn={c,s:sn};if(c>=0)greyCart(cy,k,coverHero);else cartBack(cy,k);cartTurn=null}
+/* the menu cartridge can be grabbed and spun: drag it sideways and let go, it keeps spinning, slows, and settles face-forward */
+const cartSpin={a:0,v:0,drag:null,half:0,t:0};
+const cartHit=(x,y)=>x>=44&&x<=196&&y>=40&&y<=186;
+function cartSpinUpd(){const S=cartSpin,now=performance.now(),dt=Math.min(.05,(now-(S.t||now))/1000);S.t=now;if(S.drag)return;
+  S.v*=Math.pow(.35,dt);if(Math.abs(S.v)<2.2){const tgt=Math.round(S.a/(2*Math.PI))*2*Math.PI;S.v+=(tgt-S.a)*dt*40;S.v*=Math.pow(.015,dt)}S.a+=S.v*dt;cartTick()}
+function cartTick(){const S=cartSpin,h=Math.round(S.a/Math.PI);if(h!==S.half){S.half=h;if(ac)sfx(t=>{noise(t,4000,.025,.05);tone(t,h%2?67:72,'triangle',.025,.05,4000)})}}
+function cartBack(cy,k){cartFrame(cy,k,q=>{
+  cx.fillStyle='#2a2840';rrect(-41,-37,82,77,6);cx.fill();cx.fillStyle='#46445e';rrect(-40,-38,80,76,6);cx.fill();
+  cx.fillStyle='#55536f';cx.fillRect(-36,-38,72,4);
+  // grip ridges, a sticker, and screws
+  cx.fillStyle='#3a3850';for(let i=0;i<6;i++)cx.fillRect(-30,-28+i*4,60,2);
+  cx.fillStyle='#f4ecd8';rrect(-26,0,52,22,2);cx.fill();cx.fillStyle='#ff5a4e';cx.fillRect(-26,2,52,3);cx.fillStyle='#ffd23f';cx.fillRect(-26,6,52,1);
+  cx.fillStyle='#1b0f3d';for(let i=0;i<14;i++)cx.fillRect(-20+i*2.6,10,(i*7)%3?1:1.6,8);cx.fillStyle='#6a5aa0';cx.fillRect(14,11,8,2);cx.fillRect(14,15,6,2);
+  cx.fillStyle='#2a2840';for(const[x,y]of[[-32,30],[32,30]]){cx.beginPath();cx.arc(x,y,2.5,0,6.283);cx.fill()}cx.fillStyle='#5c5a78';for(const[x,y]of[[-32,30],[32,30]])cx.fillRect(x-1.5,y-.5,3,1);
+  cartPins(38);cartShine(q,-40,-38,80,76,6,.1)})}
 
 /* ---------- main menu: NEW GAME / CONTINUE ---------- */
 // a save exists once you've started a run or begun a new game (older players with scores or unlocks count too)
@@ -4074,7 +4096,7 @@ function drawMenu(fr){const t=(performance.now()-mm.t0)/1000,q=performance.now()
   // the cartridge is the logo: big, centred, with a soft glow behind it
   {const g=.55+.2*Math.sin(q*2.2),rg=cx.createRadialGradient(120,112,10,120,112,110);rg.addColorStop(0,'rgba(255,210,63,'+(.32*g)+')');rg.addColorStop(.55,'rgba(255,90,78,'+(.12*g)+')');rg.addColorStop(1,'rgba(5,3,26,0)');
     cx.fillStyle=rg;cx.fillRect(0,0,W,240)}
-  drawCart(112,1.85);
+  cartSpinUpd();drawCart(112,1.85);
   // options
   const O=menuOpts(),blink=Math.floor(q*3)%2;
   O.forEach((o,i)=>{const x=o.x,y=o.y,on=i===mm.sel&&!mm.confirm,want=i===menuHov&&o.on&&!mm.confirm?1:0;menuGrow[i]+=(want-menuGrow[i])*.25;const g=1+.18*menuGrow[i];
@@ -4345,7 +4367,12 @@ bf.addEventListener('pointerdown',e=>{e.preventDefault();bf.classList.add('on');
 bf.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fire()}});
 cv.addEventListener('pointermove',e=>{if(state!=='menu'||e.pointerType==='touch'){if(menuHov!==-1){menuHov=-1;cv.style.cursor=''}return}const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   let h=-1;if(!mm.confirm)menuOpts().forEach((o,i)=>{if(y>=o.y-14&&y<=o.y+6&&x>=o.x-48&&x<=o.x+48)h=i});if(h!==menuHov){menuHov=h;cv.style.cursor=h>=0&&menuOpts()[h].on?'pointer':''}});
-cv.addEventListener('pointerleave',()=>{menuHov=-1;cv.style.cursor=''});
+cv.addEventListener('pointerleave',()=>{menuHov=-1;if(!cartSpin.drag)cv.style.cursor=''});
+// spinning the menu cartridge (mouse and touch)
+cv.addEventListener('pointermove',e=>{const D=cartSpin.drag;if(state!=='menu'){if(D)cartSpin.drag=null;return}const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  if(D){const now=performance.now(),dx=x-D.lx,dtt=Math.max(1,now-D.lt);cartSpin.a+=dx*.045;D.vx=D.vx*.6+(dx*.045)/(dtt/1000)*.4;D.lx=x;D.lt=now;cartTick();return}
+  if(e.pointerType!=='touch'&&menuHov<0)cv.style.cursor=!mm.confirm&&cartHit(x,y)?'grab':''});
+window.addEventListener('pointerup',()=>{const D=cartSpin.drag;if(!D)return;cartSpin.drag=null;cartSpin.v=performance.now()-D.lt<80?Math.max(-40,Math.min(40,D.vx)):0;cartSpin.t=performance.now();cv.style.cursor=''});
 cv.addEventListener('pointerup',e=>{if(state!=='menu'||!menuDown)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,dx=x-menuDown.x,dy=y-menuDown.y,m0=menuDown;menuDown=null;
   if(Math.hypot(dx,dy)>16){konPush(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));return}if(!menuHit(m0.x,m0.y))konPush('t')});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();
@@ -4358,7 +4385,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();
     lbInput('fire');return}
   if(state==='title'&&!modMenu){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(lbBtnHit(x,y)){lbOpen();return}{const E=endTabRect();if(!song.file&&x>=E.x-3&&x<=E.x+E.w+3&&y>=E.y-4&&y<=E.y+E.h+4){toggleEndless();return}}const R=tabRect();if(HALF(song)&&x>=R.x-3&&x<=R.x+R.w+3&&y>=R.y-4&&y<=R.y+R.h+4){toggleFast();return}}
   if(state==='play'&&!paused){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(x>=212&&y<=28){togglePause();return}}
-  if(state==='menu'){const r=cv.getBoundingClientRect();menuDown={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};return}
+  if(state==='menu'){const r=cv.getBoundingClientRect();menuDown={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};if(!mm.confirm&&cartHit(menuDown.x,menuDown.y)){cartSpin.drag={x:menuDown.x,lx:menuDown.x,lt:performance.now(),vx:0};cartSpin.v=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing'}return}
   if(modMenu&&inMenu()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,L=mmLayout(),i=Math.floor((y-(L.Y0+32))/L.dy);
     if(x>=24&&x<=216&&i>=0&&i<L.R.length&&y>=L.Y0+32){modMenu.sel=i;toggleMod(L.R[i])}else if(x<24||x>216||y<L.Y0||y>L.Y0+L.H0)closeModMenu();return}
   if(state==='title'){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(y>=70&&y<=88&&x>=42&&x<=198){switchShelf(x<120?0:1);return}if(!modMenu&&x<=56&&y<=23){menuBlip();toMainMenu();return}if(!modMenu&&x>=180&&y<=23){openModMenu();return}}
